@@ -299,7 +299,8 @@ namespace AnkenDesk.App
         private void DropEnter(object? sender, DragEventArgs e)
         {
             var fileDrop = DropFiles(e.Data).Count > 0;
-            var mailDrop = MailDrop.IsOutlookMail(e.Data) && SelectedFolderIndexOrNull() == 4;
+            var outlookMail = MailDrop.IsOutlookMail(e.Data);
+            var mailDrop = outlookMail && (ReferenceEquals(sender, _folders) || SelectedFolderIndexOrNull() == 4);
             e.Effect = fileDrop || mailDrop ? DragDropEffects.Copy : DragDropEffects.None;
         }
 
