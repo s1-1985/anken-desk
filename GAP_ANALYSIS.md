@@ -1,6 +1,8 @@
 # 既存実装と確定仕様の差分
 
-**最新:** [PROJECT_MEMORY.md](PROJECT_MEMORY.md)の範囲で案件別記憶・版/根拠/期限・本人確認・矛盾候補・MD回復・選択記憶の手動相談を実装。共通/取引先別・AI更新・自動意味分析は後続。
+**最新:** 稼働中ToDoを正本として再利用する指示を反映。既存画面の起動/転記/検索キーを実装し、完全内包・自動参照/更新は後続。[TODO_INTEGRATION.md](TODO_INTEGRATION.md)。
+
+**前段:** [PROJECT_MEMORY.md](PROJECT_MEMORY.md)の範囲で案件別記憶・版/根拠/期限・本人確認・矛盾候補・MD回復・選択記憶の手動相談を実装。共通/取引先別・AI更新・自動意味分析は後続。
 
 **前段:** [LOCAL_CLASSIFICATION.md](LOCAL_CLASSIFICATION.md)の範囲で分類規則・候補根拠・明示した任意自動適用・訂正の規則化を実装。本文/AI/自動学習・一括再分類・Outlook接続は後続。
 

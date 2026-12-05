@@ -15,6 +15,7 @@ namespace AnkenDesk.App
         public Action<long>? NavigateToAnken { get; set; }
         public Action<Guid?>? NavigateToDocuments { get; set; }
         public Action<Guid?>? NavigateToMemory { get; set; }
+        public Action<Guid?>? NavigateToTodo { get; set; }
 
         private static string? _alternateDataDirectory;
         public static bool IsAlternateData => _alternateDataDirectory != null;
@@ -69,6 +70,13 @@ namespace AnkenDesk.App
             return Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                 "案件デスク検証");
+        }
+
+        /// <summary>稼働中の既存ToDoのURL。案件内容はURLへ付加しない。</summary>
+        public string ExistingTodoUrl
+        {
+            get { return Db.GetSetting("existing_todo_url") ?? ""; }
+            set { Db.SetSetting("existing_todo_url", ExistingTodoBridge.ValidateUrl(value)); }
         }
 
         /// <summary>見積依頼メールのCC（空なら付けない。「;」区切りで複数）。</summary>
