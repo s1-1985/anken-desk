@@ -8,7 +8,8 @@
 - 左に案件、中央に既存15分類、右に実ファイルを置く`WorkspaceExplorerForm`を追加。検索、実パス表示、Explorer/既定アプリで開く機能を付けた。
 - D&Dは既存`RequestFiles.CopyToSubfolder`を再利用し、元ファイルを動かさずコピー、同名は連番。案件フォルダが消えている場合は代替フォルダを勝手に生成せず停止する。
 - `FileSystemWatcher`でExplorer側の変更を検知し、短時間の多重通知をタイマーでまとめて再読込する。監視不能時は手動更新を維持。
-- DB schemaと業務ロジックは変更していない。Outlook仮想添付の直接D&D、親営業案件の実フォルダ統合は後続。
+- 既存`MailDrop`/`ImportMailForm`を再利用し、Outlookのメール本体を「5.調達先見積もり」へ落とした場合は対象案件を選択済みで取込確認画面を開く。添付だけを独自に抜く新経路は作らず、既存の調達先・回答受領日・MSG/本文保存確認を維持した。
+- DB schemaと業務ロジックは変更していない。Outlookの仮想添付だけを直接保存する操作と、親営業案件の複数品番Explorer統合は後続。
 - この環境には.NET SDK/コンパイラがなく、既存GitHub CIもないため、本変更のコンパイル実行は未実施。Windows実機確認も未実施。詳細は[WORKSPACE_EXPLORER.md](WORKSPACE_EXPLORER.md)。
 
 ## 2026-12-06 — 案件記憶・判断履歴と手動相談の根拠選択
