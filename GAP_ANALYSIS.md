@@ -1,6 +1,8 @@
 # 既存実装と確定仕様の差分
 
-**最新追加:** 通常ファイルの保存・未分類・共有原本/別受領・案件リンク・MD一覧/経過ログ・回復を実装した。[LOCAL_DOCUMENT_STORAGE.md](LOCAL_DOCUMENT_STORAGE.md)参照。本文検索とOutlookの定期差分追跡は引き続き未実装。
+**最新:** [MAIL_TRACKING.md](MAIL_TRACKING.md)の範囲でメール追跡・再試行・ローカル本文検索を実装（schema 11）。既定受信/送信済み・画面表示中タイマーに限定。独自フォルダ/起動追補/全画面定期追跡/実機確認/完全バックアップは残る。以下の未実装表記は調査時点の履歴。
+
+**前段追加:** 通常ファイルの保存・未分類・共有原本/別受領・案件リンク・MD一覧/経過ログ・回復を実装した。[LOCAL_DOCUMENT_STORAGE.md](LOCAL_DOCUMENT_STORAGE.md)参照。この段階では本文検索とOutlook差分追跡は未実装だった。
 
 **追加実装:** Phase 1前半で親営業案件と既存見積リンク、移行直前の必須バックアップを実装した。現行schemaは10。[PHASE1_PROJECT_FOUNDATION.md](PHASE1_PROJECT_FOUNDATION.md)参照。以下は比較元時点の調査であり、最新進捗はSTATUS.mdを優先する。
 

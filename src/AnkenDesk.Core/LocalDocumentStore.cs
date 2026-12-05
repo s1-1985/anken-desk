@@ -12,7 +12,7 @@ namespace AnkenDesk.Core
     {
         private readonly DocumentStoreFiles _files;
         public string Root => _files.Root;
-        public static IReadOnlyList<string> Categories { get; } = Array.AsReadOnly(new[] { "図面・仕様書", "見積", "技術", "生産計画", "議事録", "提出資料", "その他" });
+        public static IReadOnlyList<string> Categories { get; } = Array.AsReadOnly(new[] { "メール", "図面・仕様書", "見積", "技術", "生産計画", "議事録", "提出資料", "その他" });
 
         public LocalDocumentStore(string root)
         {
@@ -34,7 +34,7 @@ namespace AnkenDesk.Core
             }
         }
 
-        public DocumentReceipt Receive(string sourcePath, Guid eventId, DateTimeOffset receivedAt, DateTime? documentDate = null)
+        public DocumentReceipt Receive(string sourcePath, Guid eventId, DateTimeOffset receivedAt, DateTime? documentDate = null, string? dateBasis = null)
         {
             if (eventId == Guid.Empty) throw new ArgumentException("受領イベントIDが空です。");
             var source = Path.GetFullPath(sourcePath);
@@ -84,7 +84,7 @@ namespace AnkenDesk.Core
                 var receipt = new DocumentReceipt
                 {
                     Id = id, Hash = hash, Size = new FileInfo(partial).Length, StoredName = name, OriginalName = rawName,
-                    SourcePath = source, DocumentDate = date, DateBasis = documentDate.HasValue ? "本人指定" : "取込日（暫定）",
+                    SourcePath = source, DocumentDate = date, DateBasis = documentDate.HasValue ? (dateBasis ?? "本人指定") : "取込日（暫定）",
                     ReceivedAt = receivedAt.ToString("O", CultureInfo.InvariantCulture),
                 };
                 _files.PathOf(ObjectPath(receipt)); // 長いパスも公開前に拒否する。
@@ -102,6 +102,16 @@ namespace AnkenDesk.Core
         public IReadOnlyList<DocumentReceipt> ListReceipts()
         {
             using (_files.Lock()) return ReadReceipts();
+        }
+
+        public DocumentReceipt? FindReceipt(Guid id)
+        {
+            using (_files.Lock())
+            {
+                var key = id.ToString("N");
+                if (!File.Exists(_files.PathOf(ReceiptPath(key)))) return null;
+                var receipt = ReadReceipt(key); VerifyObject(receipt); return receipt;
+            }
         }
 
         public string OriginalPath(string receiptId)

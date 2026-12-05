@@ -11,7 +11,7 @@ namespace AnkenDesk.OutlookAccess
     /// 1つの失敗で全体を止めない（PDFsorterの MailScanner と同じ作法）。
     /// COM参照は必ず解放する。自分で起動したOutlookだけ、終了時にQuitする。1つのインスタンスは、1つのスレッド（STA）の中で使い切る。
     /// </summary>
-    public sealed class OutlookInbox : IMailInbox
+    public sealed partial class OutlookInbox : IMailInbox, ITrackingMailSource
     {
         private const int OlFolderInbox = 6;
         private const int OlFolderSent = 5;
@@ -285,7 +285,7 @@ namespace AnkenDesk.OutlookAccess
 
         // ---- 内部 ----
 
-        private static InboundMail ReadMail(dynamic item, DateTime received)
+        private static InboundMail ReadMail(dynamic item, DateTime received, bool strict = false)
         {
             var mail = new InboundMail
             {
@@ -296,6 +296,21 @@ namespace AnkenDesk.OutlookAccess
                 ReceivedAt = received,
                 ConversationId = SafeString(() => (string)item.ConversationID),
             };
+
+            dynamic? parent = null;
+            try
+            {
+                parent = item.Parent;
+                mail.StoreId = SafeString(() => (string)parent.StoreID);
+                mail.FolderId = SafeString(() => (string)parent.EntryID);
+                mail.InternetMessageId = ReadMapiString(item, "0x1035001F");
+                if (mail.InternetMessageId.Length == 0) mail.InternetMessageId = ReadMapiString(item, "0x1035001E");
+                try { mail.SentAt = (DateTime)item.SentOn; } catch (COMException) { }
+                if (strict && (mail.StoreId.Length == 0 || mail.FolderId.Length == 0 || mail.ConversationId.Length == 0))
+                    mail.ReadErrors.Add("格納先または会話IDを取得できません。");
+            }
+            catch (COMException ex) { if (strict) mail.ReadErrors.Add(ex.Message); }
+            finally { Release(parent); }
 
             dynamic? atts = null;
             try
@@ -324,14 +339,16 @@ namespace AnkenDesk.OutlookAccess
                         {
                             size = (int)att.Size;
                         }
-                        catch (COMException)
+                        catch (COMException ex)
                         {
+                            if (strict) mail.ReadErrors.Add("添付サイズ: " + ex.Message);
                         }
 
                         mail.Attachments.Add(new InboundAttachment { Index = i, FileName = name, Size = size });
                     }
-                    catch (COMException)
+                    catch (COMException ex)
                     {
+                        if (strict) mail.ReadErrors.Add("添付情報: " + ex.Message);
                     }
                     finally
                     {
@@ -339,8 +356,9 @@ namespace AnkenDesk.OutlookAccess
                     }
                 }
             }
-            catch (COMException)
+            catch (COMException ex)
             {
+                if (strict) mail.ReadErrors.Add("添付一覧: " + ex.Message);
             }
             finally
             {
@@ -355,7 +373,7 @@ namespace AnkenDesk.OutlookAccess
         {
             try
             {
-                var smtp = (string)item.PropertyAccessor.GetProperty("http://schemas.microsoft.com/mapi/proptag/0x5D01001F");
+                var smtp = ReadMapiString(item, "0x5D01001F");
                 if (!string.IsNullOrEmpty(smtp))
                 {
                     return smtp;
@@ -383,7 +401,7 @@ namespace AnkenDesk.OutlookAccess
             try
             {
                 // 本文から参照されている画像には、Content-ID が付いている。
-                var cid = (string)att.PropertyAccessor.GetProperty("http://schemas.microsoft.com/mapi/proptag/0x3712001F");
+                var cid = ReadMapiString(att, "0x3712001F");
                 return !string.IsNullOrEmpty(cid);
             }
             catch (COMException)
