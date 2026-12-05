@@ -25,8 +25,10 @@ namespace AnkenDesk.App
         private readonly Button _save = UiStyle.CreateButton("相談全文をMDに保存", true, 210);
         private ManualAiExchange? _exchange;
 
-        public ManualAiForm()
+        public ManualAiForm(string initialContext = "")
         {
+            if (initialContext == null || initialContext.Length > ManualAiExchange.MaxTextLength) throw new ArgumentException("参考情報は32000文字以内にしてください。");
+            _context.Text = initialContext;
             UiStyle.Apply(this);
             Text = "AI相談（手動連携）";
             ClientSize = new Size(940, 700);

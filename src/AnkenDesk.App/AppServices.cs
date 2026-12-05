@@ -14,6 +14,7 @@ namespace AnkenDesk.App
         /// <summary>案件画面を、本体の中に開く（MainFormが設定する）。無いときは、各画面が別窓で開く。</summary>
         public Action<long>? NavigateToAnken { get; set; }
         public Action<Guid?>? NavigateToDocuments { get; set; }
+        public Action<Guid?>? NavigateToMemory { get; set; }
 
         private static string? _alternateDataDirectory;
         public static bool IsAlternateData => _alternateDataDirectory != null;
