@@ -1,6 +1,8 @@
 # anken-desk
 
-**最新:** [メール追跡・ローカル本文検索](MAIL_TRACKING.md)を追加。営業案件へ会話を登録し、受信/送信済みの原本・本文・添付を保全する。schema 11。範囲限定のソース実装で、Windows/Outlook実機確認は後続。[STATUS.md](STATUS.md)が最新進捗の入口。
+**最新:** [データ一式の控え・別フォルダ復元](WORKSPACE_BACKUP.md)を追加。DBと資料・関連履歴をまとめて保全し、既存データを上書きせず復元版を別起動できる。Windows実機は未確認。[STATUS.md](STATUS.md)参照。
+
+**前段:** [メール追跡・ローカル本文検索](MAIL_TRACKING.md)を追加。営業案件へ会話を登録し、受信/送信済みの原本・本文・添付を保全する。schema 11。範囲限定のソース実装で、Windows/Outlook実機確認は後続。[STATUS.md](STATUS.md)が最新進捗の入口。
 
 **前段:** [原本取り込み・未分類・案件資料の保存基盤](LOCAL_DOCUMENT_STORAGE.md)を追加。ファイル投入、内容重複の共用、複数案件参照、分類訂正、MD経過ログ、中断後の回復を実装した。[STATUS.md](STATUS.md)が最新進捗の入口。会社の雛形の復旧待ちでも他機能の開発を続行する。
 

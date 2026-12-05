@@ -58,7 +58,7 @@ namespace AnkenDesk.App
             _services.NavigateToAnken = OpenAnken;
             _services.NavigateToDocuments = OpenDocuments;
             UiStyle.Apply(this);
-            Text = AppInfo.Title;
+            Text = AppInfo.Title + (AppServices.IsAlternateData ? " ［復元・別データ］" : "");
             var screen = Screen.PrimaryScreen.WorkingArea;
             ClientSize = new Size(Math.Min(1320, screen.Width - 40), Math.Min(860, screen.Height - 60));
             StartPosition = FormStartPosition.CenterScreen;
@@ -330,6 +330,7 @@ namespace AnkenDesk.App
                 ViewNavForm("AI相談（手動連携）", () => new ManualAiForm()),
                 Section("設定"),
                 NavButton("Outlookの接続を確認", false, () => CheckOutlook()),
+                ViewNavForm("データ一式の控え・復元", () => new WorkspaceBackupForm(_services)),
                 ViewNavForm("設定・DBの控え", () => new SettingsForm(_services)),
             };
             var spacer = new Panel { Dock = DockStyle.Top, Height = 16 };

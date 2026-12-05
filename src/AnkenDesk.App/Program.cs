@@ -6,7 +6,7 @@ namespace AnkenDesk.App
     internal static class Program
     {
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -14,6 +14,7 @@ namespace AnkenDesk.App
             AppServices services;
             try
             {
+                AppServices.ConfigureDataDirectory(args);
                 services = new AppServices();
             }
             catch (Exception ex)
