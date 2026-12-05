@@ -1,6 +1,7 @@
 # 開発AIへの共通指示
 
 **必読・最新決定:** [DECISIONS.md](DECISIONS.md) を最初に読み、32項目の確定仕様と追加課金禁止を次期開発の優先要件とする。
+進捗・検証結果は [STATUS.md](STATUS.md)、要件差分は [GAP_ANALYSIS.md](GAP_ANALYSIS.md)、AI方式の根拠・未実証条件は [PHASE0_AI_FEASIBILITY.md](PHASE0_AI_FEASIBILITY.md)、経緯は [DEVLOG.md](DEVLOG.md) を確認する。テンプレート欠落を仮ファイルで埋めて配布・検証成功としない。
 開始時に README.md、VISION.md、ARCHITECTURE.md、DATA_MANAGEMENT.md、OUTLOOK.md、MEMORY.md、AI_INTEGRATION.md、AI_AGENT.md、UI_DESIGN.md、ROADMAP.md および従来の HANDOFF.md / CLAUDE.md を読む。
 2026-12-05の新要求は従来の「AI禁止・外部通信なし」「新規見積PDFには日付なし」等の矛盾箇所を次期設計として置き換える。既存実装を変更済みと扱わない。他の確定事項・安全ルールは維持。未確認の仕様は提案として区別し、不可逆な移行や外部送信は事前承認。
 業務データ・実在取引先・実品番・実価格・メール・記憶MD・認証情報をGitへ追加しない。公開リポジトリであるため特に注意。ダミーのみ。既存実データへのアクセスは明示許可が必要。

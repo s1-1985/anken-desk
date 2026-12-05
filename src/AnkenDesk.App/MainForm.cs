@@ -312,6 +312,8 @@ namespace AnkenDesk.App
                 ViewNavForm("調達先マスター", () => new SuppliersForm(_services)),
                 ViewNavForm("得意先・種別", () => new ClientsForm(_services)),
                 ViewNavForm("見積依頼書の既定値", () => new ItemDefaultsForm(_services)),
+                Section("AI相談"),
+                ViewNavForm("AI相談（手動連携）", () => new ManualAiForm()),
                 Section("設定"),
                 NavButton("Outlookの接続を確認", false, () => CheckOutlook()),
                 ViewNavForm("設定・DBの控え", () => new SettingsForm(_services)),
