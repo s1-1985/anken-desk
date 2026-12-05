@@ -2,6 +2,18 @@
 
 最終更新: 2026-12-06（日本時間）。仕様の正本: [DECISIONS.md](DECISIONS.md)。進捗の入口は本書。過去の経緯はHANDOFF.mdを維持する。
 
+
+## 現在地（二重エクスプローラー型ファイル管理）
+
+- ユーザーの明示要求を優先し、`codex/project-memory`を土台に`codex/workspace-explorer-ui`で実装。mainへ未取り込みのバックアップ/分類/案件記憶を重複させない積み上げPRとする。
+- 左=案件、中央=既存15分類の実フォルダ、右=実ファイルの3列画面を追加。案件検索、実体フルパス表示、Explorerで案件/分類フォルダを開く、既定アプリでファイルを開く機能を実装した。
+- Windows FileDropのD&Dは、選択した実フォルダへ既存`RequestFiles.CopyToSubfolder`でコピーする。元を移動/削除せず、同名は既存連番ロジックを使う。案件フォルダ欠落時は勝手に作り直さず停止する。
+- 選択中案件を`FileSystemWatcher`で監視し、Explorer側の追加/削除/改名/更新を短時間にまとめて画面へ反映する。監視不可時もF5/手動再読込を残す。
+- DB schema、既存15分類、既存D&D/見積保存、`_案件デスク資料`の原本保全・履歴は変更しない。詳細は[WORKSPACE_EXPLORER.md](WORKSPACE_EXPLORER.md)。
+- この実行環境には.NET SDK/コンパイラがなく、GitHub側にも既存CI workflowがないため、本変更のコンパイルは未実施。会社PCのD&D/Watcher/画面も未確認。既知の見積依頼テンプレート欠落も継続する。
+
+次はソースレビューを完了し、Outlookの仮想添付を同じ実フォルダ操作へ接続する前に、ダミーWork spaceでWindows実機の基本操作を確認する。
+
 ## 現在地（案件記憶・判断履歴）
 
 - PR #21が`codex/workspace-backup`の`b7d5fcc`へ取り込まれたことを確認し、`codex/project-memory`で続行。開始時mainは`22afd48`、PR #20は未取り込み。バックアップ開発ブランチへの追加PRとして扱う。
