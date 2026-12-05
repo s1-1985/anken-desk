@@ -113,11 +113,11 @@ namespace AnkenDesk.App
 
             _folders.AllowDrop = true;
             _files.AllowDrop = true;
-            _folders.DragEnter += FileDragEnter;
+            _folders.DragEnter += DropEnter;
             _folders.DragOver += FolderDragOver;
-            _folders.DragDrop += (s, e) => CopyDroppedFiles(DropFiles(e.Data));
-            _files.DragEnter += FileDragEnter;
-            _files.DragDrop += (s, e) => CopyDroppedFiles(DropFiles(e.Data));
+            _folders.DragDrop += DropIntoSelectedFolder;
+            _files.DragEnter += DropEnter;
+            _files.DragDrop += DropIntoSelectedFolder;
 
             _refreshTimer.Tick += (s, e) =>
             {
@@ -296,14 +296,18 @@ namespace AnkenDesk.App
             }
         }
 
-        private void FileDragEnter(object? sender, DragEventArgs e)
+        private void DropEnter(object? sender, DragEventArgs e)
         {
-            e.Effect = DropFiles(e.Data).Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
+            var fileDrop = DropFiles(e.Data).Count > 0;
+            var mailDrop = MailDrop.IsOutlookMail(e.Data) && SelectedFolderIndexOrNull() == 4;
+            e.Effect = fileDrop || mailDrop ? DragDropEffects.Copy : DragDropEffects.None;
         }
 
         private void FolderDragOver(object? sender, DragEventArgs e)
         {
-            if (DropFiles(e.Data).Count == 0)
+            var fileDrop = DropFiles(e.Data).Count > 0;
+            var outlookMail = MailDrop.IsOutlookMail(e.Data);
+            if (!fileDrop && !outlookMail)
             {
                 e.Effect = DragDropEffects.None;
                 return;
@@ -311,7 +315,7 @@ namespace AnkenDesk.App
 
             var point = _folders.PointToClient(new Point(e.X, e.Y));
             var index = _folders.IndexFromPoint(point);
-            if (index < 0)
+            if (index < 0 || (outlookMail && index != 4))
             {
                 e.Effect = DragDropEffects.None;
                 return;
@@ -319,6 +323,40 @@ namespace AnkenDesk.App
 
             if (_folders.SelectedIndex != index) _folders.SelectedIndex = index;
             e.Effect = DragDropEffects.Copy;
+        }
+
+        private void DropIntoSelectedFolder(object? sender, DragEventArgs e)
+        {
+            if (MailDrop.IsOutlookMail(e.Data))
+            {
+                if (SelectedFolderIndexOrNull() != 4)
+                {
+                    MessageBox.Show(this, "Outlookのメールは「5.調達先見積もり」へドロップしてください。添付とメール本文の保存内容を確認してから取り込みます。",
+                        Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                // Outlookのドラッグ処理が終わった後に、選択中メールをCOMで読み取る。
+                BeginInvoke((Action)ImportDroppedSupplierMail);
+                return;
+            }
+
+            CopyDroppedFiles(DropFiles(e.Data));
+        }
+
+        private void ImportDroppedSupplierMail()
+        {
+            Run(() =>
+            {
+                var anken = SelectedAnken();
+                using (var dialog = new ImportMailForm(_services, anken.Id, true))
+                {
+                    dialog.ShowDialog(this);
+                }
+
+                ReloadFolders(4);
+                ResetWatcher();
+            });
         }
 
         private void CopyDroppedFiles(IReadOnlyList<string> paths)
