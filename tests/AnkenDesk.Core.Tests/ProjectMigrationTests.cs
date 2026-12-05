@@ -48,7 +48,7 @@ namespace AnkenDesk.Core.Tests
                 db.SetSetting("dummy-setting", "移行前の値");
             }
             using (var conn = Connect(path))
-                Execute(conn, "DROP TABLE sales_project_anken; DROP TABLE sales_project; PRAGMA user_version=9;");
+                Execute(conn, "DROP TABLE mail_scan_cursor; DROP TABLE tracked_mail_part; DROP TABLE tracked_mail; DROP TABLE mail_watch; DROP TABLE sales_project_anken; DROP TABLE sales_project; PRAGMA user_version=9;");
             return id;
         }
 

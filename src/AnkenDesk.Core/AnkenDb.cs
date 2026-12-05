@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 10;
+        private const int SchemaVersion = 11;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -522,6 +522,14 @@ namespace AnkenDesk.Core
                         + "project_id TEXT NOT NULL REFERENCES sales_project(id), linked_at TEXT NOT NULL)");
                     Exec(conn, tx, "CREATE INDEX idx_sales_project_anken_project ON sales_project_anken(project_id)");
                     Exec(conn, tx, "PRAGMA user_version = 10");
+                }
+                if (version < 11)
+                {
+                    Exec(conn, tx, "CREATE TABLE mail_watch (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES sales_project(id), store_id TEXT NOT NULL, conversation_id TEXT NOT NULL, anchor_subject TEXT NOT NULL, since_utc TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, revision INTEGER NOT NULL DEFAULT 1, UNIQUE(project_id,store_id,conversation_id))");
+                    Exec(conn, tx, "CREATE TABLE tracked_mail (mail_key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, subject TEXT NOT NULL, complete INTEGER NOT NULL DEFAULT 0)");
+                    Exec(conn, tx, "CREATE TABLE tracked_mail_part (mail_key TEXT NOT NULL REFERENCES tracked_mail(mail_key), part_key TEXT NOT NULL, receipt_id TEXT NOT NULL, original_name TEXT NOT NULL, PRIMARY KEY(mail_key,part_key))");
+                    Exec(conn, tx, "CREATE TABLE mail_scan_cursor (watch_id TEXT NOT NULL REFERENCES mail_watch(id), folder_id TEXT NOT NULL, completed_until TEXT NOT NULL, PRIMARY KEY(watch_id,folder_id))");
+                    Exec(conn, tx, "PRAGMA user_version = 11");
                 }
                 tx.Commit();
             }

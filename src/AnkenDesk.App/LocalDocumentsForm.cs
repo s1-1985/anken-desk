@@ -22,6 +22,7 @@ namespace AnkenDesk.App
         private readonly Label _status = new Label { Dock = DockStyle.Fill };
         private readonly TextBox _reason = new TextBox { Width = 300, MaxLength = 2000 };
         private readonly TextBox _search = new TextBox { Width = 200 };
+        private Dictionary<string, string>? _bodyMatches;
         private List<ReceiptRow> _rows = new List<ReceiptRow>();
         private string StoreRoot => Path.Combine(_services.WorkspaceRoot, "_案件デスク資料");
 
@@ -32,11 +33,11 @@ namespace AnkenDesk.App
             Text = "資料・未分類";
             ClientSize = new Size(1080, 760);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(16) };
-            foreach (var height in new[] { 70, 58, 110 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+            foreach (var height in new[] { 70, 100, 110 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
             var drop = new Label { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle,
-                Text = "ここへファイルをドロップ、または「ファイルを取り込む」で原本をコピーする。\r\n同じ内容は原本を共用し、受領履歴は別に残す。元ファイルは変更しない。メールの取り込みは従来画面を使う。" };
+                Text = "ここへファイルをドロップ、または「ファイルを取り込む」で原本をコピーする。\r\n同じ内容は原本を共用し、受領履歴は別に残す。元ファイルは変更しない。メールは「営業案件のメール追跡」でも取り込める。" };
             layout.Controls.Add(drop, 0, 0);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
             actions.Controls.Add(Button("ファイルを取り込む", Browse, 190));
@@ -44,18 +45,19 @@ namespace AnkenDesk.App
             actions.Controls.Add(Button("中断処理・整合性を確認", Recover, 230));
             actions.Controls.Add(_onlyUnassigned);
             actions.Controls.Add(new Label { Text = "絞り込み", AutoSize = true }); actions.Controls.Add(_search);
+            actions.Controls.Add(Button("ローカル本文検索", SearchBody, 180));
             layout.Controls.Add(actions, 0, 1);
             var classification = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
             classification.Controls.Add(new Label { Text = "関連先・分類", AutoSize = true });
             classification.Controls.Add(_project);
-            _category.Items.AddRange(LocalDocumentStore.Categories.Cast<object>().ToArray()); _category.SelectedIndex = 0;
+            _category.Items.AddRange(LocalDocumentStore.Categories.Cast<object>().ToArray()); _category.SelectedItem = "図面・仕様書";
             classification.Controls.Add(_category);
             classification.SetFlowBreak(_category, true);
             classification.Controls.Add(new Label { Text = "変更理由", AutoSize = true }); classification.Controls.Add(_reason);
             classification.Controls.Add(Button("関連付け・分類", Assign, 160));
             classification.Controls.Add(Button("この案件との関連を解除", Unassign, 230));
             layout.Controls.Add(classification, 0, 2);
-            foreach (var pair in new[] { new[] { "OriginalName", "元のファイル名" }, new[] { "Date", "日付・根拠" }, new[] { "Received", "受領日時" }, new[] { "Status", "関連案件" } })
+            foreach (var pair in new[] { new[] { "OriginalName", "元のファイル名" }, new[] { "Date", "日付・根拠" }, new[] { "Received", "受領日時" }, new[] { "Status", "関連案件" }, new[] { "Snippet", "本文一致箇所" } })
                 _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = pair[0], HeaderText = pair[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
             layout.Controls.Add(_grid, 0, 3);
             var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3 };
@@ -77,7 +79,7 @@ namespace AnkenDesk.App
                 };
             }
             _onlyUnassigned.CheckedChanged += (s, e) => DisplayRows();
-            _search.TextChanged += (s, e) => DisplayRows();
+            _search.TextChanged += (s, e) => { _bodyMatches = null; foreach (var row in _rows) row.Snippet = ""; DisplayRows(); };
             var projects = new List<SalesProject>(_services.Db.ListSalesProjects());
             _project.DataSource = projects;
             if (initialProject.HasValue) _project.SelectedItem = projects.FirstOrDefault(p => p.Id == initialProject.Value);
@@ -113,6 +115,7 @@ namespace AnkenDesk.App
         }
         private void Reload()
         {
+            _bodyMatches = null;
             _rows.Clear();
             if (Directory.Exists(StoreRoot))
             {
@@ -128,9 +131,21 @@ namespace AnkenDesk.App
         {
             var words = _search.Text.Split(new[] { ' ', '　' }, StringSplitOptions.RemoveEmptyEntries);
             _grid.DataSource = _rows.Where(r => (!_onlyUnassigned.Checked || r.Unassigned)
-                && words.All(word => (r.OriginalName + " " + r.Date + " " + r.Status).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
+                && (_bodyMatches != null ? _bodyMatches.ContainsKey(r.Receipt.Id) : words.All(word => (r.OriginalName + " " + r.Date + " " + r.Status).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0))).ToList();
             _status.Text = "受領 " + _rows.Count + "件 / 未分類 " + _rows.Count(r => r.Unassigned) + "件\r\n日付未指定は取込日を暫定使用。AI・外部通信なし。";
         }
+        private void SearchBody()
+        {
+            var query = _search.Text;
+            var result = Background.Run(this, "ローカルの本文を検索しています。", () => Store().SearchText(query));
+            _bodyMatches = result.Hits.ToDictionary(h => h.ReceiptId, h => h.Snippet);
+            foreach (var row in _rows) row.Snippet = _bodyMatches.TryGetValue(row.Receipt.Id, out var snippet) ? snippet : "";
+            DisplayRows();
+            _status.Text = "検索一致 " + result.Hits.Count + "件 / 本文対象外 " + result.FilenameOnly + "件 / サイズ・文字数制限 " + result.Limited + "件";
+            if (result.Errors.Count > 0 || result.HitLimitReached)
+                MessageBox.Show(this, (result.HitLimitReached ? "一致件数の上限に達しました。検索語を絞ってください。\r\n" : "") + string.Join("\r\n", result.Errors), Text);
+        }
+
         private void Assign()
         {
             var receipt = Selected(); var project = Project(); var category = (string)_category.SelectedItem; var reason = _reason.Text;
@@ -177,6 +192,7 @@ namespace AnkenDesk.App
         {
             public DocumentReceipt Receipt { get; }
             public string OriginalName => Receipt.OriginalName;
+            public string Snippet { get; set; } = "";
             public string Date => Receipt.DateDisplay;
             public string Received => Receipt.ReceivedAt;
             public bool Unassigned { get; }

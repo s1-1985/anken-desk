@@ -315,6 +315,7 @@ namespace AnkenDesk.App
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),
                 Section("メール"),
+                ViewNavForm("営業案件のメール追跡", () => new MailTrackingForm(_services)),
                 ViewNavForm("受信メールの自動仕分け", () => new TriageForm(_services)),
                 ViewNavForm("受信メールから取り込む", () => new ImportMailForm(_services, null)),
                 Section("集計・出力"),

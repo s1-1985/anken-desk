@@ -19,6 +19,11 @@ namespace AnkenDesk.Core
     {
         /// <summary>OutlookのEntryID。メールを取り出すときに使う（受信箱の中にある間は変わらない）。</summary>
         public string EntryId { get; set; } = "";
+        public string StoreId { get; set; } = "";
+        public string FolderId { get; set; } = "";
+        public string InternetMessageId { get; set; } = "";
+        public DateTime? SentAt { get; set; }
+        public List<string> ReadErrors { get; } = new List<string>();
         public string Subject { get; set; } = "";
         public string SenderName { get; set; } = "";
         public string SenderAddress { get; set; } = "";
