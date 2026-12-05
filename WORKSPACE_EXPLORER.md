@@ -56,6 +56,6 @@
 
 ソース実装のみ。会社PCのWindows Explorer、ファイルD&D、OutlookメールD&D、FileSystemWatcher、画面レイアウトでは未確認。
 
-この実行環境にはローカルの.NET SDK/コンパイラがなく、GitHubにも既存CI workflowがないため、本変更のコンパイル実行はまだ行っていない。既知の `QuoteRequestTemplate.xlsx` 欠落による通常ビルド阻害も継続している。
+初回実装時はローカルの.NET SDK/コンパイラがなく、GitHubにも既存CI workflowがなかったため、コンパイル未実施だった。2026-12-06の既存ToDo連携開発で公式SDK 8.0.428を用意し、欠落資材参照だけを外した診断用コピーでExplorerを含むsolution全体のコンパイル成功を確認した。Windows操作の実証ではない。既知の `QuoteRequestTemplate.xlsx` 欠落による通常ビルド阻害も継続している。
 
 次の確認では、ダミーWork spaceで案件登録→15分類表示→Explorerからファイル追加→自動反映→D&Dコピー→Explorerから同じ実体を確認、の順で実機確認する。
