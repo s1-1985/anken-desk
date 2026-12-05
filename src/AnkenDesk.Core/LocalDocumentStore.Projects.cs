@@ -28,7 +28,7 @@ namespace AnkenDesk.Core
         public void AssignInitially(string receiptId, SalesProject project, string category, string reason, DateTimeOffset now)
         { ChangeAssignment(receiptId, project, category, reason, now, true, true); }
 
-        private void ChangeAssignment(string receiptId, SalesProject project, string category, string reason, DateTimeOffset now, bool active, bool onlyInitial = false)
+        private void ChangeAssignment(string receiptId, SalesProject project, string category, string reason, DateTimeOffset now, bool active, bool onlyInitial = false, Func<DocumentReceipt, List<DocumentAssignment>, string>? classify = null)
         {
             if (!Categories.Contains(category)) throw new ArgumentException("分類を選んでください。");
             if (reason == null || reason.Length > 2000) throw new ArgumentException("変更理由は2000文字以内で入力してください。");
@@ -36,8 +36,13 @@ namespace AnkenDesk.Core
             {
                 var receipt = ReadReceipt(receiptId);
                 VerifyObject(receipt);
-                var manifest = EnsureProject(project);
                 var events = ReadAssignments();
+                if (classify != null)
+                {
+                    reason = classify(receipt, events);
+                    if (reason == null || reason.Length > 2000) throw new InvalidDataException("分類の根拠が長すぎます。");
+                }
+                var manifest = EnsureProject(project);
                 var previous = CurrentAssignments(events).SingleOrDefault(a => a.ProjectId == manifest.ProjectId && a.ReceiptId == receipt.Id);
                 if ((onlyInitial && previous != null) || (previous == null && !active) || (previous != null && previous.Active == active && (!active || previous.Category == category)))
                 { RebuildViews(manifest); return; }

@@ -64,6 +64,11 @@ namespace AnkenDesk.App
                 if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
                 if (ConfirmDiscard()) _services.NavigateToDocuments?.Invoke(_active.Id);
             }, 85));
+            selectionActions.Controls.Add(Button("記憶", () =>
+            {
+                if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+                if (ConfirmDiscard()) _services.NavigateToMemory?.Invoke(_active.Id);
+            }, 85));
             selection.Controls.Add(selectionActions);
             upper.Controls.Add(selection, 0, 0);
 

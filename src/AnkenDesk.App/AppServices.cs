@@ -14,18 +14,25 @@ namespace AnkenDesk.App
         /// <summary>案件画面を、本体の中に開く（MainFormが設定する）。無いときは、各画面が別窓で開く。</summary>
         public Action<long>? NavigateToAnken { get; set; }
         public Action<Guid?>? NavigateToDocuments { get; set; }
+        public Action<Guid?>? NavigateToMemory { get; set; }
 
-        /// <summary>DBと、DBの控えを置く場所。</summary>
+        private static string? _alternateDataDirectory;
+        public static bool IsAlternateData => _alternateDataDirectory != null;
+        public static void ConfigureDataDirectory(string[] args)
+        {
+            var resolved = DataDirectoryArguments.Resolve(args, DataDir());
+            if (args.Length != 0) _alternateDataDirectory = resolved;
+        }
+
+        /// <summary>DB・控え・メールの一時保全を置く場所。別データ起動でも共通に使う。</summary>
         public static string DataDir()
         {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AnkenDesk");
+            return _alternateDataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AnkenDesk");
         }
 
         public AppServices()
         {
-            var dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "AnkenDesk");
+            var dir = DataDir();
             var dbPath = Path.Combine(dir, "anken.db");
 
             // 復元の予約があれば、DBを開く前に入れ替える（今のDBは「before-restore-…」として控えに残す）。

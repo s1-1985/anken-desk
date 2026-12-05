@@ -16,8 +16,7 @@ namespace AnkenDesk.App
         public const int TileW = 190;
         public const int TileH = 256; // ImageListの上限は256px
 
-        public static readonly ThumbnailCache Cache = new ThumbnailCache(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AnkenDesk", "thumbs"));
+        public static readonly ThumbnailCache Cache = new ThumbnailCache(Path.Combine(AppServices.DataDir(), "thumbs"));
 
         /// <summary>キャッシュがあればそれを、無ければ作って保存して返す。画像は呼び出し側が破棄する。</summary>
         public static ThumbnailResult GetOrMake(string path, int width, int height)
