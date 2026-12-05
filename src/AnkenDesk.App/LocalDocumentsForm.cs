@@ -33,7 +33,7 @@ namespace AnkenDesk.App
             Text = "資料・未分類";
             ClientSize = new Size(1080, 760);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(16) };
-            foreach (var height in new[] { 70, 100, 110 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+            foreach (var height in new[] { 70, 100, 165 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
             var drop = new Label { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle,
@@ -56,6 +56,8 @@ namespace AnkenDesk.App
             classification.Controls.Add(new Label { Text = "変更理由", AutoSize = true }); classification.Controls.Add(_reason);
             classification.Controls.Add(Button("関連付け・分類", Assign, 160));
             classification.Controls.Add(Button("この案件との関連を解除", Unassign, 230));
+            classification.Controls.Add(Button("分類候補を見る", SuggestClassification, 180));
+            classification.Controls.Add(Button("この資料から規則作成", CreateRule, 220));
             layout.Controls.Add(classification, 0, 2);
             foreach (var pair in new[] { new[] { "OriginalName", "元のファイル名" }, new[] { "Date", "日付・根拠" }, new[] { "Received", "受領日時" }, new[] { "Status", "関連案件" }, new[] { "Snippet", "本文一致箇所" } })
                 _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = pair[0], HeaderText = pair[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
@@ -104,14 +106,20 @@ namespace AnkenDesk.App
                 var errors = new List<string>();
                 foreach (var path in paths)
                 {
-                    try { store.Receive(path, Guid.NewGuid(), DateTimeOffset.Now); }
+                    try
+                    {
+                        var receipt = store.Receive(path, Guid.NewGuid(), DateTimeOffset.Now);
+                        try { store.ApplyAutomaticClassification(receipt.Id, _services.Db.ListSalesProjects(), DateTimeOffset.Now); }
+                        catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException || ex is SerializationException || ex is FormatException || ex is Microsoft.Data.Sqlite.SqliteException)
+                        { errors.Add(Path.GetFileName(path) + "（原本は保存済み、分類結果を確認）: " + ex.Message); }
+                    }
                     catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException || ex is SerializationException)
                     { errors.Add(Path.GetFileName(path) + ": " + ex.Message); }
                 }
                 return errors;
             });
             Reload();
-            if (failures.Count > 0) MessageBox.Show(this, string.Join("\r\n", failures), "取り込めなかったファイル", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (failures.Count > 0) MessageBox.Show(this, string.Join("\r\n", failures), "取込・分類の確認事項", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         private void Reload()
         {
@@ -144,6 +152,31 @@ namespace AnkenDesk.App
             _status.Text = "検索一致 " + result.Hits.Count + "件 / 本文対象外 " + result.FilenameOnly + "件 / サイズ・文字数制限 " + result.Limited + "件";
             if (result.Errors.Count > 0 || result.HitLimitReached)
                 MessageBox.Show(this, (result.HitLimitReached ? "一致件数の上限に達しました。検索語を絞ってください。\r\n" : "") + string.Join("\r\n", result.Errors), Text);
+        }
+
+        private void CreateRule()
+        {
+            var receipt = Selected(); var project = _project.SelectedItem as SalesProject;
+            var links = Store().ListAssignments().Where(a => a.ReceiptId == receipt.Id).ToList();
+            var target = links.Count == 1 ? Guid.Parse(links[0].ProjectId) : project?.Id;
+            var category = links.Count == 1 ? links[0].Category : _category.SelectedItem as string ?? "その他";
+            using (var dialog = new ClassificationRulesForm(_services, receipt, target, category)) dialog.ShowDialog(this);
+            Reload();
+        }
+        private void SuggestClassification()
+        {
+            var receipt = Selected(); var suggestion = Background.Run(this, "分類規則を照合しています。", () => Store().SuggestClassification(receipt.Id, _services.Db.ListSalesProjects()));
+            if (suggestion.HasAssignmentHistory) throw new InvalidOperationException("手動分類または関連解除の履歴があります。変更する場合は関連先・分類を選び、既存の分類ボタンで確認してください。");
+            if (suggestion.TooManyMatches) throw new InvalidOperationException("20件を超える規則に一致しました。規則を絞ってください。");
+            if (suggestion.Candidates.Count == 0) { MessageBox.Show(this, "一致する分類規則がない。必要なら「この資料から規則作成」で条件を登録できる。", Text); return; }
+            using (var dialog = new ClassificationCandidateForm(receipt, suggestion))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCandidate == null) return;
+                var chosen = dialog.SelectedCandidate;
+                Background.Run(this, "候補を再確認して関連付けています。", () =>
+                { Store().ApplyClassificationSuggestion(receipt.Id, chosen.ProjectId, chosen.Category, suggestion.ReviewToken, _services.Db.ListSalesProjects(), DateTimeOffset.Now); return true; });
+            }
+            Reload();
         }
 
         private void Assign()

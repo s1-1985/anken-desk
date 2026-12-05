@@ -312,6 +312,7 @@ namespace AnkenDesk.App
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
                 ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services)),
                 ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services)),
+                ViewNavForm("資料の分類ルール", () => new ClassificationRulesForm(_services)),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),
                 Section("メール"),
