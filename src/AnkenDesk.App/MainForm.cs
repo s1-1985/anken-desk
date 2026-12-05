@@ -317,6 +317,7 @@ namespace AnkenDesk.App
                 Section("案件"),
                 (_navHome = ViewNavButton("ホーム（要対応）", true, () => ShowHomeView())),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
+                ViewNavForm("ファイル管理（二重Explorer）", () => new WorkspaceExplorerForm(_services)),
                 ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services)),
                 ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services)),
                 ViewNavForm("案件記憶・判断履歴", () => new ProjectMemoryForm(_services)),
