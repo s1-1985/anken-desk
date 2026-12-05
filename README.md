@@ -1,5 +1,9 @@
 # anken-desk
 
+**Phase 1前半:** [親営業案件・既存見積リンク・移行前保護](PHASE1_PROJECT_FOUNDATION.md)をソース実装（DB schema 10）。最新状態は[STATUS.md](STATUS.md)参照。通常ビルドの資材不足と実機未検証は継続中。
+
+**現在の進捗:** [STATUS.md](STATUS.md) を入口とする。Phase 0は一部完了。手動AI連携のソースを追加したが、自動AI認証・生成とWindows実機は未確認。既存の見積依頼テンプレート欠落により、通常ビルドは失敗する。[実装との差分](GAP_ANALYSIS.md) / [AI連携検証](PHASE0_AI_FEASIBILITY.md) / [開発記録](DEVLOG.md)。
+
 **2026-12-05 統合仕様:** [DECISIONS.md](DECISIONS.md) に確定32項目、追加設計方針、AI追加課金禁止、開発順序を記録。次期設計で優先する。
 
 > **2026-12-05 次期設計:** [VISION.md](VISION.md) と [AGENTS.md](AGENTS.md) を先に参照。従来の見積中心・AI禁止・外部通信なし・日付なし見積ファイル命名は歴史的な既存仕様であり、新規開発では次期設計の要件を優先する。外部AIは利用資格・会社許可を検証するまで無効、追加従量課金への自動切替は禁止。既存の実装・データ・安全規則は維持し、移行を検証する。

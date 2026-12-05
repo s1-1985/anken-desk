@@ -9,12 +9,15 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 9;
+        private const int SchemaVersion = 10;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
 
         public string Path { get; }
+
+        /// <summary>今回の移行直前の控え。移行しなかった場合はnull。</summary>
+        public string? LastMigrationBackupPath { get; private set; }
 
         public AnkenDb(string path)
         {
@@ -26,7 +29,7 @@ namespace AnkenDesk.Core
             }
 
             _connectionString = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
-            Migrate();
+            Migrate(File.Exists(path) && new FileInfo(path).Length > 0);
         }
 
         public void Dispose()
@@ -349,13 +352,15 @@ namespace AnkenDesk.Core
             return conn;
         }
 
-        private void Migrate()
+        private void Migrate(bool existingDatabase)
         {
             using (var conn = Open())
+            using (var tx = conn.BeginTransaction(deferred: false))
             {
                 long version;
                 using (var cmd = conn.CreateCommand())
                 {
+                    cmd.Transaction = tx;
                     cmd.CommandText = "PRAGMA user_version";
                     version = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
                 }
@@ -365,168 +370,160 @@ namespace AnkenDesk.Core
                     throw new InvalidOperationException("DBが新しい版のアプリで作られています。アプリを新しくしてください。");
                 }
 
+                if (version == SchemaVersion) return;
+
+                if (existingDatabase || version > 0)
+                {
+                    try
+                    {
+                        LastMigrationBackupPath = MigrationBackup.CreateRequired(Path, version, SchemaVersion);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is SqliteException)
+                    {
+                        throw new InvalidOperationException("移行直前のDBの控えを保存できなかったため、DBは更新しません。保存先の空き容量・権限を確認してください。", ex);
+                    }
+                }
+
                 if (version < 1)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        Exec(conn, tx, "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
-                        Exec(conn, tx, "CREATE TABLE client (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)");
-                        Exec(conn, tx, "CREATE TABLE anken ("
-                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                            + "client_id INTEGER NOT NULL REFERENCES client(id), "
-                            + "request_date TEXT NOT NULL, part_number TEXT NOT NULL, part_name TEXT NOT NULL, note TEXT NOT NULL, "
-                            + "reply_due_date TEXT NOT NULL, folder_path TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)");
-                        Exec(conn, tx, "CREATE TABLE quantity_pattern ("
-                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                            + "anken_id INTEGER NOT NULL REFERENCES anken(id), seq INTEGER NOT NULL, "
-                            + "kind TEXT NOT NULL, quantity TEXT NOT NULL, unit TEXT NOT NULL)");
-                        Exec(conn, tx, "CREATE TABLE anken_item ("
-                            + "anken_id INTEGER NOT NULL REFERENCES anken(id), name TEXT NOT NULL, value TEXT NOT NULL, "
-                            + "PRIMARY KEY (anken_id, name))");
-                        Exec(conn, tx, "PRAGMA user_version = 1");
-                        tx.Commit();
-                    }
+                    Exec(conn, tx, "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE TABLE client (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)");
+                    Exec(conn, tx, "CREATE TABLE anken ("
+                        + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "client_id INTEGER NOT NULL REFERENCES client(id), "
+                        + "request_date TEXT NOT NULL, part_number TEXT NOT NULL, part_name TEXT NOT NULL, note TEXT NOT NULL, "
+                        + "reply_due_date TEXT NOT NULL, folder_path TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE TABLE quantity_pattern ("
+                        + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "anken_id INTEGER NOT NULL REFERENCES anken(id), seq INTEGER NOT NULL, "
+                        + "kind TEXT NOT NULL, quantity TEXT NOT NULL, unit TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE TABLE anken_item ("
+                        + "anken_id INTEGER NOT NULL REFERENCES anken(id), name TEXT NOT NULL, value TEXT NOT NULL, "
+                        + "PRIMARY KEY (anken_id, name))");
+                    Exec(conn, tx, "PRAGMA user_version = 1");
                 }
 
                 if (version < 2)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        Exec(conn, tx, "CREATE TABLE supplier ("
-                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, short_name TEXT NOT NULL, "
-                            + "email TEXT NOT NULL, address TEXT NOT NULL)");
-                        Exec(conn, tx, "CREATE TABLE anken_supplier ("
-                            + "anken_id INTEGER NOT NULL REFERENCES anken(id), supplier_id INTEGER NOT NULL REFERENCES supplier(id), "
-                            + "sent_at TEXT, received_at TEXT, "
-                            + "extra_cost TEXT NOT NULL DEFAULT '', relaxation TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', "
-                            + "PRIMARY KEY (anken_id, supplier_id))");
-                        Exec(conn, tx, "CREATE TABLE quote ("
-                            + "anken_id INTEGER NOT NULL, supplier_id INTEGER NOT NULL, "
-                            + "pattern_id INTEGER NOT NULL REFERENCES quantity_pattern(id), "
-                            + "unit_price TEXT, lead_time_days INTEGER, "
-                            + "PRIMARY KEY (anken_id, supplier_id, pattern_id), "
-                            + "FOREIGN KEY (anken_id, supplier_id) REFERENCES anken_supplier(anken_id, supplier_id) ON DELETE CASCADE)");
-                        Exec(conn, tx, "PRAGMA user_version = 2");
-                        tx.Commit();
-                    }
+                    Exec(conn, tx, "CREATE TABLE supplier ("
+                        + "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, short_name TEXT NOT NULL, "
+                        + "email TEXT NOT NULL, address TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE TABLE anken_supplier ("
+                        + "anken_id INTEGER NOT NULL REFERENCES anken(id), supplier_id INTEGER NOT NULL REFERENCES supplier(id), "
+                        + "sent_at TEXT, received_at TEXT, "
+                        + "extra_cost TEXT NOT NULL DEFAULT '', relaxation TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', "
+                        + "PRIMARY KEY (anken_id, supplier_id))");
+                    Exec(conn, tx, "CREATE TABLE quote ("
+                        + "anken_id INTEGER NOT NULL, supplier_id INTEGER NOT NULL, "
+                        + "pattern_id INTEGER NOT NULL REFERENCES quantity_pattern(id), "
+                        + "unit_price TEXT, lead_time_days INTEGER, "
+                        + "PRIMARY KEY (anken_id, supplier_id, pattern_id), "
+                        + "FOREIGN KEY (anken_id, supplier_id) REFERENCES anken_supplier(anken_id, supplier_id) ON DELETE CASCADE)");
+                    Exec(conn, tx, "PRAGMA user_version = 2");
                 }
 
                 if (version < 3)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        Exec(conn, tx, "CREATE TABLE answer_history ("
-                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, anken_id INTEGER NOT NULL, supplier_id INTEGER NOT NULL, "
-                            + "version INTEGER NOT NULL, archived_at TEXT NOT NULL, sent_at TEXT, received_at TEXT, "
-                            + "extra_cost TEXT NOT NULL, relaxation TEXT NOT NULL, note TEXT NOT NULL, files TEXT NOT NULL, "
-                            + "UNIQUE (anken_id, supplier_id, version), "
-                            + "FOREIGN KEY (anken_id, supplier_id) REFERENCES anken_supplier(anken_id, supplier_id) ON DELETE CASCADE)");
-                        Exec(conn, tx, "CREATE TABLE quote_history ("
-                            + "history_id INTEGER NOT NULL REFERENCES answer_history(id) ON DELETE CASCADE, "
-                            + "pattern_id INTEGER NOT NULL REFERENCES quantity_pattern(id), "
-                            + "unit_price TEXT, lead_time_days INTEGER, "
-                            + "PRIMARY KEY (history_id, pattern_id))");
-                        Exec(conn, tx, "PRAGMA user_version = 3");
-                        tx.Commit();
-                    }
+                    Exec(conn, tx, "CREATE TABLE answer_history ("
+                        + "id INTEGER PRIMARY KEY AUTOINCREMENT, anken_id INTEGER NOT NULL, supplier_id INTEGER NOT NULL, "
+                        + "version INTEGER NOT NULL, archived_at TEXT NOT NULL, sent_at TEXT, received_at TEXT, "
+                        + "extra_cost TEXT NOT NULL, relaxation TEXT NOT NULL, note TEXT NOT NULL, files TEXT NOT NULL, "
+                        + "UNIQUE (anken_id, supplier_id, version), "
+                        + "FOREIGN KEY (anken_id, supplier_id) REFERENCES anken_supplier(anken_id, supplier_id) ON DELETE CASCADE)");
+                    Exec(conn, tx, "CREATE TABLE quote_history ("
+                        + "history_id INTEGER NOT NULL REFERENCES answer_history(id) ON DELETE CASCADE, "
+                        + "pattern_id INTEGER NOT NULL REFERENCES quantity_pattern(id), "
+                        + "unit_price TEXT, lead_time_days INTEGER, "
+                        + "PRIMARY KEY (history_id, pattern_id))");
+                    Exec(conn, tx, "PRAGMA user_version = 3");
                 }
 
                 if (version < 4)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        // メールの記録。本文はコピーしない（HANDOFF.md §4）。調達先を案件から外しても記録は残す。
-                        Exec(conn, tx, "CREATE TABLE mail_log ("
-                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, anken_id INTEGER NOT NULL REFERENCES anken(id), supplier_id INTEGER, "
-                            + "kind TEXT NOT NULL, to_address TEXT NOT NULL, subject TEXT NOT NULL, status TEXT NOT NULL, "
-                            + "entry_id TEXT, sent_at TEXT, msg_path TEXT, created_at TEXT NOT NULL)");
-                        Exec(conn, tx, "PRAGMA user_version = 4");
-                        tx.Commit();
-                    }
+                    // メールの記録。本文はコピーしない（HANDOFF.md §4）。調達先を案件から外しても記録は残す。
+                    Exec(conn, tx, "CREATE TABLE mail_log ("
+                        + "id INTEGER PRIMARY KEY AUTOINCREMENT, anken_id INTEGER NOT NULL REFERENCES anken(id), supplier_id INTEGER, "
+                        + "kind TEXT NOT NULL, to_address TEXT NOT NULL, subject TEXT NOT NULL, status TEXT NOT NULL, "
+                        + "entry_id TEXT, sent_at TEXT, msg_path TEXT, created_at TEXT NOT NULL)");
+                    Exec(conn, tx, "PRAGMA user_version = 4");
                 }
 
                 if (version < 5)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        // 案件の進み具合。外した調達先の控え（戻せるように、その時点の回答と単価を文字で残す）。
-                        Exec(conn, tx, "ALTER TABLE anken ADD COLUMN status TEXT NOT NULL DEFAULT '見積中'");
-                        Exec(conn, tx, "CREATE TABLE removed_supplier ("
-                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, anken_id INTEGER NOT NULL, supplier_id INTEGER NOT NULL, "
-                            + "sent_at TEXT, received_at TEXT, extra_cost TEXT NOT NULL, relaxation TEXT NOT NULL, note TEXT NOT NULL, "
-                            + "quotes TEXT NOT NULL, removed_at TEXT NOT NULL)");
-                        Exec(conn, tx, "PRAGMA user_version = 5");
-                        tx.Commit();
-                    }
+                    // 案件の進み具合。外した調達先の控え（戻せるように、その時点の回答と単価を文字で残す）。
+                    Exec(conn, tx, "ALTER TABLE anken ADD COLUMN status TEXT NOT NULL DEFAULT '見積中'");
+                    Exec(conn, tx, "CREATE TABLE removed_supplier ("
+                        + "id INTEGER PRIMARY KEY AUTOINCREMENT, anken_id INTEGER NOT NULL, supplier_id INTEGER NOT NULL, "
+                        + "sent_at TEXT, received_at TEXT, extra_cost TEXT NOT NULL, relaxation TEXT NOT NULL, note TEXT NOT NULL, "
+                        + "quotes TEXT NOT NULL, removed_at TEXT NOT NULL)");
+                    Exec(conn, tx, "PRAGMA user_version = 5");
                 }
 
                 if (version < 6)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        // 結果入力、調達先の得意分野、メモ、見積の内訳、客先への提出単価。
-                        Exec(conn, tx, "ALTER TABLE anken ADD COLUMN result_date TEXT");
-                        Exec(conn, tx, "ALTER TABLE anken ADD COLUMN result_note TEXT NOT NULL DEFAULT ''");
-                        Exec(conn, tx, "ALTER TABLE anken ADD COLUMN adopted_supplier_id INTEGER");
-                        Exec(conn, tx, "ALTER TABLE supplier ADD COLUMN specialty TEXT NOT NULL DEFAULT ''");
-                        Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN breakdowns TEXT NOT NULL DEFAULT ''");
-                        Exec(conn, tx, "CREATE TABLE anken_note ("
-                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, anken_id INTEGER NOT NULL REFERENCES anken(id), supplier_id INTEGER, "
-                            + "created_at TEXT NOT NULL, text TEXT NOT NULL, source TEXT NOT NULL DEFAULT '')");
-                        Exec(conn, tx, "CREATE TABLE quote_breakdown ("
-                            + "anken_id INTEGER NOT NULL, supplier_id INTEGER NOT NULL, pattern_id INTEGER NOT NULL REFERENCES quantity_pattern(id), "
-                            + "seq INTEGER NOT NULL, item TEXT NOT NULL, amount TEXT NOT NULL, "
-                            + "PRIMARY KEY (anken_id, supplier_id, pattern_id, seq), "
-                            + "FOREIGN KEY (anken_id, supplier_id) REFERENCES anken_supplier(anken_id, supplier_id) ON DELETE CASCADE)");
-                        Exec(conn, tx, "CREATE TABLE client_price ("
-                            + "anken_id INTEGER NOT NULL REFERENCES anken(id), pattern_id INTEGER NOT NULL REFERENCES quantity_pattern(id), "
-                            + "selling_price TEXT, adopted_supplier_id INTEGER, PRIMARY KEY (anken_id, pattern_id))");
-                        Exec(conn, tx, "PRAGMA user_version = 6");
-                        tx.Commit();
-                    }
+                    // 結果入力、調達先の得意分野、メモ、見積の内訳、客先への提出単価。
+                    Exec(conn, tx, "ALTER TABLE anken ADD COLUMN result_date TEXT");
+                    Exec(conn, tx, "ALTER TABLE anken ADD COLUMN result_note TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "ALTER TABLE anken ADD COLUMN adopted_supplier_id INTEGER");
+                    Exec(conn, tx, "ALTER TABLE supplier ADD COLUMN specialty TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN breakdowns TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "CREATE TABLE anken_note ("
+                        + "id INTEGER PRIMARY KEY AUTOINCREMENT, anken_id INTEGER NOT NULL REFERENCES anken(id), supplier_id INTEGER, "
+                        + "created_at TEXT NOT NULL, text TEXT NOT NULL, source TEXT NOT NULL DEFAULT '')");
+                    Exec(conn, tx, "CREATE TABLE quote_breakdown ("
+                        + "anken_id INTEGER NOT NULL, supplier_id INTEGER NOT NULL, pattern_id INTEGER NOT NULL REFERENCES quantity_pattern(id), "
+                        + "seq INTEGER NOT NULL, item TEXT NOT NULL, amount TEXT NOT NULL, "
+                        + "PRIMARY KEY (anken_id, supplier_id, pattern_id, seq), "
+                        + "FOREIGN KEY (anken_id, supplier_id) REFERENCES anken_supplier(anken_id, supplier_id) ON DELETE CASCADE)");
+                    Exec(conn, tx, "CREATE TABLE client_price ("
+                        + "anken_id INTEGER NOT NULL REFERENCES anken(id), pattern_id INTEGER NOT NULL REFERENCES quantity_pattern(id), "
+                        + "selling_price TEXT, adopted_supplier_id INTEGER, PRIMARY KEY (anken_id, pattern_id))");
+                    Exec(conn, tx, "PRAGMA user_version = 6");
                 }
 
                 if (version < 7)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        // Outlookの予定表に入れた回答期限の予定（あとで更新・削除できるように、EntryIDを持つ）。
-                        Exec(conn, tx, "ALTER TABLE anken ADD COLUMN calendar_entry_id TEXT");
-                        Exec(conn, tx, "PRAGMA user_version = 7");
-                        tx.Commit();
-                    }
+                    // Outlookの予定表に入れた回答期限の予定（あとで更新・削除できるように、EntryIDを持つ）。
+                    Exec(conn, tx, "ALTER TABLE anken ADD COLUMN calendar_entry_id TEXT");
+                    Exec(conn, tx, "PRAGMA user_version = 7");
                 }
 
                 if (version < 8)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        // 送ったメールのOutlook会話ID。返信を、送った依頼メールの案件・調達先に結びつける鍵。
-                        Exec(conn, tx, "ALTER TABLE mail_log ADD COLUMN conversation_id TEXT");
-                        Exec(conn, tx, "CREATE INDEX idx_mail_log_conversation ON mail_log (conversation_id)");
-                        Exec(conn, tx, "PRAGMA user_version = 8");
-                        tx.Commit();
-                    }
+                    // 送ったメールのOutlook会話ID。返信を、送った依頼メールの案件・調達先に結びつける鍵。
+                    Exec(conn, tx, "ALTER TABLE mail_log ADD COLUMN conversation_id TEXT");
+                    Exec(conn, tx, "CREATE INDEX idx_mail_log_conversation ON mail_log (conversation_id)");
+                    Exec(conn, tx, "PRAGMA user_version = 8");
                 }
 
                 if (version < 9)
                 {
-                    using (var tx = conn.BeginTransaction())
-                    {
-                        // 調達先の回答の状態（辞退・検討中）、見積の有効期限、失注の理由。
-                        Exec(conn, tx, "ALTER TABLE anken_supplier ADD COLUMN response_status TEXT NOT NULL DEFAULT ''");
-                        Exec(conn, tx, "ALTER TABLE anken_supplier ADD COLUMN promised_date TEXT");
-                        Exec(conn, tx, "ALTER TABLE anken_supplier ADD COLUMN decline_reason TEXT NOT NULL DEFAULT ''");
-                        Exec(conn, tx, "ALTER TABLE anken_supplier ADD COLUMN valid_until TEXT");
-                        Exec(conn, tx, "ALTER TABLE anken ADD COLUMN result_reason TEXT NOT NULL DEFAULT ''");
-                        Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN response_status TEXT NOT NULL DEFAULT ''");
-                        Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN promised_date TEXT");
-                        Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN decline_reason TEXT NOT NULL DEFAULT ''");
-                        Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN valid_until TEXT");
-                        Exec(conn, tx, "PRAGMA user_version = 9");
-                        tx.Commit();
-                    }
+                    // 調達先の回答の状態（辞退・検討中）、見積の有効期限、失注の理由。
+                    Exec(conn, tx, "ALTER TABLE anken_supplier ADD COLUMN response_status TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "ALTER TABLE anken_supplier ADD COLUMN promised_date TEXT");
+                    Exec(conn, tx, "ALTER TABLE anken_supplier ADD COLUMN decline_reason TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "ALTER TABLE anken_supplier ADD COLUMN valid_until TEXT");
+                    Exec(conn, tx, "ALTER TABLE anken ADD COLUMN result_reason TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN response_status TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN promised_date TEXT");
+                    Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN decline_reason TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "ALTER TABLE removed_supplier ADD COLUMN valid_until TEXT");
+                    Exec(conn, tx, "PRAGMA user_version = 9");
                 }
+
+                if (version < 10)
+                {
+                    Exec(conn, tx, "CREATE TABLE sales_project ("
+                        + "id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, purpose TEXT NOT NULL, "
+                        + "is_closed INTEGER NOT NULL DEFAULT 0 CHECK (is_closed IN (0,1)), "
+                        + "revision INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE TABLE sales_project_anken ("
+                        + "anken_id INTEGER PRIMARY KEY REFERENCES anken(id), "
+                        + "project_id TEXT NOT NULL REFERENCES sales_project(id), linked_at TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE INDEX idx_sales_project_anken_project ON sales_project_anken(project_id)");
+                    Exec(conn, tx, "PRAGMA user_version = 10");
+                }
+                tx.Commit();
             }
         }
 

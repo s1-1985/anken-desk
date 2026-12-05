@@ -259,6 +259,10 @@ namespace AnkenDesk.App
             {
                 _listView.Reload();
             }
+            else if (_current is SalesProjectsForm projects)
+            {
+                projects.RefreshQuotes();
+            }
         }
 
         /// <summary>案件画面を、本体の中に開く。閉じる（戻る）と、いま見ていた画面に戻る。</summary>
@@ -299,6 +303,7 @@ namespace AnkenDesk.App
                 Section("案件"),
                 (_navHome = ViewNavButton("ホーム（要対応）", true, () => ShowHomeView())),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
+                ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services)),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),
                 Section("メール"),
@@ -312,6 +317,8 @@ namespace AnkenDesk.App
                 ViewNavForm("調達先マスター", () => new SuppliersForm(_services)),
                 ViewNavForm("得意先・種別", () => new ClientsForm(_services)),
                 ViewNavForm("見積依頼書の既定値", () => new ItemDefaultsForm(_services)),
+                Section("AI相談"),
+                ViewNavForm("AI相談（手動連携）", () => new ManualAiForm()),
                 Section("設定"),
                 NavButton("Outlookの接続を確認", false, () => CheckOutlook()),
                 ViewNavForm("設定・DBの控え", () => new SettingsForm(_services)),
