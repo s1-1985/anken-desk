@@ -16,6 +16,7 @@ namespace AnkenDesk.App
         public Action<Guid?>? NavigateToDocuments { get; set; }
         public Action<Guid?>? NavigateToMemory { get; set; }
         public Action<Guid?>? NavigateToTodo { get; set; }
+        public Action<Guid?>? NavigateToProgress { get; set; }
 
         private static string? _alternateDataDirectory;
         public static bool IsAlternateData => _alternateDataDirectory != null;
