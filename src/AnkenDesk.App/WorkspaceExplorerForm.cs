@@ -124,7 +124,7 @@ namespace AnkenDesk.App
                 _refreshTimer.Stop();
                 if (!IsDisposed) ReloadFolders(SelectedFolderIndexOrNull());
             };
-            FormClosed += (s, e) =>
+            Disposed += (s, e) =>
             {
                 _refreshTimer.Stop();
                 _refreshTimer.Dispose();
@@ -136,17 +136,25 @@ namespace AnkenDesk.App
 
         private static Control Pane(string title, Control body)
         {
-            var panel = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(8) };
+            var panel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                Padding = new Padding(8),
+                ColumnCount = 1,
+                RowCount = 2,
+            };
+            panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var caption = new Label
             {
                 Text = title,
-                Dock = DockStyle.Top,
-                Height = 34,
+                Dock = DockStyle.Fill,
                 Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold),
                 TextAlign = ContentAlignment.MiddleLeft,
             };
-            panel.Controls.Add(body);
-            panel.Controls.Add(caption);
+            panel.Controls.Add(caption, 0, 0);
+            panel.Controls.Add(body, 0, 1);
             return panel;
         }
 
@@ -395,7 +403,7 @@ namespace AnkenDesk.App
                 _watcher.Created += WatcherChanged;
                 _watcher.Deleted += WatcherChanged;
                 _watcher.Changed += WatcherChanged;
-                _watcher.Renamed += WatcherChanged;
+                _watcher.Renamed += (s, e) => WatcherChanged(s, e);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
