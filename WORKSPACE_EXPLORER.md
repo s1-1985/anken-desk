@@ -50,11 +50,11 @@
 - `AnkenDetailForm` の既存D&D、調達先見積保存、PDFプレビュー、ファイルギャラリーは維持する。
 - `_案件デスク資料` の共通原本、受領記録、分類履歴、案件記憶は維持する。
 - DB schema変更なし。
-- Outlookメールの仮想添付をこの3列画面へ直接D&Dする処理は今回の範囲外。既存のOutlook取込画面は引き続き使える。
+- Outlookのメール本体を「5.調達先見積もり」へD&Dすると、既存のOutlook取込画面をその案件が選択済みの状態で開く。添付選択、調達先、回答受領日、.msg/本文保存は既存画面で本人確認してから実行する。メールの仮想添付だけを無確認で直接保存する方式にはしていない。
 
 ## 検証状態
 
-ソース実装のみ。会社PCのWindows Explorer、D&D、FileSystemWatcher、画面レイアウトでは未確認。
+ソース実装のみ。会社PCのWindows Explorer、ファイルD&D、OutlookメールD&D、FileSystemWatcher、画面レイアウトでは未確認。
 
 この実行環境にはローカルの.NET SDK/コンパイラがなく、GitHubにも既存CI workflowがないため、本変更のコンパイル実行はまだ行っていない。既知の `QuoteRequestTemplate.xlsx` 欠落による通常ビルド阻害も継続している。
 
