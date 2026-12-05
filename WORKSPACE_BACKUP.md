@@ -1,5 +1,7 @@
 # データ一式のバックアップ・別フォルダ復元
 
+**後続追加:** [LOCAL_CLASSIFICATION.md](LOCAL_CLASSIFICATION.md)の分類規則JSON履歴も一式控えに含め、検証/別コピー復元を確認した。以下の次作業はバックアップ実装時点の記録。
+
 2026-12-05。基点main `22afd48`（PR #19取り込み済み）。Windows実機は未検証。仕様の正本はDECISIONS.md、進捗はSTATUS.md。本書は今回実装した範囲と制限を示す。
 
 ## 操作と対象

@@ -1,6 +1,8 @@
 # anken-desk
 
-**最新:** [データ一式の控え・別フォルダ復元](WORKSPACE_BACKUP.md)を追加。DBと資料・関連履歴をまとめて保全し、既存データを上書きせず復元版を別起動できる。Windows実機は未確認。[STATUS.md](STATUS.md)参照。
+**最新:** [ローカル分類ルール](LOCAL_CLASSIFICATION.md)を追加。資料から条件を登録し、候補確認または明示した新規取込時の自動分類に使える。本人の分類/解除は上書きしない。PR #20を土台にした追加変更。[STATUS.md](STATUS.md)参照。
+
+**前段:** [データ一式の控え・別フォルダ復元](WORKSPACE_BACKUP.md)を追加。DBと資料・関連履歴をまとめて保全し、既存データを上書きせず復元版を別起動できる。Windows実機は未確認。[STATUS.md](STATUS.md)参照。
 
 **前段:** [メール追跡・ローカル本文検索](MAIL_TRACKING.md)を追加。営業案件へ会話を登録し、受信/送信済みの原本・本文・添付を保全する。schema 11。範囲限定のソース実装で、Windows/Outlook実機確認は後続。[STATUS.md](STATUS.md)が最新進捗の入口。
 
