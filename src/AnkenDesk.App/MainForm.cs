@@ -57,6 +57,7 @@ namespace AnkenDesk.App
             _services = services;
             _services.NavigateToAnken = OpenAnken;
             _services.NavigateToDocuments = OpenDocuments;
+            _services.NavigateToMemory = OpenMemory;
             UiStyle.Apply(this);
             Text = AppInfo.Title + (AppServices.IsAlternateData ? " ［復元・別データ］" : "");
             var screen = Screen.PrimaryScreen.WorkingArea;
@@ -277,6 +278,12 @@ namespace AnkenDesk.App
             AttachEmbedded(new AnkenDetailForm(_services, ankenId), _currentNav);
         }
 
+        private void OpenMemory(Guid? projectId)
+        {
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(new ProjectMemoryForm(_services, projectId), _currentNav);
+        }
+
         private void OpenDocuments(Guid? projectId)
         {
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
@@ -312,6 +319,7 @@ namespace AnkenDesk.App
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
                 ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services)),
                 ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services)),
+                ViewNavForm("案件記憶・判断履歴", () => new ProjectMemoryForm(_services)),
                 ViewNavForm("資料の分類ルール", () => new ClassificationRulesForm(_services)),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),

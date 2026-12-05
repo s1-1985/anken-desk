@@ -1,6 +1,8 @@
 # 既存実装と確定仕様の差分
 
-**最新:** [LOCAL_CLASSIFICATION.md](LOCAL_CLASSIFICATION.md)の範囲で分類規則・候補根拠・明示した任意自動適用・訂正の規則化を実装。本文/AI/自動学習・一括再分類・Outlook接続は後続。
+**最新:** [PROJECT_MEMORY.md](PROJECT_MEMORY.md)の範囲で案件別記憶・版/根拠/期限・本人確認・矛盾候補・MD回復・選択記憶の手動相談を実装。共通/取引先別・AI更新・自動意味分析は後続。
+
+**前段:** [LOCAL_CLASSIFICATION.md](LOCAL_CLASSIFICATION.md)の範囲で分類規則・候補根拠・明示した任意自動適用・訂正の規則化を実装。本文/AI/自動学習・一括再分類・Outlook接続は後続。
 
 **前段:** [WORKSPACE_BACKUP.md](WORKSPACE_BACKUP.md)の範囲でDB・資料・途中データの一式バックアップと別フォルダ復元を実装。差分/自動定期/既定起動先の切替/実機確認は残る。
 

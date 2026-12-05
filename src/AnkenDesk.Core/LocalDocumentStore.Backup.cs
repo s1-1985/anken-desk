@@ -16,6 +16,7 @@ namespace AnkenDesk.Core
             var marker = store._files.Read<StoreMarker>("保管庫.json");
             if (marker.Version != 1 || marker.Kind != "AnkenDesk.LocalDocuments") throw new InvalidDataException("保管庫の版が不正です。");
             store.ReadClassificationRules();
+            store.ValidateMemoryBackup();
             foreach (var receipt in store.ReadReceipts()) { store.VerifyObject(receipt); ids.Add(receipt.Id); }
             foreach (var assignment in store.ReadAssignments()) store.ReadProject("案件索引/" + assignment.ProjectId + ".json");
             foreach (var path in Directory.GetFiles(store._files.PathOf("案件索引"), "*.json"))
