@@ -1,5 +1,7 @@
 # anken-desk
 
+**最新:** [原本取り込み・未分類・案件資料の保存基盤](LOCAL_DOCUMENT_STORAGE.md)を追加。ファイル投入、内容重複の共用、複数案件参照、分類訂正、MD経過ログ、中断後の回復を実装した。[STATUS.md](STATUS.md)が最新進捗の入口。会社の雛形の復旧待ちでも他機能の開発を続行する。
+
 **Phase 1前半:** [親営業案件・既存見積リンク・移行前保護](PHASE1_PROJECT_FOUNDATION.md)をソース実装（DB schema 10）。最新状態は[STATUS.md](STATUS.md)参照。通常ビルドの資材不足と実機未検証は継続中。
 
 **現在の進捗:** [STATUS.md](STATUS.md) を入口とする。Phase 0は一部完了。手動AI連携のソースを追加したが、自動AI認証・生成とWindows実機は未確認。既存の見積依頼テンプレート欠落により、通常ビルドは失敗する。[実装との差分](GAP_ANALYSIS.md) / [AI連携検証](PHASE0_AI_FEASIBILITY.md) / [開発記録](DEVLOG.md)。
