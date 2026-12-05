@@ -52,7 +52,7 @@ namespace AnkenDesk.App
 
             var backupHelp = new Label
             {
-                Text = "DBの控え: 起動のたびに、1日1つ、最新14個を自動で残しています。\r\n間違えて消したり、おかしくなったときは、控えから戻せます（戻す前の状態も残ります）。",
+                Text = "DBの控え: 日次は最新14個。DBの版を更新する直前の控えは別に残します。\r\n控えから戻す前の状態も保存します。移行前の控えは自動削除しません。",
                 Left = 16, Top = 224, Width = 688, Height = 54,
             };
             var restore = UiStyle.CreateButton("DBの控えから戻す...", false, 260);
@@ -96,14 +96,17 @@ namespace AnkenDesk.App
         // 控えを選んで、復元を予約する。入れ替えは、次にアプリを開いたとき（DBを開く前）に行う。
         private void RestoreFromBackup()
         {
-            var backups = DbBackup.List(Path.Combine(AppServices.DataDir(), "backup"));
+            var backups = DbBackup.List(Path.Combine(AppServices.DataDir(), "backup"))
+                .Concat(MigrationBackup.List(_services.Db.Path)).OrderByDescending(b => b.At).ToList();
             if (backups.Count == 0)
             {
                 MessageBox.Show(this, "DBの控えがまだありません。", "DBの控えから戻す", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            var lines = backups.Select(b => b.At.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + "　の控え　（" + (b.Size / 1024) + " KB）").ToList();
+            var lines = backups.Select(b => b.At.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                + (Path.GetFileName(b.Path).StartsWith("before-v", StringComparison.Ordinal) ? "　移行前の控え　" : "　日次の控え　")
+                + "（" + (b.Size / 1024) + " KB）").ToList();
             using (var dlg = new PickListForm("DBの控えから戻す", "戻す控えを選んでください。\r\nそれ以降に入力した内容は、戻したあとは無くなります（戻す前のDBも、控えのフォルダに残します）。", lines, "この控えに戻す"))
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK)
