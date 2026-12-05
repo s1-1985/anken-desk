@@ -56,6 +56,7 @@ namespace AnkenDesk.App
         {
             _services = services;
             _services.NavigateToAnken = OpenAnken;
+            _services.NavigateToDocuments = OpenDocuments;
             UiStyle.Apply(this);
             Text = AppInfo.Title;
             var screen = Screen.PrimaryScreen.WorkingArea;
@@ -276,6 +277,12 @@ namespace AnkenDesk.App
             AttachEmbedded(new AnkenDetailForm(_services, ankenId), _currentNav);
         }
 
+        private void OpenDocuments(Guid? projectId)
+        {
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(new LocalDocumentsForm(_services, projectId), _currentNav);
+        }
+
         // ---- 左のメニュー ----
 
         private Control BuildNav()
@@ -304,6 +311,7 @@ namespace AnkenDesk.App
                 (_navHome = ViewNavButton("ホーム（要対応）", true, () => ShowHomeView())),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
                 ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services)),
+                ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services)),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),
                 Section("メール"),

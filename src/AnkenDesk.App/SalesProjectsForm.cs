@@ -59,6 +59,11 @@ namespace AnkenDesk.App
             }, 185);
             selectionActions.Controls.Add(open);
             selectionActions.Controls.Add(Button("新規", () => { if (ConfirmDiscard()) LoadProject(null); }, 75));
+            selectionActions.Controls.Add(Button("資料", () =>
+            {
+                if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+                if (ConfirmDiscard()) _services.NavigateToDocuments?.Invoke(_active.Id);
+            }, 85));
             selection.Controls.Add(selectionActions);
             upper.Controls.Add(selection, 0, 0);
 

@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Runtime.Serialization;
+using System.Windows.Forms;
+using AnkenDesk.Core;
+
+namespace AnkenDesk.App
+{
+    internal sealed class LocalDocumentsForm : Form
+    {
+        private readonly AppServices _services;
+        private readonly DataGridView _grid = new DataGridView { Dock = DockStyle.Fill, AutoGenerateColumns = false, ReadOnly = true,
+            AllowUserToAddRows = false, AllowUserToDeleteRows = false, MultiSelect = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect, RowHeadersVisible = false };
+        private readonly ComboBox _project = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300, DisplayMember = "Name" };
+        private readonly ComboBox _category = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 };
+        private readonly CheckBox _onlyUnassigned = new CheckBox { Text = "未分類のみ", AutoSize = true, Checked = true };
+        private readonly Label _status = new Label { Dock = DockStyle.Fill };
+        private readonly TextBox _reason = new TextBox { Width = 300, MaxLength = 2000 };
+        private readonly TextBox _search = new TextBox { Width = 200 };
+        private List<ReceiptRow> _rows = new List<ReceiptRow>();
+        private string StoreRoot => Path.Combine(_services.WorkspaceRoot, "_案件デスク資料");
+
+        public LocalDocumentsForm(AppServices services, Guid? initialProject = null)
+        {
+            _services = services;
+            UiStyle.Apply(this);
+            Text = "資料・未分類";
+            ClientSize = new Size(1080, 760);
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(16) };
+            foreach (var height in new[] { 70, 58, 110 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
+            var drop = new Label { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle,
+                Text = "ここへファイルをドロップ、または「ファイルを取り込む」で原本をコピーする。\r\n同じ内容は原本を共用し、受領履歴は別に残す。元ファイルは変更しない。メールの取り込みは従来画面を使う。" };
+            layout.Controls.Add(drop, 0, 0);
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
+            actions.Controls.Add(Button("ファイルを取り込む", Browse, 190));
+            actions.Controls.Add(Button("読み直す", Reload, 120));
+            actions.Controls.Add(Button("中断処理・整合性を確認", Recover, 230));
+            actions.Controls.Add(_onlyUnassigned);
+            actions.Controls.Add(new Label { Text = "絞り込み", AutoSize = true }); actions.Controls.Add(_search);
+            layout.Controls.Add(actions, 0, 1);
+            var classification = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
+            classification.Controls.Add(new Label { Text = "関連先・分類", AutoSize = true });
+            classification.Controls.Add(_project);
+            _category.Items.AddRange(LocalDocumentStore.Categories.Cast<object>().ToArray()); _category.SelectedIndex = 0;
+            classification.Controls.Add(_category);
+            classification.SetFlowBreak(_category, true);
+            classification.Controls.Add(new Label { Text = "変更理由", AutoSize = true }); classification.Controls.Add(_reason);
+            classification.Controls.Add(Button("関連付け・分類", Assign, 160));
+            classification.Controls.Add(Button("この案件との関連を解除", Unassign, 230));
+            layout.Controls.Add(classification, 0, 2);
+            foreach (var pair in new[] { new[] { "OriginalName", "元のファイル名" }, new[] { "Date", "日付・根拠" }, new[] { "Received", "受領日時" }, new[] { "Status", "関連案件" } })
+                _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = pair[0], HeaderText = pair[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
+            layout.Controls.Add(_grid, 0, 3);
+            var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3 };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190)); footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190));
+            footer.Controls.Add(_status, 0, 0);
+            footer.Controls.Add(Button("原本の場所を開く", OpenOriginalLocation, 180), 1, 0);
+            footer.Controls.Add(Button("案件フォルダを開く", OpenProjectDirectory, 180), 2, 0);
+            layout.Controls.Add(footer, 0, 4);
+            Controls.Add(layout);
+            AllowDrop = true; drop.AllowDrop = true; _grid.AllowDrop = true;
+            foreach (var control in new Control[] { this, drop, _grid })
+            {
+                control.DragEnter += (s, e) => e.Effect = e.Data?.GetDataPresent(DataFormats.FileDrop) == true ? DragDropEffects.Copy : DragDropEffects.None;
+                control.DragDrop += (s, e) =>
+                {
+                    var paths = e.Data?.GetData(DataFormats.FileDrop) as string[];
+                    if (paths != null) BeginInvoke((Action)(() => Run(() => ImportFiles(paths))));
+                };
+            }
+            _onlyUnassigned.CheckedChanged += (s, e) => DisplayRows();
+            _search.TextChanged += (s, e) => DisplayRows();
+            var projects = new List<SalesProject>(_services.Db.ListSalesProjects());
+            _project.DataSource = projects;
+            if (initialProject.HasValue) _project.SelectedItem = projects.FirstOrDefault(p => p.Id == initialProject.Value);
+            Run(Reload);
+        }
+
+        private LocalDocumentStore Store()
+        {
+            if (!Directory.Exists(_services.WorkspaceRoot)) throw new DirectoryNotFoundException("設定された保存ルートが見つかりません。");
+            return new LocalDocumentStore(StoreRoot);
+        }
+        private void Browse()
+        {
+            using (var dialog = new OpenFileDialog { Multiselect = true, Title = "保管するファイルを選ぶ" })
+                if (dialog.ShowDialog(this) == DialogResult.OK) ImportFiles(dialog.FileNames);
+        }
+        private void ImportFiles(string[] paths)
+        {
+            var failures = Background.Run(this, "原本をローカルへ保全しています。", () =>
+            {
+                var store = Store();
+                var errors = new List<string>();
+                foreach (var path in paths)
+                {
+                    try { store.Receive(path, Guid.NewGuid(), DateTimeOffset.Now); }
+                    catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException || ex is SerializationException)
+                    { errors.Add(Path.GetFileName(path) + ": " + ex.Message); }
+                }
+                return errors;
+            });
+            Reload();
+            if (failures.Count > 0) MessageBox.Show(this, string.Join("\r\n", failures), "取り込めなかったファイル", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        private void Reload()
+        {
+            _rows.Clear();
+            if (Directory.Exists(StoreRoot))
+            {
+                var store = Store();
+                var assignments = store.ListAssignments();
+                var names = _services.Db.ListSalesProjects().ToDictionary(p => p.Id.ToString("N"), p => p.Name);
+                _rows = store.ListReceipts().Select(receipt => new ReceiptRow(receipt, assignments.Where(a => a.ReceiptId == receipt.Id)
+                    .Select(a => (names.TryGetValue(a.ProjectId, out var name) ? name : "案件情報なし") + ":" + a.Category).ToArray())).ToList();
+            }
+            DisplayRows();
+        }
+        private void DisplayRows()
+        {
+            var words = _search.Text.Split(new[] { ' ', '　' }, StringSplitOptions.RemoveEmptyEntries);
+            _grid.DataSource = _rows.Where(r => (!_onlyUnassigned.Checked || r.Unassigned)
+                && words.All(word => (r.OriginalName + " " + r.Date + " " + r.Status).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
+            _status.Text = "受領 " + _rows.Count + "件 / 未分類 " + _rows.Count(r => r.Unassigned) + "件\r\n日付未指定は取込日を暫定使用。AI・外部通信なし。";
+        }
+        private void Assign()
+        {
+            var receipt = Selected(); var project = Project(); var category = (string)_category.SelectedItem; var reason = _reason.Text;
+            if (MessageBox.Show(this, "「" + receipt.OriginalName + "」を「" + project.Name + " / " + category + "」へ関連付けますか？", Text,
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            Background.Run(this, "関連付けと経過ログを保存しています。", () => { Store().Assign(receipt.Id, project, category, reason, DateTimeOffset.Now); return true; });
+            Reload();
+        }
+        private void Unassign()
+        {
+            var receipt = Selected(); var project = Project(); var reason = _reason.Text;
+            if (MessageBox.Show(this, "「" + project.Name + "」との関連だけを解除しますか？原本と履歴は残ります。", Text,
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            Background.Run(this, "関連解除を記録しています。", () => { Store().Unassign(receipt.Id, project, reason, DateTimeOffset.Now); return true; });
+            Reload();
+        }
+        private void Recover()
+        {
+            var result = Background.Run(this, "中断処理と原本の整合性を確認しています。", () => Store().Recover());
+            MessageBox.Show(this, "復旧した受領記録: " + result.RecoveredReceipts + "件\r\n"
+                + (result.Issues.Count == 0 ? "問題は検出されなかった。" : string.Join("\r\n", result.Issues)), Text,
+                MessageBoxButtons.OK, result.Issues.Count == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            Reload();
+        }
+        private void OpenOriginalLocation()
+        {
+            var receipt = Selected();
+            var path = Background.Run(this, "原本を確認しています。", () => Store().OriginalPath(receipt.Id));
+            Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true });
+        }
+        private void OpenProjectDirectory()
+        { var project = Project(); Process.Start(new ProcessStartInfo(Store().EnsureProjectDirectory(project)) { UseShellExecute = true }); }
+        private DocumentReceipt Selected() => (_grid.CurrentRow?.DataBoundItem as ReceiptRow)?.Receipt ?? throw new InvalidOperationException("受領記録を選んでください。");
+        private SalesProject Project() => _project.SelectedItem as SalesProject ?? throw new InvalidOperationException("関連先の営業案件を選んでください。");
+        private Button Button(string text, Action action, int width)
+        { var button = UiStyle.CreateButton(text, false, width); button.Click += (s, e) => Run(action); return button; }
+        private void Run(Action action)
+        {
+            try { action(); }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException || ex is SerializationException || ex is FormatException || ex is System.ComponentModel.Win32Exception)
+            { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+        private sealed class ReceiptRow
+        {
+            public DocumentReceipt Receipt { get; }
+            public string OriginalName => Receipt.OriginalName;
+            public string Date => Receipt.DateDisplay;
+            public string Received => Receipt.ReceivedAt;
+            public bool Unassigned { get; }
+            public string Status { get; }
+            public ReceiptRow(DocumentReceipt receipt, string[] links)
+            { Receipt = receipt; Unassigned = links.Length == 0; Status = Unassigned ? "未分類" : string.Join(" / ", links); }
+        }
+    }
+}

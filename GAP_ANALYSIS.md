@@ -1,5 +1,7 @@
 # 既存実装と確定仕様の差分
 
+**最新追加:** 通常ファイルの保存・未分類・共有原本/別受領・案件リンク・MD一覧/経過ログ・回復を実装した。[LOCAL_DOCUMENT_STORAGE.md](LOCAL_DOCUMENT_STORAGE.md)参照。本文検索とOutlookの定期差分追跡は引き続き未実装。
+
 **追加実装:** Phase 1前半で親営業案件と既存見積リンク、移行直前の必須バックアップを実装した。現行schemaは10。[PHASE1_PROJECT_FOUNDATION.md](PHASE1_PROJECT_FOUNDATION.md)参照。以下は比較元時点の調査であり、最新進捗はSTATUS.mdを優先する。
 
 2026-12-05。比較元: main `6f0ec1f`、AppInfo v0.16.0、DB schema 9。次期仕様の正本は[DECISIONS.md](DECISIONS.md)。設計MDの存在を実装済みの根拠にしない。
