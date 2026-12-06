@@ -12,3 +12,5 @@
 **相談保存の形式互換性:** [PROJECT_CONSULTATION_HISTORY.md](PROJECT_CONSULTATION_HISTORY.md)のVersion 1はコピー全文の再構成一致を検証する。ManualAiExchangeの書式変更時は既存形式を維持するか明示移行を設計し、過去相談を新しい文で黙って再生成しない。回答は未確認・未承認であり、保存で採用済みに変更しない。
 
 **相談判断の参照:** [CONSULTATION_DECISIONS.md](CONSULTATION_DECISIONS.md)は原相談JSONのバイト列SHA-256へ判断を固定する。相談形式/JSON移行時は判断参照も含めて明示設計し、異なる本文へ自動付替えしない。本人の採否は対象範囲だけの方針判断で、事実確定・合意・実行済みとは分ける。
+
+**判断由来の記憶:** [DECISION_MEMORY_DRAFTS.md](DECISION_MEMORY_DRAFTS.md)の任意DecisionSourceは相談と判断JSONの両バイト列SHAへ固定する。編集/コピー/移行で落とさず、古い版で省略された場合は初回履歴から参照を継承する。事実や合意の確定に使わず、後日の判断変更を自動で記憶へ上書きしない。

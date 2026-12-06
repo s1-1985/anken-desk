@@ -57,12 +57,14 @@ namespace AnkenDesk.Core
                     var entry = entries.LastOrDefault(e => e.Id == selection.Key);
                     if (entry == null || entry.Revision != selection.Value)
                         throw new InvalidOperationException("選択した記憶が変更されています。読み直して選び直してください。");
+                    ValidateMemoryDecisionReference(entry, false);
                     text.Append("記憶ID: ").Append(entry.Id).Append(" / 版: ").Append(entry.Revision)
                         .Append(" / 種別: ").Append(entry.Kind).Append(" / 状態: ").Append(entry.EffectiveState(at))
                         .Append("\n発生日: ").Append(entry.OccurredOn).Append(" / 記録日時: ").Append(entry.RecordedAt)
                         .Append(" / 有効期限: ").Append(entry.ValidUntil.Length == 0 ? "未指定" : entry.ValidUntil)
                         .Append("\n件名: ").Append(entry.Title).Append("\n本文:\n").Append(entry.Content)
                         .Append("\n根拠メモ: ").Append(entry.EvidenceNote).Append("\n変更理由: ").Append(entry.Reason).Append('\n');
+                    text.Append(MemoryDecisionSourceText(entry));
                     foreach (var source in entry.SourceReceiptIds) AppendReceipt(text, ReadReceipt(source));
                     if (entry.SourceReceiptIds.Count == 0) text.Append("根拠ファイルなし。根拠メモを参照。\n");
                     if (entry.ConflictingItemId.Length > 0)
