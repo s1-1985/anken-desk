@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>案件詳細</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select{font-family:inherit;font-size:14px;cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.tab{height:40px;padding:0 18px;border:1px solid #C9CDC8;border-bottom:0;border-radius:6px 6px 0 0;background:#E4E7E2;color:#1E2428}
+.tab.on{background:#fff;color:#1D5C78;font-weight:700;border-top:3px solid #1D5C78}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:42px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.mut{color:#4F565A;font-size:13px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px">案件デスク</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">営業案件・見積管理</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav on" aria-current="page"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+
+<!-- 見出し -->
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<button class="btn">← 案件一覧</button>
+<h1 style="margin:0;font-size:24px">ダミー案件01</h1>
+<span class="tag g">種別：新規部品</span>
+<label for="st" class="mut" style="margin-left:8px">状態</label>
+<select id="st" style="height:40px;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff"><option>調達先に依頼中</option><option>客先へ見積提出済み</option><option>受注</option><option>失注</option><option>保留</option></select>
+<div style="flex:1"></div>
+<button class="btn">メールを新規作成</button>
+<button class="btn pri">見積を開く</button>
+</header>
+<div class="mut" style="display:flex;gap:28px;flex:none;padding-left:2px">
+<span>取引先：取引先A</span><span>関連品番：SAMPLE-0001 ほか2件</span><span>回答期限：12/04（▲ 期限超過）</span><span>最終更新：12/05 18:20</span><span>親案件：なし</span>
+</div>
+
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+
+<!-- 左：タブ -->
+<section style="flex:1;min-width:0;display:flex;flex-direction:column">
+<div style="display:flex;gap:4px;flex:none">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button class="{{t.cls}}" aria-current="{{t.cur}}" onClick="{{t.pick}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div style="flex:1;min-height:0;background:#fff;border:1px solid #C9CDC8;border-radius:0 6px 6px 6px;padding:14px;box-sizing:border-box;overflow:hidden">
+
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="card" style="background:#F7F8F6">
+<h2>目的・方針 <span class="tag g">暫定</span> <span class="mut" style="font-weight:400">12/03 更新・変更理由あり</span></h2>
+<div style="line-height:1.6">新規部品の量産立上げを前提に、調達先3社から相見積を取り、客先へは12/10までに提出する。価格より納期の確実性を優先する（客先の希望・正式合意ではなく、本人の方針）。</div>
+</div>
+<div style="display:flex;gap:12px">
+<div class="card" style="flex:1"><h2>課題・未確認</h2>
+<ul style="margin:0;padding-left:18px;line-height:1.8">
+<li>調達先Xの回答が期限超過（催促済み・12/04）</li>
+<li>客先の年間数量が <b>未確認</b></li>
+<li>図面の改訂版で寸法公差が変更（差分を確認）</li>
+</ul></div>
+<div class="card" style="flex:1"><h2>最近のできごと</h2>
+<div style="line-height:1.8">
+<div><span class="mut">12/05</span>　調達先Zから辞退の連絡を受信</div>
+<div><span class="mut">12/04</span>　調達先Yの回答を受領（見積に反映済み）</div>
+<div><span class="mut">12/03</span>　方針を更新（納期優先へ）</div>
+</div></div>
+</div>
+<div class="card"><h2>資料フォルダ</h2>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button class="btn">01 客先依頼（3）</button><button class="btn">02 調達先見積（4）</button><button class="btn">03 図面（2）</button><button class="btn">04 提出書類（0）</button><button class="btn">Explorerで開く</button>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isTimeline}}" hint-placeholder-val="{{ false }}">
+<table>
+<colgroup><col style="width:90px"><col style="width:110px"><col><col style="width:250px"></colgroup>
+<thead><tr><th>日付</th><th>種別</th><th>内容</th><th>保存ファイル（元の名前）</th></tr></thead>
+<tbody>
+<tr><td>12/05</td><td><span class="tag">受信メール</span></td><td>調達先Zが辞退（理由：生産枠なし）</td><td>20261205　調達先Z辞退.msg</td></tr>
+<tr><td>12/04</td><td><span class="tag">資料</span></td><td>調達先Yの見積書を受領</td><td>20261204　調達先Y見積.pdf</td></tr>
+<tr><td>12/04</td><td><span class="tag d">▲ 期限</span></td><td>調達先Xの回答期限を超過</td><td>—</td></tr>
+<tr><td>12/03</td><td><span class="tag p">方針</span></td><td>納期優先に変更（理由を記録）</td><td>方針メモ</td></tr>
+<tr><td>12/02</td><td><span class="tag">送信メール</span></td><td>調達先X・Y・Zへ見積依頼を送信</td><td>20261202　見積依頼.msg</td></tr>
+<tr><td>12/01</td><td><span class="tag">資料</span></td><td>客先から依頼書と図面を受領</td><td>20261201　客先依頼書.pdf</td></tr>
+<tr><td>12/01</td><td><span class="tag g">案件作成</span></td><td>最初のメールから案件を登録</td><td>20261201　最初のメール.msg</td></tr>
+</tbody>
+</table>
+<div class="mut" style="padding:8px 4px">この一覧は日付つきのテキストログにも書き出され、アプリがなくても経緯を追えます。</div>
+</sc-if>
+
+<sc-if value="{{isMail}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="card" style="background:#FFF8E6;border-color:#C79A2B;display:flex;align-items:center;gap:12px">
+<span style="flex:1"><b>関連しそうなスレッド 1件</b>　件名「【確認】SAMPLE-0001 納期について」（品番が一致）</span>
+<button class="btn">追跡に追加</button><button class="btn">今回は無視</button>
+</div>
+<table>
+<colgroup><col style="width:80px"><col><col style="width:130px"><col style="width:80px"><col style="width:120px"></colgroup>
+<thead><tr><th>向き</th><th>件名</th><th>相手</th><th>日付</th><th>追跡</th></tr></thead>
+<tbody>
+<tr><td>▶ 受信</td><td>Re: 見積依頼の件（辞退のご連絡）</td><td>調達先Z</td><td>12/05</td><td><span class="tag p">自動追跡中</span></td></tr>
+<tr><td>◀ 送信</td><td>見積回答のお願い（再送）</td><td>調達先X</td><td>12/04</td><td><span class="tag p">自動追跡中</span></td></tr>
+<tr><td>▶ 受信</td><td>見積書の送付</td><td>調達先Y</td><td>12/04</td><td><span class="tag p">自動追跡中</span></td></tr>
+<tr><td>◀ 送信</td><td>見積依頼（SAMPLE-0001 ほか）</td><td>調達先X・Y・Z</td><td>12/02</td><td><span class="tag p">自動追跡中</span></td></tr>
+<tr><td>▶ 受信</td><td>新規部品の見積依頼</td><td>取引先A</td><td>12/01</td><td><span class="tag g">起点メール</span></td></tr>
+</tbody>
+</table>
+<div style="display:flex;gap:10px"><button class="btn">選択メールに返信</button><button class="btn">Outlookで開く</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isQuote}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<table>
+<colgroup><col style="width:130px"><col style="width:100px"><col><col><col></colgroup>
+<thead><tr><th>品番</th><th>数量</th><th>調達先X</th><th>調達先Y</th><th>調達先Z</th></tr></thead>
+<tbody>
+<tr><td>SAMPLE-0001</td><td>1,000</td><td><span class="tag d">▲ 未回答・催促候補</span></td><td>◎ 回答済み 1,180円</td><td><span class="tag g">辞退</span></td></tr>
+<tr><td>SAMPLE-0002</td><td>1,000</td><td><span class="tag d">▲ 未回答・催促候補</span></td><td>◎ 回答済み 860円</td><td><span class="tag g">辞退</span></td></tr>
+<tr><td>SAMPLE-0003</td><td>500</td><td><span class="tag">◇ 検討中（12/09予定）</span></td><td>◎ 回答済み 2,040円</td><td><span class="tag g">辞退</span></td></tr>
+</tbody>
+</table>
+<div class="mut">最安の回答は太字と記号◎で示します（色だけにしない）。金額はすべてダミーです。</div>
+<div style="display:flex;gap:10px"><button class="btn pri">催促メールを確認</button><button class="btn">客先見積を作成</button><button class="btn">過去の類似案件</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isAi}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="card" style="background:#F7F8F6;display:flex;align-items:center;gap:12px"><b>AI：未接続（手動連携）</b><span class="mut">相談文をコピーして、ChatGPTに貼り付け、回答をここへ貼り戻します。送信は自動では行いません。</span></div>
+<div style="display:flex;gap:12px">
+<div class="card" style="width:270px;flex:none"><h2>1. 相談に添える資料</h2>
+<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" checked style="width:18px;height:18px">客先依頼書.pdf</label>
+<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" checked style="width:18px;height:18px">調達先Y見積.pdf</label>
+<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" style="width:18px;height:18px">調達先Z辞退.msg（除外）</label>
+<div class="mut" style="padding-top:4px">社外に出す内容は、コピー前に必ず確認画面で見ます。</div></div>
+<div class="card" style="flex:1"><h2>2. 相談文</h2>
+<label for="th" class="mut">相談のテーマ</label>
+<select id="th" style="display:block;width:100%;height:40px;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff;margin:2px 0 8px"><option>調達先Xが未回答のときの進め方</option><option>客先への提出方針</option><option>自由に相談</option></select>
+<div style="border:1px solid #C9CDC8;border-radius:4px;background:#F7F8F6;padding:10px;height:92px;box-sizing:border-box;overflow:hidden;line-height:1.6">【案件】ダミー案件01（新規部品）／【状況】調達先3社のうち1社回答、1社辞退、1社未回答／【知りたいこと】…</div>
+<div style="display:flex;gap:10px;padding-top:8px"><button class="btn pri">相談文をコピー</button><button class="btn">回答を貼り付けて保存</button></div></div>
+</div>
+<div class="card"><h2>過去の相談</h2>
+<div style="display:flex;gap:10px;align-items:center;min-height:36px;border-bottom:1px solid #E4E7E2"><span class="mut" style="width:48px">12/03</span><span style="flex:1">納期優先に切り替えるべきか</span><span class="tag g">未承認</span><button class="btn" style="height:32px;padding:0 10px">開く</button></div>
+<div style="display:flex;gap:10px;align-items:center;min-height:36px"><span class="mut" style="width:48px">12/01</span><span style="flex:1">相見積の依頼先の選び方</span><span class="tag p">採用</span><button class="btn" style="height:32px;padding:0 10px">開く</button></div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</section>
+
+<!-- 右：次にやること -->
+<aside style="width:260px;flex:none;display:flex;flex-direction:column;gap:12px;min-height:0">
+<section class="card" style="flex:1;min-height:0"><h2>次にやること</h2>
+<label style="display:flex;gap:10px;align-items:center;min-height:42px"><input type="checkbox" style="width:20px;height:20px;margin:0"><span style="flex:1">調達先Xへ催促</span><span class="tag d">▲ 超過</span></label>
+<label style="display:flex;gap:10px;align-items:center;min-height:42px"><input type="checkbox" style="width:20px;height:20px;margin:0"><span style="flex:1">客先の年間数量を確認</span><span class="mut">12/08</span></label>
+<label style="display:flex;gap:10px;align-items:center;min-height:42px"><input type="checkbox" style="width:20px;height:20px;margin:0"><span style="flex:1">客先へ見積提出</span><span class="mut">12/10</span></label>
+<button class="btn" style="width:100%;margin-top:8px">ToDoを追加</button>
+</section>
+<div style="height:96px;flex:none;border:2px dashed #1D5C78;border-radius:6px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#1D5C78;font-weight:700;text-align:center"><span>この案件に投入</span><span style="font-weight:400;font-size:12px;color:#4F565A">メール・資料をドラッグ</span></div>
+</aside>
+
+</div>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const cur = this.state.tab || 'overview';
+const defs = [['overview','概要'],['timeline','時系列'],['mail','メール（5）'],['quote','見積'],['ai','AI相談']];
+return {
+tabs: defs.map(([id, label]) => ({ label, cls: id === cur ? 'tab on' : 'tab', cur: id === cur ? 'page' : 'false', pick: () => this.setState({ tab: id }) })),
+isOverview: cur === 'overview',
+isTimeline: cur === 'timeline',
+isMail: cur === 'mail',
+isQuote: cur === 'quote',
+isAi: cur === 'ai'
+};
+}
+}
+</script>
+</body>
+</html>
