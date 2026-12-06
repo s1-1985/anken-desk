@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>AI相談</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select,input{font-family:inherit;font-size:14px}
+button,select{cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.btn.off{border:1px dashed #8A9296;color:#4F565A;background:#F2F3F0;cursor:not-allowed}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.inp{height:40px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:43px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+tr.sel td{background:#DCEAF1}
+.lnk{border:0;background:transparent;color:#1D5C78;font-size:14px;text-align:left;padding:0;height:40px;width:100%;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk.b{font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.chip{height:40px;padding:0 14px;border:1px solid #8A9296;border-radius:20px;background:#fff;color:#1E2428}
+.chip.on{background:#1D5C78;border-color:#1D5C78;color:#fff;font-weight:700}
+.mut{color:#4F565A;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px;letter-spacing:.02em">Kern</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">経緯と判断を積み上げる</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav on" aria-current="page"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<h1 style="margin:0;font-size:24px">AI相談</h1>
+<span class="tag g">AI：未接続（手動連携）</span>
+<span class="mut">相談文をコピーして外部のAIに貼り、回答を貼り戻します。自動では送りません。</span>
+<div style="flex:1"></div>
+<button class="btn pri">＋ 新しい相談</button>
+</header>
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+
+<section aria-label="相談の一覧" class="card" style="width:262px;flex:none;padding:10px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden">
+<div style="display:flex;gap:6px"><button class="chip on" style="height:36px;padding:0 10px">すべて</button><button class="chip" style="height:36px;padding:0 10px">自由相談</button><button class="chip" style="height:36px;padding:0 10px">案件別</button></div>
+<div style="border:1px solid #1D5C78;background:#DCEAF1;border-radius:4px;padding:6px 10px;line-height:1.5"><b>見積条件の考え方</b><br><span class="tag g">自由相談</span> <span class="mut">12/06・書きかけ</span></div>
+<div style="border:1px solid #C9CDC8;border-radius:4px;padding:6px 10px;line-height:1.5">納期優先に切り替えるべきか<br><span class="mut">ダミー案件01・12/03</span> <span class="tag g">未承認</span></div>
+<div style="border:1px solid #C9CDC8;border-radius:4px;padding:6px 10px;line-height:1.5">相見積の依頼先の選び方<br><span class="mut">ダミー案件01・12/01</span> <span class="tag p">採用</span></div>
+<div style="border:1px solid #C9CDC8;border-radius:4px;padding:6px 10px;line-height:1.5">返信案の下書き<br><span class="mut">ダミー案件03・11/30</span> <span class="tag d">却下</span></div>
+<div style="border:1px solid #C9CDC8;border-radius:4px;padding:6px 10px;line-height:1.5">議事録の整理<br><span class="mut">ダミー案件02・11/29</span> <span class="tag">定型操作</span></div>
+<div style="flex:1"></div>
+<div class="mut" style="line-height:1.5">相談の全文、要約、判断の理由、却下した案は、すべて残ります。</div>
+</section>
+
+<section aria-label="相談の進め方" class="card" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:12px 16px">
+<div style="display:flex;gap:6px;flex:none">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><button class="{{s.cls}}" aria-current="{{s.cur}}" onClick="{{s.pick}}" style="flex:1;height:40px;{{s.sty}}">{{s.label}}</button></sc-for>
+</div>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div><div class="mut">定型の操作</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px">
+<button class="chip on">自由に相談</button><button class="chip">返信案を作る</button><button class="chip">戦略を見直す</button><button class="chip">議事録を整理</button><button class="chip">資料の下書き</button><button class="chip">独自のプロンプト ▾</button>
+</div></div>
+<div><label for="cs" class="mut">案件</label><select id="cs" class="inp" style="display:block;width:100%"><option>（紐付けない・自由相談）</option><option>ダミー案件01</option><option>ダミー案件03</option></select></div>
+<div><label for="qq" class="mut">質問・指示</label><textarea id="qq" style="display:block;width:100%;box-sizing:border-box;height:120px;border:1px solid #8A9296;border-radius:4px;padding:8px 10px;font-family:inherit;font-size:14px;line-height:1.5;resize:none">新規部品の見積で、数量が決まっていない段階でも、価格を出してよいか。出すなら、どんな条件を付けるべきか。</textarea></div>
+<div class="mut" style="line-height:1.6">案件を選ばなくても相談できます。あとから、案件に紐付けられます。</div>
+<div class="row"><div style="flex:1"></div><button class="btn pri" onClick="{{go2}}">次へ：添える情報</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="mut">この相談に添える情報を選びます。選ばなかったものは、含めません。</div>
+<div class="card" style="padding:8px 12px"><b>資料（この案件に関連付け済み）</b>
+<div class="row" style="min-height:34px"><span style="flex:1">20261201　客先依頼書.pdf</span><span class="tag p">優先</span></div>
+<div class="row" style="min-height:34px"><span style="flex:1">20261204　調達先Y見積.pdf</span><span class="tag p">優先</span></div>
+<div class="row" style="min-height:34px"><span style="flex:1">20261201　図面（初版A）.pdf</span><span class="tag g">除外</span></div>
+<div class="mut">「資料の情報を添える」と、「AIが本文を読んだ」は別です。本文は添えません。</div></div>
+<div class="card" style="padding:8px 12px"><b>案件の記憶（最大5件）</b>
+<label class="row" style="min-height:34px"><input type="checkbox" checked style="width:20px;height:20px;margin:0">納期を優先する（判断・戦略・暫定）</label>
+<label class="row" style="min-height:34px"><input type="checkbox" style="width:20px;height:20px;margin:0">客先は納期を重視している様子（相手希望・暫定）</label></div>
+<div class="row"><button class="btn" onClick="{{go1}}">戻る</button><div style="flex:1"></div><button class="btn pri" onClick="{{go3}}">次へ：確認・コピー</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="mut">外部のAIへ渡す全文です。ここに表示されている内容だけが、コピーされます。</div>
+<div style="border:1px solid #C9CDC8;border-radius:4px;background:#F7F8F6;padding:10px 12px;height:150px;box-sizing:border-box;overflow:hidden;line-height:1.6;font-size:13px">【案件】ダミー案件01（新規部品）／【添える資料の情報】客先依頼書、調達先Y見積（本文は含みません）／【記憶】納期を優先する（暫定）／【質問】新規部品の見積で、数量が決まっていない段階でも、価格を出してよいか…<br>【お願い】情報が足りない場合は、暫定の答えと、重要な質問を分けて書いてください。</div>
+<div class="card" style="background:#FFF8E6;border-color:#C79A2B;line-height:1.6;padding:8px 12px">▲ 取引先名・価格・個人情報などが入っていないか、全文を見て確認してください。外部に渡した内容は、取り戻せません。</div>
+<button class="{{okCls}}" aria-pressed="{{okPressed}}" onClick="{{toggleOk}}" style="text-align:left">{{okText}}</button>
+<div class="row"><button class="btn" onClick="{{go2}}">戻る</button><button class="{{copyCls}}" disabled="{{copyDis}}">全文をコピー</button><div style="flex:1"></div><button class="btn pri" onClick="{{go4}}">次へ：回答と判断</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div><label for="an" class="mut">外部のAIの回答を貼り付ける（自動では実行も反映もしません）</label><textarea id="an" style="display:block;width:100%;box-sizing:border-box;height:84px;border:1px solid #8A9296;border-radius:4px;padding:8px 10px;font-family:inherit;font-size:14px;line-height:1.5;resize:none">（ここに回答を貼ります）</textarea></div>
+<div class="card" style="background:#F7F8F6;padding:8px 12px;line-height:1.6"><b>回答に含まれていた「重要な質問」</b>　1. 年間の想定数量はいくつか　2. 型費の負担は誰か<br><span class="mut">あなたの答えは、この相談に記録します（記憶にするかは、あとで選びます）。</span></div>
+<div class="row"><span class="mut">この回答の扱い</span><span class="tag g">未承認</span><span class="mut">（保存しても、採用にはなりません）</span></div>
+<div class="row"><button class="btn">採用</button><button class="btn">却下</button><button class="btn">保留</button><input class="inp" type="text" placeholder="判断の理由（必須）" style="flex:1"></div>
+<div class="row"><button class="btn" onClick="{{go3}}">戻る</button><div style="flex:1"></div><button class="btn pri">回答と判断を保存</button></div>
+</div>
+</sc-if>
+</section>
+
+<aside aria-label="利用状況と独自プロンプト" style="width:250px;flex:none;display:flex;flex-direction:column;gap:10px;min-height:0">
+<section class="card"><h2>AIの利用状況</h2>
+<div style="line-height:1.8">連携：手動のみ<br>今月の相談：3件<br>推定の利用量：<b>不明</b></div>
+<div class="mut" style="line-height:1.5;padding-top:4px">残りの枠を正確に取れないときは、推定せず「不明」と出します。</div></section>
+<section class="card" style="flex:1;min-height:0;overflow:hidden"><h2>独自のプロンプト</h2>
+<div class="row" style="min-height:36px"><span style="flex:1">返信案の下書き</span><button class="btn" style="height:32px;padding:0 10px">使う</button></div>
+<div class="row" style="min-height:36px"><span style="flex:1">週ごとの振り返り</span><button class="btn" style="height:32px;padding:0 10px">使う</button></div>
+<button class="btn" style="width:100%;margin-top:6px">プロンプトを登録・編集</button>
+<div class="mut" style="line-height:1.5;padding-top:6px">登録したものは、あとから同じ形で再実行できます。</div></section>
+</aside>
+</div>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state.step || 1;
+const ok = !!this.state.ok;
+const go = n => () => this.setState({ step: n });
+const defs = [[1,'1 質問'],[2,'2 添える情報'],[3,'3 確認・コピー'],[4,'4 回答と判断']];
+return {
+steps: defs.map(([n, label]) => ({ label, cls: 'btn', cur: n === st ? 'step' : 'false', sty: n === st ? 'background:#1D5C78;color:#fff;font-weight:700' : '', pick: go(n) })),
+s1: st === 1, s2: st === 2, s3: st === 3, s4: st === 4,
+go1: go(1), go2: go(2), go3: go(3), go4: go(4),
+okText: ok ? '✔ 全文を確認し、外部へ渡せる内容だと確認しました（もう一度押すと取り消し）' : '□ 全文を確認し、外部へ渡せる内容だと確認しました（押すとコピーが使えます）',
+okCls: ok ? 'btn pri' : 'btn', okPressed: ok ? 'true' : 'false',
+copyCls: ok ? 'btn' : 'btn off', copyDis: !ok,
+toggleOk: () => this.setState({ ok: !ok })
+};
+}
+}
+</script>
+</body>
+</html>
