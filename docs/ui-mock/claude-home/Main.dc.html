@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>案件デスク ホーム</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font-family:inherit;font-size:14px;cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.tile{border:1px solid #C9CDC8;background:#fff;border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:4px;text-align:left;height:100%;box-sizing:border-box}
+.tile:hover{border-color:#1D5C78}
+th{text-align:left;font-weight:700;font-size:13px;color:#1E2428;padding:0 10px;height:36px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:47px;border-bottom:1px solid #E4E7E2;font-size:14px;color:#1E2428;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+tr:hover td{background:#EEF4F7}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+
+<div style="flex:1;min-height:0;display:flex">
+
+<!-- 左ナビ -->
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px">案件デスク</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">営業案件・見積管理</div>
+<button class="nav on" aria-current="page"><span>ホーム</span></button>
+<button class="nav"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+
+<!-- 本体 -->
+<main style="flex:1;min-width:0;padding:16px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+
+<header style="display:flex;align-items:center;gap:16px;height:44px">
+<h1 style="margin:0;font-size:24px">ホーム</h1>
+<span style="color:#4F565A;font-size:14px">2026年12月6日（日）</span>
+<div style="flex:1"></div>
+<label for="q" style="color:#4F565A;font-size:13px">検索（Ctrl+F）</label>
+<input id="q" type="text" placeholder="案件名・品番・取引先" style="height:40px;width:280px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;font-family:inherit;font-size:14px;background:#fff">
+<span style="height:40px;box-sizing:border-box;display:flex;align-items:center;gap:6px;border:1px solid #8A9296;border-radius:4px;padding:0 12px;background:#fff;font-size:13px">AI：未接続（手動連携）</span>
+</header>
+
+<!-- サマリー -->
+<section aria-label="サマリー" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;height:92px;flex:none">
+<button class="tile"><span style="font-size:13px;color:#4F565A">▲ 期限超過</span><span style="font-size:30px;font-weight:700;color:#B3261E;line-height:1.1">3件</span></button>
+<button class="tile"><span style="font-size:13px;color:#4F565A">● 要対応</span><span style="font-size:30px;font-weight:700;color:#1D5C78;line-height:1.1">6件</span></button>
+<button class="tile"><span style="font-size:13px;color:#4F565A">◇ 回答待ち</span><span style="font-size:30px;font-weight:700;color:#1E2428;line-height:1.1">9件</span></button>
+<button class="tile"><span style="font-size:13px;color:#4F565A">□ 未分類・取込エラー</span><span style="font-size:30px;font-weight:700;color:#1E2428;line-height:1.1">5件 <span style="font-size:14px;font-weight:400">／ エラー1件</span></span></button>
+</section>
+
+<!-- 一覧＋右カラム -->
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+
+<section aria-label="要対応一覧" style="flex:1;min-width:0;background:#fff;border:1px solid #C9CDC8;border-radius:6px;display:flex;flex-direction:column;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:0 12px;height:44px;flex:none">
+<h2 style="margin:0;font-size:16px">今日やること（期限の近い順）</h2>
+<button style="height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px">すべての案件を見る</button>
+</div>
+<table style="border-collapse:collapse;width:100%;table-layout:fixed">
+<colgroup><col style="width:108px"><col style="width:160px"><col style="width:96px"><col><col style="width:64px"></colgroup>
+<thead><tr><th>状態</th><th>案件</th><th>取引先</th><th>内容</th><th>期限</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<tr><td><span style="{{r.badge}}">{{r.state}}</span></td><td>{{r.title}}</td><td>{{r.client}}</td><td>{{r.note}}</td><td>{{r.due}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+
+<aside style="width:350px;flex:none;display:flex;flex-direction:column;gap:14px;min-height:0">
+<section aria-label="AIの新着申し送り" style="background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
+<h2 style="margin:0;font-size:16px">AIの新着申し送り</h2>
+<div style="border:1px dashed #8A9296;border-radius:4px;padding:10px;color:#4F565A;font-size:13px;line-height:1.5">AIは未接続です。「AI相談」から手動で相談すると、回答の要点がここに並びます。</div>
+<div style="font-size:13px;color:#4F565A;line-height:1.5;padding:0 2px">最新の相談：ダミー案件02「数量変更への返信案」（12/05・未承認）</div>
+<button style="height:40px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;margin-top:auto">AI相談を開く</button>
+</section>
+
+<section aria-label="今日のToDo" style="background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;flex:1;min-height:0">
+<h2 style="margin:0 0 4px;font-size:16px">ToDo（今日・期限超過）</h2>
+<sc-for list="{{todos}}" as="t" hint-placeholder-count="3">
+<label style="display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px"><input type="checkbox" style="width:20px;height:20px;margin:0"><span style="flex:1">{{t.text}}</span><span style="font-size:12px;color:#4F565A">{{t.due}}</span></label>
+</sc-for>
+</section>
+</aside>
+
+</div>
+
+<!-- 投入口 -->
+<div style="height:60px;flex:none;border:2px dashed #1D5C78;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;gap:16px;color:#1D5C78;font-size:15px;font-weight:700">
+<span>ここにメール・資料をドラッグして投入</span>
+<span style="font-weight:400;font-size:13px;color:#4F565A">投入後、自動で分類・保存します（修正・取消は結果画面から）</span>
+</div>
+
+</main>
+</div>
+
+<!-- ステータスバー -->
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span>
+<span>バックアップ：12/05 18:02 完了</span>
+<span style="flex:1"></span>
+<span>保存先：検証用ワークスペース</span>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const base = 'display:inline-block;padding:2px 8px;border-radius:4px;font-size:13px;font-weight:700;border:1px solid ';
+const od = base + '#B3261E;background:#B3261E;color:#fff';
+const act = base + '#1D5C78;background:#1D5C78;color:#fff';
+const wait = base + '#1D5C78;background:#fff;color:#1D5C78';
+const unc = base + '#4F565A;background:#fff;color:#2E3538';
+return {
+rows: [
+{state:'▲ 期限超過', badge:od, title:'ダミー案件01', client:'取引先A', note:'調達先Xの見積回答が期限を超過。催促メールを確認', due:'12/04'},
+{state:'▲ 期限超過', badge:od, title:'ダミー案件04', client:'取引先D', note:'客先見積の有効期限切れ。再見積の要否を判断', due:'12/05'},
+{state:'● 要対応', badge:act, title:'ダミー案件02', client:'取引先B', note:'客先から数量変更の問い合わせ。返信案を確認', due:'12/07'},
+{state:'● 要対応', badge:act, title:'ダミー案件05', client:'取引先E', note:'図面改訂版を受領。前回見積との差を確認', due:'12/08'},
+{state:'◇ 回答待ち', badge:wait, title:'ダミー案件03', client:'取引先C', note:'調達先Y・Zへ依頼済み（回答 1/2）', due:'12/09'},
+{state:'□ 未分類', badge:unc, title:'（案件未定）', client:'—', note:'投入された資料5件の分類を確認', due:'—'}
+],
+todos: [
+{text:'ダミー案件01 催促の電話', due:'超過'},
+{text:'月次の見積件数を確認', due:'今日'},
+{text:'ダミー案件03 回答の取りまとめ', due:'12/08'}
+]
+};
+}
+}
+</script>
+</body>
+</html>
