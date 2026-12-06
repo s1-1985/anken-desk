@@ -102,7 +102,7 @@ tr.sel td{background:#DCEAF1}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
 class Component extends DCLogic {
 renderVals() {
-const names = {overdue:'▲ 期限超過',action:'● 要対応',waiting:'◇ 回答待ち',unsorted:'□ 未分類・取込エラー',ai:'AIの新着申し送り',todo:'ToDo（既存ToDoの内容）',pinned:'固定した案件',recent:'最近の更新'};
+const names = {overdue:'▲ 期限超過',action:'● 要対応',waiting:'◇ 回答待ち',unsorted:'□ 未分類・取込エラー',ai:'AIの新着申し送り',todo:'ToDo（既存ToDoを開く入口）',pinned:'固定した案件',recent:'最近の更新'};
 const order = this.state.order || ['overdue','action','waiting','unsorted','ai','todo','pinned','recent'];
 const off = this.state.off || {};
 const move = (i, d) => { const o = order.slice(); const j = i + d; if (j < 0 || j >= o.length) return; const t = o[i]; o[i] = o[j]; o[j] = t; this.setState({ order: o }); };
