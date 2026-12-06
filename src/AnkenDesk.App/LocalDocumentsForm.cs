@@ -77,7 +77,7 @@ namespace AnkenDesk.App
                 control.DragDrop += (s, e) =>
                 {
                     var paths = e.Data?.GetData(DataFormats.FileDrop) as string[];
-                    if (paths != null) BeginInvoke((Action)(() => Run(() => ImportFiles(paths))));
+                    if (paths != null) BeginInvoke((Action)(() => ImportDroppedFiles(paths)));
                 };
             }
             _onlyUnassigned.CheckedChanged += (s, e) => DisplayRows();
@@ -98,6 +98,8 @@ namespace AnkenDesk.App
             using (var dialog = new OpenFileDialog { Multiselect = true, Title = "保管するファイルを選ぶ" })
                 if (dialog.ShowDialog(this) == DialogResult.OK) ImportFiles(dialog.FileNames);
         }
+        internal void ImportDroppedFiles(string[] paths) => Run(() => ImportFiles(paths));
+
         private void ImportFiles(string[] paths)
         {
             var failures = Background.Run(this, "原本をローカルへ保全しています。", () =>

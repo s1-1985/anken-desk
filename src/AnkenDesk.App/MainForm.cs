@@ -454,24 +454,73 @@ namespace AnkenDesk.App
         {
             var main = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 16, 24, 16) };
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 96));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 124));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
             layout.Controls.Add(BuildHeader(), 0, 0);
             layout.Controls.Add(BuildTiles(), 0, 1);
             layout.Controls.Add(BuildTabs(), 0, 2);
             layout.Controls.Add(BuildGrid(), 0, 3);
+            layout.Controls.Add(BuildHomeActions(), 0, 4);
             main.Controls.Add(layout);
             return main;
+        }
+
+        private Control BuildHomeActions()
+        {
+            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
+            foreach (var width in new[] { 26, 24, 23, 27 })
+                actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, width));
+
+            var mail = UiStyle.CreateButton("メール取込・ドロップ", false, 1);
+            mail.Click += (s, e) => OpenEmbedded(new ImportMailForm(_services, null), _navHome);
+            mail.AllowDrop = true;
+            mail.DragEnter += (s, e) => e.Effect = MailDrop.IsOutlookMail(e.Data) ? DragDropEffects.Copy : DragDropEffects.None;
+            mail.DragDrop += (s, e) =>
+            {
+                if (MailDrop.IsOutlookMail(e.Data))
+                    BeginInvoke((Action)(() => OpenDroppedMail(null)));
+            };
+
+            var documents = UiStyle.CreateButton("資料取込・ドロップ", false, 1);
+            documents.Click += (s, e) => OpenDocuments(null);
+            documents.AllowDrop = true;
+            documents.DragEnter += (s, e) => e.Effect = e.Data?.GetDataPresent(DataFormats.FileDrop) == true
+                ? DragDropEffects.Copy : DragDropEffects.None;
+            documents.DragDrop += (s, e) =>
+            {
+                if (e.Data?.GetData(DataFormats.FileDrop) is string[] paths)
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        var view = new LocalDocumentsForm(_services);
+                        OpenEmbedded(view, _navHome);
+                        view.ImportDroppedFiles(paths);
+                    }));
+                }
+            };
+            var todo = UiStyle.CreateButton("既存ToDoとの連携", false, 1);
+            todo.Click += (s, e) => OpenTodo(null);
+            var ai = UiStyle.CreateButton("AI相談（手動連携）", false, 1);
+            ai.Click += (s, e) => OpenEmbedded(new ManualAiForm(), _navHome);
+
+            foreach (var button in new[] { mail, documents, todo, ai })
+            {
+                button.Dock = DockStyle.Fill;
+                actions.Controls.Add(button);
+            }
+
+            return actions;
         }
 
         private Control BuildHeader()
         {
             var p = new Panel { Dock = DockStyle.Fill };
-            var title = new Label { Text = "要対応", Font = new Font("BIZ UDPGothic", 22F, FontStyle.Bold), Left = 0, Top = 0, Width = 400, Height = 44 };
-            _subtitle.SetBounds(0, 48, 700, 28);
+            var title = new Label { Text = "ホーム", Font = new Font("BIZ UDPGothic", 22F, FontStyle.Bold), Left = 0, Top = 0, Width = 175, Height = 40 };
+            _subtitle.SetBounds(0, 42, 210, 24);
             _subtitle.ForeColor = Color.FromArgb(90, 96, 100);
 
             var register = UiStyle.CreateButton("案件を登録", true, 160);
@@ -516,11 +565,11 @@ namespace AnkenDesk.App
 
         private static Control Tile(string caption, Label number, string note)
         {
-            var p = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(0, 0, 12, 0), Padding = new Padding(14, 8, 8, 8) };
+            var p = new Panel { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White, Margin = new Padding(0, 0, 8, 0), Padding = new Padding(10, 6, 4, 4) };
             var tag = new Label { Text = caption, Dock = DockStyle.Top, Height = 26, Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold), ForeColor = UiStyle.Primary };
             number.Dock = DockStyle.Top;
-            number.Height = 44;
-            number.Font = new Font("BIZ UDPGothic", 22F, FontStyle.Bold);
+            number.Height = 34;
+            number.Font = new Font("BIZ UDPGothic", 19F, FontStyle.Bold);
             var n = new Label { Text = note, Dock = DockStyle.Top, Height = 24, ForeColor = Color.FromArgb(90, 96, 100) };
             p.Controls.Add(n);
             p.Controls.Add(number);
@@ -530,26 +579,30 @@ namespace AnkenDesk.App
 
         private Control BuildTabs()
         {
-            var p = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(0, 8, 0, 0) };
+            var p = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1, Padding = new Padding(0, 4, 0, 0) };
             SetupTab(_tabNeeds, HomeFilter.NeedsAction);
             SetupTab(_tabAll, HomeFilter.All);
             SetupTab(_tabAnswered, HomeFilter.Answered);
             SetupTab(_tabWeek, HomeFilter.DueThisWeek);
             SetupTab(_tabClosed, HomeFilter.Closed);
             SetupTab(_tabExpiring, HomeFilter.QuoteExpiring);
-            _tabExpiring.Width = 160;
-            p.Controls.AddRange(new Control[] { _tabNeeds, _tabWeek, _tabAll, _tabAnswered, _tabExpiring, _tabClosed });
+            var tabs = new[] { _tabNeeds, _tabWeek, _tabAll, _tabAnswered, _tabExpiring, _tabClosed };
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                p.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, i >= 4 ? 18 : 16));
+                p.Controls.Add(tabs[i], i, 0);
+            }
             return p;
         }
 
         private void SetupTab(Button b, HomeFilter filter)
         {
             b.Height = UiStyle.ButtonHeight;
-            b.Width = 128;
+            b.Dock = DockStyle.Fill;
             b.FlatStyle = FlatStyle.Flat;
             b.UseVisualStyleBackColor = false;
             b.FlatAppearance.BorderColor = UiStyle.Primary;
-            b.Margin = new Padding(0, 0, 8, 0);
+            b.Margin = new Padding(0, 0, 4, 4);
             b.Click += (s, e) =>
             {
                 _filter = filter;
@@ -575,17 +628,25 @@ namespace AnkenDesk.App
             _grid.DefaultCellStyle.Padding = new Padding(4);
             _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
 
-            AddColumn("状態", 150);
-            AddColumn("回答期限", 140);
-            AddColumn("得意先・種別", 200);
+            _grid.BorderStyle = BorderStyle.FixedSingle;
+            _grid.EnableHeadersVisualStyles = false;
+            _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(228, 231, 226);
+            _grid.ColumnHeadersDefaultCellStyle.ForeColor = UiStyle.Text;
+            _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(247, 248, 246);
+            _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+
+            AddColumn("状態", 110);
+            AddColumn("回答期限", 98);
+            AddColumn("得意先・種別", 130);
             var wide = AddColumn("案件", 300);
+            wide.MinimumWidth = 110;
             wide.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            AddColumn("回答状況", 240);
+            AddColumn("回答状況", 125);
             var action = new DataGridViewButtonColumn
             {
                 HeaderText = "次の操作",
                 UseColumnTextForButtonValue = false,
-                Width = 140,
+                Width = 120,
                 FlatStyle = FlatStyle.Flat,
                 SortMode = DataGridViewColumnSortMode.NotSortable,
             };
@@ -641,8 +702,7 @@ namespace AnkenDesk.App
             _allRows = Home.Build(_services.Db.ListAnkens(), _services.Db.ListAllAnkenSuppliers(), today);
             var summary = Home.Summarize(_allRows);
 
-            _subtitle.Text = today.ToString("yyyy年M月d日", CultureInfo.GetCultureInfo("ja-JP")) + "（" + DayName(today) + "）　"
-                + "回答待ちの案件を、回答期限の近い順に表示しています";
+            _subtitle.Text = today.ToString("yyyy年M月d日", CultureInfo.GetCultureInfo("ja-JP")) + "（" + DayName(today) + "）";
             _tileOverdue.Text = summary.Overdue + " 件";
             _tileToday.Text = summary.Today + " 件";
             _tileSoon.Text = summary.Within3Days + " 件";
