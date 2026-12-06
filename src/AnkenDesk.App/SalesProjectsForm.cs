@@ -74,6 +74,11 @@ namespace AnkenDesk.App
                 if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
                 if (ConfirmDiscard()) _services.NavigateToTodo?.Invoke(_active.Id);
             }, 85));
+            selectionActions.Controls.Add(Button("進捗・催促", () =>
+            {
+                if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+                if (ConfirmDiscard()) _services.NavigateToProgress?.Invoke(_active.Id);
+            }, 115));
             selection.Controls.Add(selectionActions);
             upper.Controls.Add(selection, 0, 0);
 

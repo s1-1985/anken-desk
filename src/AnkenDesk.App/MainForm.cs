@@ -59,6 +59,7 @@ namespace AnkenDesk.App
             _services.NavigateToDocuments = OpenDocuments;
             _services.NavigateToMemory = OpenMemory;
             _services.NavigateToTodo = OpenTodo;
+            _services.NavigateToProgress = OpenProgress;
             UiStyle.Apply(this);
             Text = AppInfo.Title + (AppServices.IsAlternateData ? " ［復元・別データ］" : "");
             var screen = Screen.PrimaryScreen.WorkingArea;
@@ -291,6 +292,12 @@ namespace AnkenDesk.App
             AttachEmbedded(new ProjectMemoryForm(_services, projectId), _currentNav);
         }
 
+        private void OpenProgress(Guid? projectId)
+        {
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(new ProjectProgressForm(_services, projectId), _currentNav);
+        }
+
         private void OpenDocuments(Guid? projectId)
         {
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
@@ -326,6 +333,7 @@ namespace AnkenDesk.App
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
                 ViewNavForm("ファイル管理（二重Explorer）", () => new WorkspaceExplorerForm(_services)),
                 ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services)),
+                ViewNavForm("営業案件の進捗・催促", () => new ProjectProgressForm(_services)),
                 ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services)),
                 ViewNavForm("既存ToDoとの連携", () => new ExistingTodoForm(_services)),
                 ViewNavForm("案件記憶・判断履歴", () => new ProjectMemoryForm(_services)),
