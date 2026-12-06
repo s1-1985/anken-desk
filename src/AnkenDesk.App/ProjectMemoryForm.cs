@@ -33,11 +33,18 @@ namespace AnkenDesk.App
         private string _id = Guid.NewGuid().ToString("N");
         private long _revision;
         private Guid? _loadedProject, _editingProject;
+        private string _loadedWorkspace = "";
         private bool _loading, _dirty;
-        private LocalDocumentStore Store()
+        private LocalDocumentStore Store(string? workspace = null)
         {
-            if (!Directory.Exists(_services.WorkspaceRoot)) throw new DirectoryNotFoundException("設定された保存ルートがありません。");
-            return new LocalDocumentStore(Path.Combine(_services.WorkspaceRoot, "_案件デスク資料"));
+            if (workspace == null)
+            {
+                if (_loadedProject != Project().Id || !string.Equals(_loadedWorkspace, _services.WorkspaceRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("案件または保存先が変わっています。読み直してください。");
+                workspace = _loadedWorkspace;
+            }
+            if (!Directory.Exists(workspace)) throw new DirectoryNotFoundException("設定された保存ルートがありません。");
+            return new LocalDocumentStore(Path.Combine(workspace, "_案件デスク資料"));
         }
         public ProjectMemoryForm(AppServices services, Guid? initialProject = null)
         {
@@ -45,7 +52,7 @@ namespace AnkenDesk.App
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 6, ColumnCount = 1, Padding = new Padding(16) };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 65)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 55));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 38)); layout.RowStyles.Add(new RowStyle(SizeType.Percent, 62));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 55)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 95)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
             layout.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "事実・希望・合意・推測・判断を区別して記録する。変更は理由付きで履歴を残す。期限切れは表示で区別する。本文8000字まで。\r\n根拠資料は案件に関連付けたものから選ぶ。口頭確認等は根拠メモへ記入する。保存は本人の確認後。AI通信なし。" }, 0, 0);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
             actions.Controls.Add(_project); actions.Controls.Add(Button("新規", () => { if (Discard()) { Reload(); LoadEntry(null); } }, 90));
@@ -73,6 +80,7 @@ namespace AnkenDesk.App
             layout.Controls.Add(editor, 0, 3);
             var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true }; footer.Controls.Add(Button("確認して保存", Save, 180));
             footer.Controls.Add(Button("根拠の保存場所", OpenSource, 190)); footer.Controls.Add(Button("MDを再生成", RefreshViews, 160));
+            footer.Controls.Add(Button("元の相談・判断を確認", OpenDecisionEvidence, 200));
             footer.Controls.Add(Button("案件フォルダ", OpenDirectory, 180)); footer.Controls.Add(Button("保存済み記憶でAI相談", Consult, 190)); footer.Controls.Add(Button("読み直す", () => { if (Discard()) { Reload(); LoadEntry(null); } }, 130)); layout.Controls.Add(footer, 0, 4); layout.Controls.Add(_status, 0, 5); Controls.Add(layout);
             _loading = true; _kind.Items.AddRange(LocalDocumentStore.MemoryKinds.Cast<object>().ToArray()); _state.Items.AddRange(LocalDocumentStore.MemoryStates.Cast<object>().ToArray());
             _project.DataSource = _services.Db.ListSalesProjects().ToList(); if (initialProject.HasValue) _project.SelectedItem = _project.Items.Cast<SalesProject>().FirstOrDefault(p => p.Id == initialProject.Value); _loading = false;
@@ -89,9 +97,10 @@ namespace AnkenDesk.App
         private SalesProject Project() => _project.SelectedItem as SalesProject ?? throw new InvalidOperationException("営業案件を選んでください。");
         private void Reload()
         {
-            var p = Project(); _editingProject = null;
-            try { var entries = Store().ListProjectMemory(p.Id, true).ToList(); _entries = entries; _loadedProject = p.Id; Display(); }
-            catch { _entries.Clear(); _grid.DataSource = null; throw; }
+            var p = Project(); _editingProject = null; _loadedProject = null; _loadedWorkspace = "";
+            var workspace = _services.WorkspaceRoot;
+            try { var entries = Store(workspace).ListProjectMemory(p.Id, true).ToList(); _entries = entries; _loadedProject = p.Id; _loadedWorkspace = workspace; Display(); }
+            catch { _entries.Clear(); _grid.DataSource = null; _loadedProject = null; _loadedWorkspace = ""; throw; }
         }
         private void Display()
         {
@@ -138,7 +147,8 @@ namespace AnkenDesk.App
             if (MessageBox.Show(this, "「" + input.Title + "」を「" + input.Kind + " / " + input.State + "」として保存します。\r\n根拠資料 " + input.SourceReceiptIds.Count + "件。有効期限 "
                 + (input.ValidUntil.Length == 0 ? "未指定" : input.ValidUntil) + "。\r\n事実・希望・推測の区別、本文と変更理由を確認しましたか？", Text,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            var result = Background.Run(this, "記憶と変更履歴を保存しています。", () => Store().SaveProjectMemory(project, input, _revision, true, DateTimeOffset.Now));
+            var store = Store(); var revision = _revision;
+            var result = Background.Run(this, "記憶と変更履歴を保存しています。", () => store.SaveProjectMemory(project, input, revision, true, DateTimeOffset.Now));
             _id = result.Entry.Id; _revision = result.Entry.Revision; _dirty = false; _status.Text = "記憶の履歴は保存済み。表示を読み直しています。"; Reload(); LoadEntry(result.Entry); _status.Text = result.ViewError.Length == 0 ? "記憶とMDを保存した。" : result.ViewError;
         }
         private void History()
@@ -148,14 +158,22 @@ namespace AnkenDesk.App
             using (var dialog = new Form { Text = "記憶の変更履歴（最新50版）", ClientSize = new Size(850, 650) })
             { UiStyle.Apply(dialog); dialog.Controls.Add(new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Text = string.Join("\r\n\r\n", lines) }); dialog.ShowDialog(this); }
         }
+        private void OpenDecisionEvidence()
+        {
+            var selected = Selected(); var project = Project(); var store = Store();
+            var evidence = Background.Run(this, "保存済み記憶の出典と根拠を確認しています。", () =>
+                store.ResolveMemoryDecisionEvidence(project.Id, selected.Id, selected.Revision));
+            if (_dirty) _status.Text = "編集途中の内容は含めず、一覧で選んだ保存済み記憶の出典を表示する。";
+            using (var dialog = new MemoryDecisionEvidenceForm(evidence, project.Name)) dialog.ShowDialog(this);
+        }
         private void Consult()
         {
             if (_dirty) _status.Text = "保存前の編集は含めず、一覧の選択記憶の保存済み最新版を参考情報にする。";
-            var selected = Selected(); var project = Project();
-            var context = Background.Run(this, "選択した記憶の最新版を確認しています。", () => Store().ProjectMemoryConsultationContext(project.Id, selected.Id, DateTimeOffset.Now));
+            var selected = Selected(); var project = Project(); var store = Store();
+            var context = Background.Run(this, "選択した記憶の最新版を確認しています。", () => store.ProjectMemoryConsultationContext(project.Id, selected.Id, DateTimeOffset.Now));
             using (var dialog = new ManualAiForm(context)) dialog.ShowDialog(this);
         }
-        private void RefreshViews() { var project = Project(); Background.Run(this, "記憶MDを再生成しています。", () => { Store().RefreshProjectMemory(project.Id, DateTimeOffset.Now); return true; }); _status.Text = "記憶MDを再生成した。本人が編集したMDは無断上書きしない。"; }
+        private void RefreshViews() { var project = Project(); var store = Store(); Background.Run(this, "記憶MDを再生成しています。", () => { store.RefreshProjectMemory(project.Id, DateTimeOffset.Now); return true; }); _status.Text = "記憶MDを再生成した。本人が編集したMDは無断上書きしない。"; }
         private void OpenSource() { var receipt = (_sources.SelectedItem as SourceRow)?.Receipt ?? throw new InvalidOperationException("根拠資料を選んでください。"); var path = Store().OriginalPath(receipt.Id); Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true }); }
         private void OpenDirectory() { var path = Store().EnsureProjectDirectory(Project()); Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
         private Button Button(string text, Action action, int width) { var b = UiStyle.CreateButton(text, false, width); b.Click += (s, e) => Run(action); return b; }

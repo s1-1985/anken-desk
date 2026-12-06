@@ -14,3 +14,5 @@
 **相談判断の参照:** [CONSULTATION_DECISIONS.md](CONSULTATION_DECISIONS.md)は原相談JSONのバイト列SHA-256へ判断を固定する。相談形式/JSON移行時は判断参照も含めて明示設計し、異なる本文へ自動付替えしない。本人の採否は対象範囲だけの方針判断で、事実確定・合意・実行済みとは分ける。
 
 **判断由来の記憶:** [DECISION_MEMORY_DRAFTS.md](DECISION_MEMORY_DRAFTS.md)の任意DecisionSourceは相談と判断JSONの両バイト列SHAへ固定する。編集/コピー/移行で落とさず、古い版で省略された場合は初回履歴から参照を継承する。事実や合意の確定に使わず、後日の判断変更を自動で記憶へ上書きしない。
+
+**統合後の基点:** PR #30で積み上げをmainへ取り込み済み。以後は最新mainから分岐し、main向けの小さいPRを基本とする。記憶からの読取専用出典確認は[MEMORY_EVIDENCE_NAVIGATION.md](MEMORY_EVIDENCE_NAVIGATION.md)参照。
