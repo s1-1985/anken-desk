@@ -170,6 +170,7 @@ namespace AnkenDesk.Core
                     var relative = "案件索引/" + Path.GetFileName(index);
                     TryRecover(result, relative, () => RebuildViews(ReadProject(relative)));
                     TryRecover(result, relative + " / 記憶MD", () => RebuildProjectMemoryViews(ReadProject(relative), ReadProjectMemory(Path.GetFileNameWithoutExtension(index)), DateTimeOffset.Now));
+                    TryRecover(result, relative + " / 相談MD", () => RebuildConsultationViews(ReadProject(relative), ReadConsultationRecords()));
                 }
                 return result;
             }

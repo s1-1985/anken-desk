@@ -42,6 +42,11 @@ namespace AnkenDesk.App
             root.Controls.Add(columns, 0, 2);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill };
             actions.Controls.Add(Button("選択した範囲で手動相談へ", Prepare, 250));
+            actions.Controls.Add(Button("案件の相談履歴", () =>
+            {
+                var id = _loaded?.Project.Id ?? throw new InvalidOperationException("先に案件を読み込んでください。");
+                _services.NavigateToConsultationHistory?.Invoke(id);
+            }, 160));
             root.Controls.Add(actions, 0, 3); root.Controls.Add(_status, 0, 4); Controls.Add(root);
             _project.DataSource = services.Db.ListSalesProjects().ToList();
             if (projectId.HasValue) _project.SelectedItem = _project.Items.Cast<SalesProject>().FirstOrDefault(p => p.Id == projectId.Value);
@@ -98,7 +103,13 @@ namespace AnkenDesk.App
                     throw new InvalidOperationException("案件情報が変更されています。読み直して選び直してください。");
                 return Store(workspace).BuildProjectConsultationContext(latest, quoteIds, memoryVersions, assignments, includePurpose, DateTimeOffset.Now);
             });
-            using (var dialog = new ManualAiForm(context)) dialog.ShowDialog(this);
+            using (var dialog = new ManualAiForm(context, (exchange, response, at) =>
+            {
+                if (!string.Equals(workspace, _services.WorkspaceRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("保存ルートが変更されています。元の保存先を確認してください。");
+                var target = _services.Db.GetSalesProject(loaded.Project.Id) ?? throw new InvalidOperationException("保存先案件がありません。");
+                return Store(workspace).SaveProjectConsultation(target, exchange, response, true, at);
+            }, loaded.Project.Name + " / " + loaded.Project.Id.ToString("N"))) dialog.ShowDialog(this);
         }
         private void Run(Action action)
         {
