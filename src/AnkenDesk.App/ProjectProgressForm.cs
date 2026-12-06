@@ -74,6 +74,8 @@ namespace AnkenDesk.App
             Reload(projectId);
         }
 
+        internal void RefreshProgress() => Run(() => Reload(Current?.Project.Id));
+
         private void Reload(Guid? id)
         {
             // 読取失敗時に古い画面からの操作を続けない。

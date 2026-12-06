@@ -269,6 +269,10 @@ namespace AnkenDesk.App
             {
                 projects.RefreshQuotes();
             }
+            else if (_current is ProjectProgressForm progress)
+            {
+                progress.RefreshProgress();
+            }
         }
 
         /// <summary>案件画面を、本体の中に開く。閉じる（戻る）と、いま見ていた画面に戻る。</summary>
