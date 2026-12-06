@@ -128,6 +128,34 @@ namespace AnkenDesk.Core
             return result;
         }
 
+        public TrackedMailOrigin? FindTrackedMailOrigin(string receiptId)
+        {
+            if (!Guid.TryParseExact(receiptId, "N", out var id) || id == Guid.Empty)
+                throw new ArgumentException("受領IDが不正です。");
+            using (var conn = Open())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = @"SELECT m.mail_key, m.subject, m.complete, p.part_key
+                    FROM tracked_mail_part p JOIN tracked_mail m ON m.mail_key=p.mail_key
+                    WHERE p.receipt_id=$id LIMIT 2";
+                cmd.Parameters.AddWithValue("$id", id.ToString("N"));
+                using (var reader = cmd.ExecuteReader())
+                {
+                    if (!reader.Read()) return null;
+                    var key = reader.GetString(0);
+                    var part = reader.GetString(3);
+                    if (TrackedMailIdentity.PartId(key, part) != id)
+                        throw new InvalidDataException("追跡メールの索引と受領IDが一致しません。");
+                    var kind = part == "msg" ? "メール原本" : part == "body" ? "検索用本文" :
+                        part.StartsWith("attachment:", StringComparison.Ordinal) ? "添付資料" : "その他";
+                    var origin = new TrackedMailOrigin { MailKey = key, Subject = reader.GetString(1),
+                        ArchiveComplete = reader.GetInt64(2) != 0, PartKind = kind };
+                    if (reader.Read()) throw new InvalidDataException("受領IDに複数のメール索引があります。");
+                    return origin;
+                }
+            }
+        }
+
         public void RecordTrackedMailPart(string key, string partKey, string receiptId, string originalName)
         {
             using (var conn = Open())

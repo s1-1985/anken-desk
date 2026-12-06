@@ -165,7 +165,7 @@ namespace AnkenDesk.App
             var evidence = Background.Run(this, "保存済み記憶の根拠資料を確認しています。", () =>
                 store.ResolveMemoryDocumentEvidence(project.Id, selected.Id, selected.Revision));
             if (_dirty) _status.Text = "編集途中の内容は含めず、一覧で選んだ保存済み記憶の根拠資料を表示する。";
-            using (var dialog = new MemoryDocumentEvidenceForm(evidence, project.Name, source =>
+            using (var dialog = new MemoryDocumentEvidenceForm(evidence, project.Name, _services.Db, source =>
             {
                 if (!string.Equals(workspace, _services.WorkspaceRoot, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("保存先が変更されています。記憶を読み直してください。");
