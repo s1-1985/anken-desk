@@ -165,12 +165,14 @@ namespace AnkenDesk.Core
                     var id = Path.GetFileNameWithoutExtension(path);
                     TryRecover(result, id, () => VerifyObject(ReadReceipt(id)));
                 }
+                TryRecover(result, "相談判断の整合性", ValidateConsultationDecisionBackup);
                 foreach (var index in Directory.GetFiles(_files.PathOf("案件索引"), "*.json"))
                 {
                     var relative = "案件索引/" + Path.GetFileName(index);
                     TryRecover(result, relative, () => RebuildViews(ReadProject(relative)));
                     TryRecover(result, relative + " / 記憶MD", () => RebuildProjectMemoryViews(ReadProject(relative), ReadProjectMemory(Path.GetFileNameWithoutExtension(index)), DateTimeOffset.Now));
                     TryRecover(result, relative + " / 相談MD", () => RebuildConsultationViews(ReadProject(relative), ReadConsultationRecords()));
+                    TryRecover(result, relative + " / 相談判断MD", () => RebuildConsultationDecisionViews(ReadProject(relative), ReadConsultationRecords()));
                 }
                 return result;
             }

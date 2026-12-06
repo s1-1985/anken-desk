@@ -27,14 +27,15 @@ namespace AnkenDesk.App
         {
             _services = services; UiStyle.Apply(this); Text = "案件の相談履歴"; ClientSize = new Size(1080, 760);
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1, RowCount = 5 };
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 55));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 95));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 35)); root.RowStyles.Add(new RowStyle(SizeType.Percent, 65));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 55));
-            root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "案件へ明示保存した相談全文を参照する。回答はすべて未確認・未承認であり、採用済みの方針や正式合意ではない。\r\n本文は正本JSONから表示する。手動変更した表示MDは再生成で上書きしない。" }, 0, 0);
+            root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "相談の原文は未確認・未承認として保存する。本人の採否は別の判断履歴で、事実確認・正式合意・実行済みとは区別する。\r\n本文は正本JSONから表示する。手動変更した表示MDは再生成で上書きしない。" }, 0, 0);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
             actions.Controls.Add(_project); actions.Controls.Add(new Label { Text = "検索", AutoSize = true }); actions.Controls.Add(_search);
             actions.Controls.Add(Button("読み直す", Reload, 110));
-            actions.Controls.Add(Button("履歴MDを再生成", () => { Store().RefreshProjectConsultations(RequireProject()); Reload(); }, 155));
+            actions.Controls.Add(Button("履歴MDを再生成", () => { Store().RefreshProjectConsultations(RequireProject()); Store().RefreshConsultationDecisions(RequireProject()); Reload(); }, 155));
+            actions.Controls.Add(Button("判断・理由を記録", RecordDecision, 165));
             root.Controls.Add(actions, 0, 1);
             foreach (var pair in new[] { new[] { "RecordedAt", "保存日時" }, new[] { "Title", "質問（先頭80文字）" }, new[] { "Status", "回答の扱い" } })
                 _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = pair[0], HeaderText = pair[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
@@ -62,10 +63,16 @@ namespace AnkenDesk.App
         }
         private void Reload()
         {
+            var selectedId = (_grid.CurrentRow?.DataBoundItem as ProjectConsultationRecord)?.RequestId;
             _loadedProject = null; _records = Array.Empty<ProjectConsultationRecord>(); Display();
             _workspace = _services.WorkspaceRoot;
             _loadedProject = (_project.SelectedItem as SalesProject)?.Id ?? throw new InvalidOperationException("案件を選んでください。");
-            try { _records = Store().ListProjectConsultations(_loadedProject.Value).ToArray(); Display(); }
+            try
+            {
+                _records = Store().ListProjectConsultations(_loadedProject.Value).ToArray(); Display();
+                foreach (DataGridViewRow row in _grid.Rows)
+                    if ((row.DataBoundItem as ProjectConsultationRecord)?.RequestId == selectedId) { _grid.CurrentCell = row.Cells[0]; break; }
+            }
             catch { _loadedProject = null; throw; }
         }
         private void Display()
@@ -82,7 +89,24 @@ namespace AnkenDesk.App
         {
             _text.Clear();
             if (_grid.CurrentRow?.DataBoundItem is ProjectConsultationRecord record)
-                _text.Text = Store().ReadProjectConsultation(RequireProject(), record.RequestId).Transcript();
+            {
+                var snapshot = Store().ReadConsultationDecision(RequireProject(), record.RequestId);
+                var current = snapshot.Current;
+                _text.Text = snapshot.Consultation.Transcript() + "\r\n\r\n本人の最新判断記録（対象範囲についてのみ。事実確認・実行状態とは別）: " + (current?.State ?? "未記録")
+                    + (current == null ? "" : " / 版 " + current.Revision + "\r\n対象・採用範囲:\r\n" + current.Scope + "\r\n理由:\r\n" + current.Reason);
+            }
+        }
+        private void RecordDecision()
+        {
+            var projectId = RequireProject(); var workspace = _workspace;
+            var record = _grid.CurrentRow?.DataBoundItem as ProjectConsultationRecord ?? throw new InvalidOperationException("相談を選んでください。");
+            var snapshot = Store().ReadConsultationDecision(projectId, record.RequestId);
+            using (var form = new ConsultationDecisionForm(snapshot, (eventId, revision, state, scope, reason) =>
+            {
+                if (RequireProject() != projectId || !string.Equals(workspace, _workspace, StringComparison.OrdinalIgnoreCase)
+                    || _services.Db.GetSalesProject(projectId) == null) throw new InvalidOperationException("保存先が変更されています。読み直してください。");
+                return Store().SaveConsultationDecision(projectId, record.RequestId, snapshot.ConsultationHash, eventId, revision, state, scope, reason, true, DateTimeOffset.Now);
+            })) if (form.ShowDialog(this) == DialogResult.OK) Reload();
         }
         private Button Button(string title, Action action, int width)
         { var b = UiStyle.CreateButton(title, false, width); b.Click += (s, e) => Run(action); return b; }
