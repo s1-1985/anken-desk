@@ -14,7 +14,7 @@ namespace AnkenDesk.App
         private readonly DataGridView _grid = new DataGridView { Dock = DockStyle.Fill, AutoGenerateColumns = false, ReadOnly = true,
             AllowUserToAddRows = false, AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, RowHeadersVisible = false };
         private readonly Func<MemoryDocumentSource, string> _resolve;
-        public MemoryDocumentEvidenceForm(MemoryDocumentEvidence evidence, string projectName, Func<MemoryDocumentSource, string> resolve)
+        public MemoryDocumentEvidenceForm(MemoryDocumentEvidence evidence, string projectName, AnkenDb db, Func<MemoryDocumentSource, string> resolve)
         {
             _resolve = resolve; UiStyle.Apply(this); Text = "記憶の根拠資料を確認"; ClientSize = new Size(1080, 700);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1, RowCount = 5 };
@@ -31,7 +31,30 @@ namespace AnkenDesk.App
             layout.Controls.Add(new Label { Dock = DockStyle.Fill, Text = evidence.Documents.Count == 0 ? "保存済みの根拠ファイルなし。根拠メモや相談判断の出典を別途確認する。" : "根拠メモ（保存済み）" }, 0, 2);
             layout.Controls.Add(new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Text = evidence.Memory.EvidenceNote }, 0, 3);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill }; var button = UiStyle.CreateButton("選択資料の保存場所を表示", true, 260);
-            button.Click += (s, e) => OpenLocation(); actions.Controls.Add(button); layout.Controls.Add(actions, 0, 4); Controls.Add(layout);
+            button.Click += (s, e) => OpenLocation(); actions.Controls.Add(button);
+            var origin = UiStyle.CreateButton("元メールを確認", false, 180);
+            origin.Enabled = evidence.Documents.Count > 0;
+            origin.Click += (s, e) =>
+            {
+                if (!(_grid.CurrentRow?.DataBoundItem is MemoryDocumentSource row)) return;
+                try
+                {
+                    var mail = Background.Run(this, "受領記録と追跡メールの索引を確認しています。", () =>
+                    {
+                        _resolve(row);
+                        return db.FindTrackedMailOrigin(row.ReceiptId);
+                    });
+                    var details = mail == null ? "この受領記録には追跡メールの索引がありません。" :
+                        "件名: " + mail.Subject + "\r\n資料の種類: " + mail.PartKind
+                        + "\r\n資料日: " + row.DocumentDate + "（" + row.DateBasis + "）"
+                        + "\r\nメール一式の保存: " + (mail.ArchiveComplete ? "完了" : "途中")
+                        + "\r\nメール識別キー: " + mail.MailKey;
+                    MessageBox.Show(this, details, "元メールの保存情報", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (InvalidOperationException ex)
+                { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            };
+            actions.Controls.Add(origin); layout.Controls.Add(actions, 0, 4); Controls.Add(layout);
         }
         private void OpenLocation()
         {

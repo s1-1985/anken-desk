@@ -45,6 +45,13 @@ namespace AnkenDesk.Core
         public string ReceiptId { get; internal set; } = "";
         public string OriginalName { get; internal set; } = "";
     }
+    public sealed class TrackedMailOrigin
+    {
+        public string MailKey { get; internal set; } = "";
+        public string Subject { get; internal set; } = "";
+        public string PartKind { get; internal set; } = "";
+        public bool ArchiveComplete { get; internal set; }
+    }
     public sealed class MailSyncResult
     {
         public int Imported { get; internal set; }

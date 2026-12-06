@@ -60,6 +60,45 @@ namespace AnkenDesk.Core.Tests
             public void Dispose() { }
         }
         [Fact]
+        public void Receipt_lookup_distinguishes_same_named_attachments_and_manual_receipts()
+        {
+            using (var f = new Fixture())
+            {
+                var other = Mail("<another>");
+                f.Source.Mails.Add(other);
+                Assert.Empty(f.Sync().Errors);
+                foreach (var mail in f.Source.Mails)
+                {
+                    var key = TrackedMailIdentity.Key(mail);
+                    foreach (var part in f.Db.ListTrackedMailParts(key))
+                    {
+                        var origin = f.Db.FindTrackedMailOrigin(part.ReceiptId)!;
+                        Assert.Equal(key, origin.MailKey);
+                        Assert.Equal(mail.Subject, origin.Subject);
+                        Assert.Equal(part.PartKey == "msg" ? "メール原本" : part.PartKey == "body" ? "検索用本文" : "添付資料", origin.PartKind);
+                        Assert.True(origin.ArchiveComplete);
+                    }
+                }
+                Assert.Null(f.Db.FindTrackedMailOrigin(Guid.NewGuid().ToString("N")));
+            }
+        }
+
+        [Fact]
+        public void Partial_mail_is_identified_and_inconsistent_receipt_mapping_is_rejected()
+        {
+            using (var f = new Fixture())
+            {
+                f.Source.FailAttachment = true;
+                Assert.NotEmpty(f.Sync().Errors);
+                var key = TrackedMailIdentity.Key(f.Source.Mails[0]);
+                var msg = TrackedMailIdentity.PartId(key, "msg").ToString("N");
+                Assert.False(f.Db.FindTrackedMailOrigin(msg)!.ArchiveComplete);
+                f.Db.RecordTrackedMailPart(key, "unexpected", msg, "dummy");
+                Assert.Throws<InvalidDataException>(() => f.Db.FindTrackedMailOrigin(msg));
+            }
+        }
+
+        [Fact]
         public void Strong_identity_survives_entry_move_and_never_merges_by_subject_or_date()
         {
             var a = Mail(); var b = Mail(); b.EntryId = "moved"; Assert.Equal(TrackedMailIdentity.Key(a), TrackedMailIdentity.Key(b));
