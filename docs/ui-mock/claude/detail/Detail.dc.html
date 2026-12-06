@@ -145,6 +145,25 @@ tr:hover td{background:#EEF4F7}
 </div>
 </sc-if>
 
+<sc-if value="{{isFiles}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<table>
+<colgroup><col style="width:78px"><col><col style="width:150px"><col style="width:110px"></colgroup>
+<thead><tr><th>日付</th><th>保存名</th><th>元の名前</th><th>AI相談に</th></tr></thead>
+<tbody>
+<tr><td>12/05</td><td>20261205　調達先Z辞退.msg</td><td>Re_見積依頼.msg</td><td><span class="tag g">除外</span></td></tr>
+<tr><td>12/04</td><td>20261204　調達先Y見積.pdf</td><td>quote_Y.pdf</td><td><span class="tag p">優先</span></td></tr>
+<tr><td>12/04</td><td>20261204　図面（改訂B）.pdf</td><td>drawing_revB.pdf</td><td><span class="tag p">優先</span></td></tr>
+<tr><td>12/02</td><td>20261202　見積依頼.msg</td><td>見積依頼.msg</td><td><span class="tag">自動</span></td></tr>
+<tr><td>12/01</td><td>20261201　客先依頼書.pdf</td><td>依頼書.pdf</td><td><span class="tag p">優先</span></td></tr>
+<tr><td>12/01</td><td>20261201　図面（初版A）.pdf</td><td>drawing_revA.pdf</td><td><span class="tag g">除外（旧版）</span></td></tr>
+</tbody>
+</table>
+<div class="mut">保存名は日付＋全角空白＋内容。元の名前と日付の由来は記録しています。「AI相談に」は、相談文へ添える資料の選び方で、外部送信の許可とは別です。</div>
+<div style="display:flex;gap:10px"><button class="btn">Explorerで開く</button><button class="btn">名前を直す</button><button class="btn">別の案件にも関連付ける</button></div>
+</div>
+</sc-if>
+
 <sc-if value="{{isQuote}}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:10px">
 <table>
@@ -209,12 +228,13 @@ tr:hover td{background:#EEF4F7}
 class Component extends DCLogic {
 renderVals() {
 const cur = this.state.tab || 'overview';
-const defs = [['overview','概要'],['timeline','時系列'],['mail','メール（5）'],['quote','見積'],['ai','AI相談']];
+const defs = [['overview','概要'],['timeline','時系列'],['mail','メール（5）'],['files','資料（9）'],['quote','見積'],['ai','AI相談']];
 return {
 tabs: defs.map(([id, label]) => ({ label, cls: id === cur ? 'tab on' : 'tab', cur: id === cur ? 'page' : 'false', pick: () => this.setState({ tab: id }) })),
 isOverview: cur === 'overview',
 isTimeline: cur === 'timeline',
 isMail: cur === 'mail',
+isFiles: cur === 'files',
 isQuote: cur === 'quote',
 isAi: cur === 'ai'
 };

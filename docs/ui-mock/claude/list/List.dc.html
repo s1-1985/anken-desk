@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>営業案件一覧</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select,input{font-family:inherit;font-size:14px}
+button,select{cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.btn.off{border:1px dashed #8A9296;color:#4F565A;background:#F2F3F0;cursor:not-allowed}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.inp{height:40px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:43px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+tr.sel td{background:#DCEAF1}
+.lnk{border:0;background:transparent;color:#1D5C78;font-size:14px;text-align:left;padding:0;height:40px;width:100%;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk.b{font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.chip{height:40px;padding:0 14px;border:1px solid #8A9296;border-radius:20px;background:#fff;color:#1E2428}
+.chip.on{background:#1D5C78;border-color:#1D5C78;color:#fff;font-weight:700}
+.mut{color:#4F565A;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px;letter-spacing:.02em">Kern</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">経緯と判断を積み上げる</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav on" aria-current="page"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<h1 style="margin:0;font-size:24px">営業案件</h1>
+<span class="mut">{{shownText}}</span>
+<div style="flex:1"></div>
+<label for="q" class="mut">検索（Ctrl+F）</label>
+<input id="q" class="inp" type="text" placeholder="案件名・品番・取引先" style="width:260px">
+<button class="btn pri">＋ 新規案件</button>
+</header>
+<div style="display:flex;align-items:center;gap:8px;flex:none">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="5"><button class="{{c.cls}}" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}">{{c.label}}</button></sc-for>
+<div style="flex:1"></div>
+<label for="k" class="mut">種別</label>
+<select id="k" class="inp"><option>すべて</option><option>新規部品</option><option>価格改定</option><option>見積更新</option></select>
+<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" checked style="width:18px;height:18px;margin:0">親子で表示</label>
+</div>
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+<section aria-label="案件一覧" class="card" style="flex:1;min-width:0;padding:0;overflow:hidden">
+<table>
+<colgroup><col style="width:112px"><col><col style="width:92px"><col style="width:84px"><col style="width:116px"><col style="width:58px"><col style="width:58px"></colgroup>
+<thead><tr><th>状態</th><th>案件</th><th>取引先</th><th>種別</th><th>関連品番</th><th>期限</th><th>更新</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr class="{{r.trCls}}"><td><span class="{{r.tagCls}}">{{r.state}}</span></td><td style="{{r.indent}}"><button class="{{r.lnkCls}}" onClick="{{r.pick}}">{{r.title}}</button></td><td>{{r.client}}</td><td>{{r.kind}}</td><td>{{r.parts}}</td><td>{{r.due}}</td><td>{{r.upd}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<aside aria-label="選択中の案件" style="width:280px;flex:none;display:flex;flex-direction:column;gap:10px;min-height:0">
+<section class="card" style="flex:1;display:flex;flex-direction:column;gap:8px">
+<h2>選択中</h2>
+<div style="font-size:18px;font-weight:700">{{sel.title}}</div>
+<div><span class="{{sel.tagCls}}">{{sel.state}}</span></div>
+<div class="mut" style="line-height:1.7">取引先：{{sel.client}}<br>種別：{{sel.kind}}<br>関連品番：{{sel.parts}}<br>期限：{{sel.due}}　最終更新：{{sel.upd}}</div>
+<div style="border-top:1px solid #E4E7E2;padding-top:8px"><b>次にやること</b><div style="line-height:1.6;margin-top:2px">{{sel.next}}</div></div>
+<div style="flex:1"></div>
+<button class="btn pri">案件を開く</button>
+<button class="btn">メールを新規作成</button>
+</section>
+<div class="mut" style="padding:0 4px;line-height:1.5">終了した案件は「終了」を選ぶと表示します。再開もそこからできます。</div>
+</aside>
+</div>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const all = [
+{id:1,state:'overdue',title:'ダミー案件01',client:'取引先A',kind:'新規部品',parts:'SAMPLE-0001 ほか2',due:'12/04',upd:'12/05',next:'調達先Xへ催促する（回答期限を超過）'},
+{id:2,state:'action',title:'ダミー案件02',client:'取引先B',kind:'価格改定',parts:'SAMPLE-0104',due:'12/07',upd:'12/06',next:'数量変更の問い合わせへ返信する'},
+{id:3,state:'waiting',title:'ダミー案件03',client:'取引先C',kind:'新規部品',parts:'SAMPLE-0201 ほか4',due:'12/09',upd:'12/05',next:'調達先Y・Zの回答を待つ（1/2）'},
+{id:31,child:1,state:'waiting',title:'試作',client:'取引先C',kind:'試作',parts:'SAMPLE-0201',due:'12/09',upd:'12/05',next:'試作見積の回答待ち'},
+{id:32,child:1,state:'active',title:'量産',client:'取引先C',kind:'量産',parts:'SAMPLE-0202 ほか3',due:'12/20',upd:'12/02',next:'試作の結果を待って開始'},
+{id:4,state:'overdue',title:'ダミー案件04',client:'取引先D',kind:'見積更新',parts:'SAMPLE-0310',due:'12/05',upd:'12/04',next:'客先見積の有効期限切れ。再見積の要否を判断'},
+{id:5,state:'action',title:'ダミー案件05',client:'取引先E',kind:'図面改訂',parts:'SAMPLE-0420',due:'12/08',upd:'12/06',next:'改訂図面と前回見積の差を確認'},
+{id:6,state:'waiting',title:'ダミー案件06',client:'取引先F',kind:'引合い',parts:'SAMPLE-0501',due:'12/12',upd:'12/03',next:'客先の年間数量を確認する'},
+{id:7,state:'active',title:'ダミー案件07',client:'取引先A',kind:'設備・型費',parts:'—',due:'12/25',upd:'12/01',next:'型費の償却条件を試算する'},
+{id:8,state:'closed',title:'ダミー案件08',client:'取引先G',kind:'受注済み',parts:'SAMPLE-0601',due:'—',upd:'11/28',next:'（終了）再開する場合は案件を開く'}
+];
+const S = {overdue:['▲ 期限超過','tag d'], action:['● 要対応','tag p'], waiting:['◇ 回答待ち','tag'], active:['○ 進行中','tag g'], closed:['■ 終了','tag g']};
+const f = this.state.f || 'open';
+const selId = this.state.sel || 1;
+const vis = all.filter(r => f === 'closed' ? r.state === 'closed' : (r.state !== 'closed' && (f === 'open' || r.state === f)));
+const rows = vis.map(r => ({ ...r, state: S[r.state][0], tagCls: S[r.state][1], trCls: r.id === selId ? 'sel' : '', lnkCls: r.id === selId || !r.child ? 'lnk b' : 'lnk', indent: r.child ? 'padding-left:30px' : '', title: (r.child ? '└ ' : '') + r.title, pick: () => this.setState({ sel: r.id }) }));
+const cur = all.find(r => r.id === selId) || all[0];
+const cnt = k => all.filter(r => k === 'open' ? r.state !== 'closed' : r.state === k).length;
+const defs = [['open','進行中すべて'],['overdue','▲ 期限超過'],['action','● 要対応'],['waiting','◇ 回答待ち'],['closed','■ 終了']];
+return {
+rows,
+sel: { ...cur, state: S[cur.state][0], tagCls: S[cur.state][1] },
+shownText: '（' + rows.length + '件を表示）',
+chips: defs.map(([k, l]) => ({ label: l + '　' + cnt(k), cls: k === f ? 'chip on' : 'chip', pressed: k === f ? 'true' : 'false', pick: () => this.setState({ f: k }) }))
+};
+}
+}
+</script>
+</body>
+</html>

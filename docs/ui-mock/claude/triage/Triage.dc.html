@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>未分類キュー</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select,input{font-family:inherit;font-size:14px}
+button,select{cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.btn.off{border:1px dashed #8A9296;color:#4F565A;background:#F2F3F0;cursor:not-allowed}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.inp{height:40px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:43px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+tr.sel td{background:#DCEAF1}
+.lnk{border:0;background:transparent;color:#1D5C78;font-size:14px;text-align:left;padding:0;height:40px;width:100%;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk.b{font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.chip{height:40px;padding:0 14px;border:1px solid #8A9296;border-radius:20px;background:#fff;color:#1E2428}
+.chip.on{background:#1D5C78;border-color:#1D5C78;color:#fff;font-weight:700}
+.mut{color:#4F565A;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px;letter-spacing:.02em">Kern</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">経緯と判断を積み上げる</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav on" aria-current="page"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<h1 style="margin:0;font-size:24px">未分類</h1>
+<span class="mut">分類できなかった投入物を、ここで1件ずつ片づけます（5件）</span>
+<div style="flex:1"></div>
+<button class="btn">ルールで再分類</button>
+<button class="btn off" disabled aria-describedby="aiNote">AIで一括分類（AI未接続）</button>
+</header>
+<div id="aiNote" class="mut" style="flex:none;margin-top:-4px;text-align:right">AIによる分類は、AI連携を設定し、あなたが指示したときだけ実行します。</div>
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+<section aria-label="未分類の一覧" class="card" style="width:480px;flex:none;padding:0;overflow:hidden">
+<table>
+<colgroup><col style="width:98px"><col><col style="width:84px"></colgroup>
+<thead><tr><th>受領</th><th>名前（元の名前）</th><th>状態</th></tr></thead>
+<tbody>
+<sc-for list="{{items}}" as="i" hint-placeholder-count="5">
+<tr class="{{i.trCls}}"><td>{{i.recv}}</td><td><button class="{{i.lnkCls}}" onClick="{{i.pick}}">{{i.kind}}　{{i.orig}}</button></td><td><span class="{{i.tagCls}}">{{i.stateText}}</span></td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<section aria-label="選択中の投入物" class="card" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;overflow:hidden">
+<h2>{{cur.kind}}　{{cur.orig}}</h2>
+<div style="display:flex;gap:14px">
+<div style="width:130px;height:150px;flex:none;border:1px solid #C9CDC8;border-radius:4px;background:#F2F3F0;display:flex;align-items:center;justify-content:center;text-align:center;color:#4F565A;font-size:13px;line-height:1.5">プレビュー<br>（{{cur.kind}}）</div>
+<div style="flex:1;line-height:1.75">
+<div><span class="mut">受領　</span>{{cur.recvFull}}</div>
+<div><span class="mut">状態　</span><span class="{{cur.tagCls}}">{{cur.stateText}}</span></div>
+<div><span class="mut">提案　</span><b>{{cur.cand}}</b></div>
+<div><span class="mut">保存名　</span>{{cur.saveName}}</div>
+<div><span class="mut">日付の由来　</span>{{cur.dateFrom}}</div>
+</div>
+</div>
+<div style="border:1px solid #E4E7E2;border-radius:4px;background:#F7F8F6;padding:8px 10px;line-height:1.6"><b>分類の根拠</b>　{{cur.basis}}</div>
+<sc-if value="{{isCand}}" hint-placeholder-val="{{ true }}">
+<label class="row"><input type="checkbox" checked style="width:20px;height:20px;margin:0">この分類を、次回からのルールとして記憶する（確認のうえで保存）</label>
+<div class="row"><button class="btn pri">この案件へ保存</button><button class="btn">別の案件を選ぶ</button><button class="btn">新規案件にする</button></div>
+</sc-if>
+<sc-if value="{{isNone}}" hint-placeholder-val="{{ false }}">
+<div class="row"><button class="btn pri">案件を選ぶ</button><button class="btn">新規案件にする</button><button class="btn">保留にする</button></div>
+</sc-if>
+<sc-if value="{{isDup}}" hint-placeholder-val="{{ false }}">
+<div class="row"><button class="btn pri">受領の記録だけ残す</button><button class="btn">別のファイルとして保存</button></div>
+</sc-if>
+<sc-if value="{{isErr}}" hint-placeholder-val="{{ false }}">
+<div class="row"><button class="btn pri">もう一度取り込む</button><button class="btn">元のファイルを開く</button></div>
+</sc-if>
+<div class="mut" style="line-height:1.5">保存・取り消し・名前の修正は、案件の「時系列」にも記録されます。元のファイルは動かしません。</div>
+</section>
+</div>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const items = [
+{id:1,k:'cand',kind:'メール',orig:'Re: 見積依頼 SAMPLE-0201',recv:'12/06 08:12',recvFull:'2026/12/06 08:12',cand:'ダミー案件03（取引先C）',saveName:'20261206　調達先Y見積回答.msg',dateFrom:'メールの受信日',basis:'件名に品番SAMPLE-0201を含む。送信者が調達先Yと一致。'},
+{id:2,k:'none',kind:'PDF',orig:'scan_0042.pdf',recv:'12/06 07:40',recvFull:'2026/12/06 07:40',cand:'（候補なし）',saveName:'未定',dateFrom:'ファイルの更新日（暫定）',basis:'文字を読み取れず、品番・取引先を判別できません。'},
+{id:3,k:'cand',kind:'Excel',orig:'依頼リスト.xlsx',recv:'12/05 17:55',recvFull:'2026/12/05 17:55',cand:'ダミー案件01（取引先A）',saveName:'20261205　客先依頼リスト.xlsx',dateFrom:'ファイルの更新日',basis:'送信者が取引先Aと一致。中の品番が案件01の関連品番と2件一致。'},
+{id:4,k:'dup',kind:'PDF',orig:'調達先Y見積.pdf',recv:'12/05 16:30',recvFull:'2026/12/05 16:30',cand:'ダミー案件01（取引先A）',saveName:'保存済み：20261204　調達先Y見積.pdf',dateFrom:'—',basis:'内容が保存済みのファイルと完全に同じです（ハッシュ一致）。'},
+{id:5,k:'err',kind:'メール',orig:'見積書の送付',recv:'12/05 15:02',recvFull:'2026/12/05 15:02',cand:'—',saveName:'—',dateFrom:'—',basis:'取り込みエラー：添付ファイルを読み出せませんでした。'}
+];
+const T = {cand:['候補あり','tag p'], none:['候補なし','tag d'], dup:['重複','tag g'], err:['▲ エラー','tag d']};
+const id = this.state.sel || 1;
+const cur = items.find(i => i.id === id) || items[0];
+return {
+items: items.map(i => ({ ...i, stateText: T[i.k][0], tagCls: T[i.k][1], trCls: i.id === id ? 'sel' : '', lnkCls: i.id === id ? 'lnk b' : 'lnk', pick: () => this.setState({ sel: i.id }) })),
+cur: { ...cur, stateText: T[cur.k][0], tagCls: T[cur.k][1] },
+isCand: cur.k === 'cand', isNone: cur.k === 'none', isDup: cur.k === 'dup', isErr: cur.k === 'err'
+};
+}
+}
+</script>
+</body>
+</html>
