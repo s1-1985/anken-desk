@@ -58,6 +58,10 @@ namespace AnkenDesk.App
             _services.NavigateToAnken = OpenAnken;
             _services.NavigateToDocuments = OpenDocuments;
             _services.NavigateToMemory = OpenMemory;
+            _services.NavigateToTodo = OpenTodo;
+            _services.NavigateToProgress = OpenProgress;
+            _services.NavigateToConsultation = OpenConsultation;
+            _services.NavigateToConsultationHistory = OpenConsultationHistory;
             UiStyle.Apply(this);
             Text = AppInfo.Title + (AppServices.IsAlternateData ? " ［復元・別データ］" : "");
             var screen = Screen.PrimaryScreen.WorkingArea;
@@ -278,10 +282,34 @@ namespace AnkenDesk.App
             AttachEmbedded(new AnkenDetailForm(_services, ankenId), _currentNav);
         }
 
+        private void OpenTodo(Guid? projectId)
+        {
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(new ExistingTodoForm(_services, projectId), _currentNav);
+        }
+
         private void OpenMemory(Guid? projectId)
         {
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(new ProjectMemoryForm(_services, projectId), _currentNav);
+        }
+
+        private void OpenConsultationHistory(Guid? projectId)
+        {
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(new ProjectConsultationHistoryForm(_services, projectId), _currentNav);
+        }
+
+        private void OpenConsultation(Guid? projectId)
+        {
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(new ProjectConsultationForm(_services, projectId), _currentNav);
+        }
+
+        private void OpenProgress(Guid? projectId)
+        {
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(new ProjectProgressForm(_services, projectId), _currentNav);
         }
 
         private void OpenDocuments(Guid? projectId)
@@ -317,8 +345,13 @@ namespace AnkenDesk.App
                 Section("案件"),
                 (_navHome = ViewNavButton("ホーム（要対応）", true, () => ShowHomeView())),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
+                ViewNavForm("ファイル管理（二重Explorer）", () => new WorkspaceExplorerForm(_services)),
                 ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services)),
+                ViewNavForm("営業案件の進捗・催促", () => new ProjectProgressForm(_services)),
+                ViewNavForm("案件別の相談準備", () => new ProjectConsultationForm(_services)),
+                ViewNavForm("案件の相談履歴", () => new ProjectConsultationHistoryForm(_services)),
                 ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services)),
+                ViewNavForm("既存ToDoとの連携", () => new ExistingTodoForm(_services)),
                 ViewNavForm("案件記憶・判断履歴", () => new ProjectMemoryForm(_services)),
                 ViewNavForm("資料の分類ルール", () => new ClassificationRulesForm(_services)),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),

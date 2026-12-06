@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using AnkenDesk.Core;
+
+namespace AnkenDesk.App
+{
+    internal sealed class ProjectProgressForm : Form
+    {
+        private readonly AppServices _services;
+        private readonly ComboBox _projects = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name" };
+        private readonly CheckBox _closed = new CheckBox { Text = "完了した親案件も表示", AutoSize = true };
+        private readonly CheckBox _reminders = new CheckBox { Text = "催促候補だけ", AutoSize = true };
+        private readonly TextBox _search = new TextBox { Width = 250 };
+        private readonly Label _summary = new Label { Dock = DockStyle.Fill };
+        private readonly DataGridView _grid = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AutoGenerateColumns = false,
+            AllowUserToAddRows = false, AllowUserToDeleteRows = false, MultiSelect = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect, RowHeadersVisible = false };
+        private IReadOnlyList<ProjectProgress> _snapshot = new List<ProjectProgress>();
+        private bool _loading;
+        private ProjectProgress? Current => (_projects.SelectedItem as ProjectChoice)?.Progress;
+
+        public ProjectProgressForm(AppServices services, Guid? projectId = null)
+        {
+            _services = services;
+            UiStyle.Apply(this);
+            Text = "営業案件の進捗・回答催促";
+            ClientSize = new Size(1120, 720);
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1, RowCount = 5 };
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 55));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
+            root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "親案件ごとに、品番×調達先の依頼・回答・客先提出を確認する。\r\n記録済みの状態を表示する。メール受信や単価入力から回答・客先提出を推定しない。親未関連の見積は従来のホームで確認する。" }, 0, 0);
+            var select = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3 };
+            select.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 75));
+            select.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            select.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200));
+            select.Controls.Add(new Label { Text = "営業案件", Dock = DockStyle.Fill }, 0, 0);
+            select.Controls.Add(_projects, 1, 0); select.Controls.Add(_closed, 2, 0);
+            root.Controls.Add(select, 0, 1);
+            root.Controls.Add(_summary, 0, 2);
+            AddColumn("ClientName", "得意先", 140);
+            AddColumn("PartNumber", "品番", 140);
+            AddColumn("SupplierName", "調達先", 150);
+            AddColumn("QuoteStatus", "品番の見積状態", 130);
+            AddColumn("Request", "依頼記録", 115);
+            AddColumn("SentAt", "依頼日", 105, true);
+            AddColumn("Response", "調達先回答", 120);
+            AddColumn("ReceivedAt", "回答受領日", 105, true);
+            AddColumn("ReplyDueDate", "回答期限", 105, true);
+            AddColumn("PromisedDate", "回答予定日", 105, true);
+            AddColumn("Reminder", "催促", 95);
+            root.Controls.Add(_grid, 0, 3);
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
+            actions.Controls.Add(new Label { Text = "検索", AutoSize = true, Padding = new Padding(0, 8, 0, 0) });
+            actions.Controls.Add(_search); actions.Controls.Add(_reminders);
+            actions.Controls.Add(Button("読み直す", () => Reload(Current?.Project.Id), 110));
+            actions.Controls.Add(Button("見積を開く", () => _services.NavigateToAnken?.Invoke(Selected().Quote.Id), 130));
+            actions.Controls.Add(Button("催促メールを確認", OpenReminders, 165));
+            actions.Controls.Add(Button("案件のToDo", () => _services.NavigateToTodo?.Invoke(RequireCurrent().Project.Id), 125));
+            actions.Controls.Add(Button("案件の相談準備", () => _services.NavigateToConsultation?.Invoke(RequireCurrent().Project.Id), 150));
+            root.Controls.Add(actions, 0, 4);
+            Controls.Add(root);
+            _projects.SelectedIndexChanged += (s, e) => { if (!_loading) Render(); };
+            _closed.CheckedChanged += (s, e) => BindProjects(Current?.Project.Id);
+            _search.TextChanged += (s, e) => Render();
+            _reminders.CheckedChanged += (s, e) => Render();
+            KeyPreview = true;
+            KeyDown += (s, e) => { if (e.KeyCode == Keys.F5) { Run(() => Reload(Current?.Project.Id)); e.Handled = true; } };
+            Reload(projectId);
+        }
+
+        private void Reload(Guid? id)
+        {
+            // 読取失敗時に古い画面からの操作を続けない。
+            _snapshot = new List<ProjectProgress>();
+            BindProjects(null);
+            _snapshot = _services.Db.ListProjectProgress(DateTime.Today);
+            if (id.HasValue && _snapshot.Any(p => p.Project.Id == id && p.Project.IsClosed)) _closed.Checked = true;
+            BindProjects(id);
+        }
+
+        private void BindProjects(Guid? id)
+        {
+            _loading = true;
+            var choices = _snapshot.Where(p => _closed.Checked || !p.Project.IsClosed).Select(p => new ProjectChoice(p)).ToList();
+            _projects.DataSource = choices;
+            if (id.HasValue) _projects.SelectedItem = choices.FirstOrDefault(p => p.Progress.Project.Id == id.Value);
+            _loading = false;
+            Render();
+        }
+
+        private void Render()
+        {
+            var p = Current;
+            var terms = _search.Text.Split(new[] { ' ', '　', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var rows = p?.Details.Where(d => (!_reminders.Checked || d.CanRemind) && terms.All(t =>
+                new[] { d.ClientName, d.PartNumber, d.Quote.PartName, d.SupplierName, d.Supplier?.ShortName ?? "", d.Response, d.QuoteStatus }
+                    .Any(v => v.IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0))).ToList() ?? new List<ProjectSupplierProgress>();
+            _grid.DataSource = rows;
+            _summary.Text = p == null ? "表示する親案件がない。先に「営業案件（親）」で登録・見積との関連付けを行う。" :
+                p.Project.Name + (p.Project.IsClosed ? " 【完了・催促対象外】" : " 【進行中】") + "　集計基準: " + p.AsOf.ToString("yyyy/MM/dd")
+                + "\r\n品番 " + p.QuoteCount + "件 / 調達先未登録 " + p.WithoutSupplier + "件 / 客先提出済み（状態記録） " + p.Submitted + "件"
+                + "\r\n品番×調達先: 回答受領 " + p.Answered + " / 辞退 " + p.Declined + " / 未回答 " + p.Pending + "（うち依頼日未記録 " + p.Unsent + "）"
+                + " / 催促候補 " + p.ReminderPairs + " / 回答期限超過の要対応品番 " + p.OverdueQuotes + "件　表示 " + rows.Count + "行";
+        }
+
+        private void OpenReminders()
+        {
+            var id = RequireCurrent().Project.Id;
+            Reload(id); // 別画面での回答・辞退・親完了を反映して候補を再計算する。
+            var p = RequireCurrent();
+            if (p.ReminderCandidates.Count == 0)
+            { MessageBox.Show(this, "現在、この親案件に催促候補はない。", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            using (var form = new ReminderBatchForm(_services, p.ReminderCandidates)) form.ShowDialog(this);
+            Reload(id);
+        }
+
+        private ProjectProgress RequireCurrent() => Current ?? throw new InvalidOperationException("親案件を選んでください。");
+        private ProjectSupplierProgress Selected() => _grid.CurrentRow?.DataBoundItem as ProjectSupplierProgress
+            ?? throw new InvalidOperationException("一覧から品番を選んでください。");
+        private void AddColumn(string property, string title, int width, bool date = false)
+        {
+            var column = new DataGridViewTextBoxColumn { DataPropertyName = property, HeaderText = title, Width = width,
+                SortMode = DataGridViewColumnSortMode.NotSortable };
+            if (date) column.DefaultCellStyle.Format = "yyyy/MM/dd";
+            _grid.Columns.Add(column);
+        }
+        private Button Button(string text, Action action, int width)
+        { var b = UiStyle.CreateButton(text, false, width); b.Click += (s, e) => Run(action); return b; }
+        private void Run(Action action)
+        {
+            try { action(); }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is Microsoft.Data.Sqlite.SqliteException)
+            { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+        private sealed class ProjectChoice
+        {
+            public ProjectProgress Progress { get; }
+            public string Name => (Progress.Project.IsClosed ? "【完了】" : "") + Progress.Project.Name + " / " + Progress.Project.Kind;
+            public ProjectChoice(ProjectProgress progress) { Progress = progress; }
+        }
+    }
+}

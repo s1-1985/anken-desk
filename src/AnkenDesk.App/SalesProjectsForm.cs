@@ -52,6 +52,7 @@ namespace AnkenDesk.App
             var selection = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 0, 12, 0) };
             selection.Controls.Add(_projects);
             var selectionActions = Actions();
+            selectionActions.Height = 140;
             var open = Button("選択した案件を開く", () =>
             {
                 var project = _projects.SelectedItem as SalesProject;
@@ -69,7 +70,22 @@ namespace AnkenDesk.App
                 if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
                 if (ConfirmDiscard()) _services.NavigateToMemory?.Invoke(_active.Id);
             }, 85));
+            selectionActions.Controls.Add(Button("ToDo", () =>
+            {
+                if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+                if (ConfirmDiscard()) _services.NavigateToTodo?.Invoke(_active.Id);
+            }, 85));
+            selectionActions.Controls.Add(Button("進捗・催促", () =>
+            {
+                if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+                if (ConfirmDiscard()) _services.NavigateToProgress?.Invoke(_active.Id);
+            }, 115));
             selection.Controls.Add(selectionActions);
+            selectionActions.Controls.Add(Button("相談準備", () =>
+            {
+                if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+                if (ConfirmDiscard()) _services.NavigateToConsultation?.Invoke(_active.Id);
+            }, 115));
             upper.Controls.Add(selection, 0, 0);
 
             var editor = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 5 };

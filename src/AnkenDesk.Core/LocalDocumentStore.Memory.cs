@@ -28,12 +28,19 @@ namespace AnkenDesk.Core
             var entry = new ProjectMemoryEntry { Id = input.Id, ProjectId = project.Id.ToString("N"), Title = input.Title?.Trim() ?? "",
                 Kind = input.Kind, State = input.State, Content = input.Content, Reason = input.Reason?.Trim() ?? "", EvidenceNote = input.EvidenceNote?.Trim() ?? "",
                 OccurredOn = input.OccurredOn, ValidUntil = input.ValidUntil, SourceReceiptIds = input.SourceReceiptIds?.ToList()!,
-                ConflictingItemId = input.ConflictingItemId, UserConfirmed = true };
+                ConflictingItemId = input.ConflictingItemId, UserConfirmed = true, DecisionSource = CopyDecisionSource(input.DecisionSource) };
             RequireGuid(entry.Id);
             if (!string.IsNullOrEmpty(input.ProjectId) && input.ProjectId != entry.ProjectId) throw new InvalidDataException("別案件の記憶をそのまま保存できません。");
             using (_files.Lock())
             {
                 var entries = ReadProjectMemory(entry.ProjectId); var previous = entries.LastOrDefault(e => e.Id == entry.Id);
+                if (previous?.DecisionSource != null)
+                {
+                    if (entry.DecisionSource != null && !SameDecisionSource(previous.DecisionSource, entry.DecisionSource))
+                        throw new InvalidOperationException("保存済み記憶の相談判断参照は付け替えできません。");
+                    entry.DecisionSource = CopyDecisionSource(previous.DecisionSource);
+                }
+                else if (previous != null && entry.DecisionSource != null) throw new InvalidOperationException("既存記憶に別の判断参照を追加できません。新規下書きを使ってください。");
                 if (expectedRevision < 0 || (previous?.Revision ?? 0) != expectedRevision) throw new InvalidOperationException("記憶が更新されています。読み直してから保存してください。");
                 if (entries.Count >= 1000 || (previous == null && entries.Select(e => e.Id).Distinct().Count() >= 200)) throw new InvalidDataException("案件記憶の保存上限です。");
                 entry.EventId = Guid.NewGuid().ToString("N"); entry.Sequence = entries.Count + 1; entry.Revision = expectedRevision + 1;
@@ -44,6 +51,7 @@ namespace AnkenDesk.Core
                     entry.ConflictingRevision = conflicting.Revision;
                 }
                 ValidateMemory(entry);
+                ValidateMemoryDecisionReference(entry, previous == null);
                 var assignments = CurrentAssignments(ReadAssignments()).Where(a => a.ProjectId == entry.ProjectId && a.Active).Select(a => a.ReceiptId).ToList();
                 foreach (var source in entry.SourceReceiptIds)
                 {
@@ -70,6 +78,7 @@ namespace AnkenDesk.Core
             {
                 var id = projectId.ToString("N");
                 var entry = ReadProjectMemory(id).LastOrDefault(e => e.Id == itemId) ?? throw new InvalidOperationException("選択された記憶がありません。");
+                ValidateMemoryDecisionReference(entry, false);
                 var project = ReadProject("案件索引/" + id + ".json");
                 var text = new StringBuilder("案件記憶1件の選択資料。案件全体の記録ではない。撤回/期限切れ/暫定を現在の合意とみなさない。\n案件: " + project.InitialName
                     + "\n記憶ID: " + entry.Id + " / 版: " + entry.Revision.ToString(CultureInfo.InvariantCulture)
@@ -77,6 +86,7 @@ namespace AnkenDesk.Core
                     + "\n表示基準: " + at.ToString("O", CultureInfo.InvariantCulture) + "\n発生日: " + entry.OccurredOn + " / 記録日時: " + entry.RecordedAt
                     + "\n有効期限: " + (entry.ValidUntil.Length == 0 ? "未指定" : entry.ValidUntil) + "\n件名: " + entry.Title + "\n本文:\n" + entry.Content
                     + "\n根拠メモ: " + entry.EvidenceNote + "\n変更理由: " + entry.Reason + "\n根拠資料（内容は含めない）:\n");
+                text.Append(MemoryDecisionSourceText(entry));
                 foreach (var source in entry.SourceReceiptIds)
                 {
                     var receipt = ReadReceipt(source); VerifyObject(receipt);
@@ -100,10 +110,23 @@ namespace AnkenDesk.Core
             var paths = Directory.GetFileSystemEntries(directory).OrderBy(p => p, StringComparer.Ordinal).ToList();
             if (paths.Count > 1000) throw new InvalidDataException("案件記憶の履歴が上限を超えています。");
             var revisions = new Dictionary<string, long>(); var events = new HashSet<string>();
+            var decisionSources = new Dictionary<string, DecisionMemorySource>();
             foreach (var path in paths)
             {
                 if (!File.Exists(path) || Path.GetExtension(path) != ".json") throw new InvalidDataException("案件記憶に未知のファイル/フォルダがあります。");
                 var entry = _files.Read<ProjectMemoryEntry>("記憶記録/" + projectId + "/" + Path.GetFileName(path)); ValidateMemory(entry);
+                if (decisionSources.TryGetValue(entry.Id, out var pinnedSource))
+                {
+                    if (entry.DecisionSource != null && !SameDecisionSource(pinnedSource, entry.DecisionSource))
+                        throw new InvalidDataException("記憶の相談判断参照が途中で付け替えられています。");
+                    // 旧版の書込みが任意フィールドを落としても、最初の履歴の出典を引き継ぐ。
+                    entry.DecisionSource = CopyDecisionSource(pinnedSource);
+                }
+                else if (entry.DecisionSource != null)
+                {
+                    if (entry.Revision != 1) throw new InvalidDataException("記憶の途中の版へ相談判断参照を追加できません。");
+                    decisionSources.Add(entry.Id, CopyDecisionSource(entry.DecisionSource)!);
+                }
                 if (entry.ProjectId != projectId || entry.Sequence != result.Count + 1 || Path.GetFileName(path) != MemoryFileName(entry) || !events.Add(entry.EventId)
                     || entry.Revision != (revisions.TryGetValue(entry.Id, out var previous) ? previous : 0) + 1)
                     throw new InvalidDataException("案件記憶のID/履歴/版が不正です。");
@@ -118,6 +141,7 @@ namespace AnkenDesk.Core
         private static string MemoryFileName(ProjectMemoryEntry entry) => entry.Sequence.ToString("D16", CultureInfo.InvariantCulture) + "_" + entry.EventId + ".json";
         private static void ValidateMemory(ProjectMemoryEntry entry)
         {
+            ValidateDecisionSourceShape(entry.DecisionSource);
             RequireGuid(entry.Id); RequireGuid(entry.EventId); RequireGuid(entry.ProjectId);
             if (entry.Version != 1 || entry.Sequence < 1 || entry.Revision < 1 || !entry.UserConfirmed || !MemoryKinds.Contains(entry.Kind) || !MemoryStates.Contains(entry.State)
                 || string.IsNullOrWhiteSpace(entry.Title) || entry.Title.Length > 200 || entry.Title.Any(char.IsControl) || string.IsNullOrWhiteSpace(entry.Content) || entry.Content.Length > 8000
@@ -151,12 +175,14 @@ namespace AnkenDesk.Core
             _files.WriteView(project.RelativeDirectory + "/案件記憶履歴.md", history.ToString());
             void Append(StringBuilder text, ProjectMemoryEntry entry, bool old)
             {
+                ValidateMemoryDecisionReference(entry, false);
                 text.Append(old ? "### " + entry.Id + "-r" + entry.Revision : "## " + Text(entry.Title)).Append("\n\n");
                 if (old) text.Append("件名: ").Append(Text(entry.Title)).Append("\n\n");
                 text.Append("種別: ").Append(entry.Kind).Append(" / 状態: ").Append(entry.EffectiveState(at)).Append(" / 版: ").Append(entry.Revision)
                     .Append("\n\n発生日: ").Append(entry.OccurredOn).Append(" / 記録日時: ").Append(entry.RecordedAt).Append(" / 有効期限: ").Append(entry.ValidUntil.Length == 0 ? "未指定" : entry.ValidUntil).Append("\n\n");
                 foreach (var line in entry.Content.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n')) text.Append("> ").Append(Text(line)).Append('\n');
                 text.Append("\n変更理由: ").Append(Text(entry.Reason)).Append("\n\n根拠メモ: ").Append(Text(entry.EvidenceNote)).Append("\n\n");
+                text.Append(MemoryDecisionSourceText(entry));
                 foreach (var source in entry.SourceReceiptIds)
                 { var receipt = ReadReceipt(source); text.Append("- ").Append(Text(receipt.OriginalName)).Append(" ").Append(Link(project.RelativeDirectory, receipt)).Append("\n"); }
                 if (entry.SourceReceiptIds.Count == 0) text.Append("- 根拠ファイルなし。口頭確認等の内容は根拠メモを参照。\n");
@@ -171,7 +197,8 @@ namespace AnkenDesk.Core
             {
                 var id = Path.GetFileName(path); RequireGuid(id); _files.PathOf("記憶記録/" + id);
                 if (!Directory.Exists(path)) throw new InvalidDataException("案件記憶に未知のファイルがあります。");
-                ReadProject("案件索引/" + id + ".json"); ReadProjectMemory(id);
+                ReadProject("案件索引/" + id + ".json");
+                foreach (var entry in ReadProjectMemory(id)) ValidateMemoryDecisionReference(entry, false);
             }
         }
     }
