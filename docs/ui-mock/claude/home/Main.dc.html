@@ -90,10 +90,11 @@ tr:hover td{background:#EEF4F7}
 </section>
 
 <section aria-label="今日のToDo" style="background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;flex:1;min-height:0">
-<h2 style="margin:0 0 4px;font-size:16px">ToDo（今日・期限超過）</h2>
+<h2 style="margin:0 0 4px;font-size:16px">ToDo（既存ToDoの内容・表示のみ）</h2>
 <sc-for list="{{todos}}" as="t" hint-placeholder-count="3">
-<label style="display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px"><input type="checkbox" style="width:20px;height:20px;margin:0"><span style="flex:1">{{t.text}}</span><span style="font-size:12px;color:#4F565A">{{t.due}}</span></label>
+<label style="display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px"><input type="checkbox" disabled style="width:20px;height:20px;margin:0"><span style="flex:1">{{t.text}}</span><span style="font-size:12px;color:#4F565A">{{t.due}}</span></label>
 </sc-for>
+<button class="btn" style="margin-top:auto;height:40px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px">既存ToDoを開く</button>
 </section>
 </aside>
 

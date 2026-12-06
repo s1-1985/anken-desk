@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>検索</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select,input{font-family:inherit;font-size:14px}
+button,select{cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.btn.off{border:1px dashed #8A9296;color:#4F565A;background:#F2F3F0;cursor:not-allowed}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.inp{height:40px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:43px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+tr.sel td{background:#DCEAF1}
+.lnk{border:0;background:transparent;color:#1D5C78;font-size:14px;text-align:left;padding:0;height:40px;width:100%;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk.b{font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.chip{height:40px;padding:0 14px;border:1px solid #8A9296;border-radius:20px;background:#fff;color:#1E2428}
+.chip.on{background:#1D5C78;border-color:#1D5C78;color:#fff;font-weight:700}
+.mut{color:#4F565A;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px;letter-spacing:.02em">Kern</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">経緯と判断を積み上げる</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<h1 style="margin:0;font-size:24px">検索</h1>
+<span class="mut">全案件を横断して、読み取りだけで探します</span>
+</header>
+<div style="display:flex;gap:10px;flex:none;align-items:center">
+<label for="q" class="mut">探す語</label>
+<input id="q" class="inp" type="text" value="SAMPLE-0201 見積" style="flex:1;font-size:16px">
+<button class="btn pri">検索</button>
+<button class="btn off" disabled aria-describedby="nl">AIに聞く（AI未接続）</button>
+</div>
+<div id="nl" class="mut" style="flex:none;margin-top:-4px">空白で区切った語を、すべて含むものを探します（全角・半角の空白どちらも可）。自然な文で聞く検索は、AI連携を設定してから、指示したときだけ使えます。</div>
+<div style="display:flex;align-items:center;gap:8px;flex:none">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="6"><button class="{{c.cls}}" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}">{{c.label}}</button></sc-for>
+</div>
+<section aria-label="検索結果" class="card" style="flex:1;min-height:0;padding:0;overflow:hidden">
+<table>
+<colgroup><col style="width:82px"><col style="width:132px"><col><col style="width:70px"><col style="width:100px"></colgroup>
+<thead><tr><th>種別</th><th>案件</th><th>該当した内容（検索語は太字・下線）</th><th>日付</th><th>操作</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr><td><span class="tag">{{r.kind}}</span></td><td>{{r.pj}}</td><td>{{r.pre}}<b style="text-decoration:underline">{{r.hit}}</b>{{r.post}}</td><td>{{r.d}}</td><td><button class="btn" style="height:36px;padding:0 12px">開く</button></td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const all = [
+{kind:'案件',pj:'ダミー案件03',pre:'関連品番：',hit:'SAMPLE-0201',post:' ほか4件',d:'12/05'},
+{kind:'メール',pj:'ダミー案件03',pre:'Re: ',hit:'見積',post:'依頼 SAMPLE-0201',d:'12/06'},
+{kind:'メール',pj:'ダミー案件03',pre:'件名：',hit:'SAMPLE-0201',post:' 見積回答のお願い',d:'12/04'},
+{kind:'回答',pj:'ダミー案件03',pre:'調達先Y：',hit:'SAMPLE-0201',post:' の見積を受領（メモ）',d:'12/04'},
+{kind:'ファイル',pj:'ダミー案件03',pre:'20261204　調達先Y',hit:'見積',post:'.pdf',d:'12/04'},
+{kind:'メモ',pj:'ダミー案件03',pre:'',hit:'SAMPLE-0201',post:' の公差は図面Bで要確認、',d:'12/03'},
+{kind:'ファイル',pj:'ダミー案件07',pre:'20261201　旧',hit:'見積',post:'（SAMPLE-0201 参考）.xlsx',d:'12/01'},
+{kind:'案件',pj:'ダミー案件12',pre:'過去の類似：',hit:'SAMPLE-0201',post:' と同形状',d:'2025/10'}
+];
+const f = this.state.f || 'all';
+const kinds = ['すべて','案件','メモ','メール','回答','ファイル'];
+const cnt = k => k === 'すべて' ? all.length : all.filter(r => r.kind === k).length;
+const cur = f === 'all' ? 'すべて' : f;
+return {
+rows: all.filter(r => cur === 'すべて' || r.kind === cur),
+chips: kinds.map(k => ({ label: k + '　' + cnt(k), cls: k === cur ? 'chip on' : 'chip', pressed: k === cur ? 'true' : 'false', pick: () => this.setState({ f: k === 'すべて' ? 'all' : k }) }))
+};
+}
+}
+</script>
+</body>
+</html>

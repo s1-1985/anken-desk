@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>記憶の記録・訂正</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select,input{font-family:inherit;font-size:14px}
+button,select{cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.btn.off{border:1px dashed #8A9296;color:#4F565A;background:#F2F3F0;cursor:not-allowed}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.inp{height:40px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:43px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+tr.sel td{background:#DCEAF1}
+.lnk{border:0;background:transparent;color:#1D5C78;font-size:14px;text-align:left;padding:0;height:40px;width:100%;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk.b{font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.chip{height:40px;padding:0 14px;border:1px solid #8A9296;border-radius:20px;background:#fff;color:#1E2428}
+.chip.on{background:#1D5C78;border-color:#1D5C78;color:#fff;font-weight:700}
+.mut{color:#4F565A;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px;letter-spacing:.02em">Kern</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">経緯と判断を積み上げる</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav on" aria-current="page"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<button class="btn">← ダミー案件01</button>
+<h1 style="margin:0;font-size:24px">記憶の記録・訂正</h1>
+<span class="tag g">版 3 → 4</span>
+<div style="flex:1"></div>
+<button class="btn">キャンセル</button>
+<button class="btn pri">確認画面へ進む</button>
+</header>
+<div class="card" style="background:#FFF8E6;border-color:#C79A2B;flex:none;line-height:1.6;padding:8px 14px">保存のたびに、変更理由と本人確認が必要です。「推測」は「確定」にできません。「事実」「正式合意」を確定にするには、根拠資料か、口頭確認などのメモが要ります。</div>
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+<section aria-label="記憶の内容" class="card" style="width:640px;flex:none;display:flex;flex-direction:column;gap:8px;padding:12px 16px">
+<div style="display:flex;gap:12px">
+<div style="flex:1"><label for="ty" class="mut">種別</label><select id="ty" class="inp" style="display:block;width:100%"><option>事実</option><option>相手希望</option><option>正式合意</option><option>個人見解</option><option>推測</option><option selected>判断・戦略</option><option>未解決事項</option><option>教訓</option></select></div>
+<div style="flex:1"><label for="stt" class="mut">状態</label><select id="stt" class="inp" style="display:block;width:100%"><option>未確認</option><option selected>暫定</option><option>確定</option><option>撤回</option><option>失効</option></select></div>
+</div>
+<div><label for="ti" class="mut">件名</label><input id="ti" class="inp" type="text" value="納期を優先する" style="display:block;width:100%"></div>
+<div><label for="bd" class="mut">本文</label><textarea id="bd" style="display:block;width:100%;box-sizing:border-box;height:96px;border:1px solid #8A9296;border-radius:4px;padding:8px 10px;font-family:inherit;font-size:14px;line-height:1.5;resize:none">価格より納期の確実性を優先する。調達先は回答済みの1社を軸に進め、未回答の調達先は12/09まで待つ。（本人の方針であり、客先との合意ではない）</textarea></div>
+<div style="display:flex;gap:12px">
+<div style="flex:1"><label for="dt" class="mut">発生日</label><input id="dt" class="inp" type="text" value="2026/12/03" style="display:block;width:100%"></div>
+<div style="flex:1"><label for="ex" class="mut">有効期限（未指定でもよい）</label><input id="ex" class="inp" type="text" placeholder="例：2026/12/31" style="display:block;width:100%"></div>
+</div>
+<div><label for="rs" class="mut">変更理由（必須）</label><input id="rs" class="inp" type="text" value="調達先Zの辞退で、選べる調達先が減ったため" style="display:block;width:100%"></div>
+<label class="row"><input type="checkbox" style="width:20px;height:20px;margin:0">内容を確認しました（保存の前に、この確認が必要です）</label>
+</section>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;min-height:0">
+<section class="card"><h2>根拠にする資料（この案件に関連付け済みのもの）</h2>
+<label class="row" style="min-height:34px"><input type="checkbox" checked style="width:20px;height:20px;margin:0"><span style="flex:1">20261201　客先依頼書.pdf</span><button class="btn" style="height:32px;padding:0 10px">場所を開く</button></label>
+<label class="row" style="min-height:34px"><input type="checkbox" checked style="width:20px;height:20px;margin:0"><span style="flex:1">20261204　調達先Y見積.pdf</span><button class="btn" style="height:32px;padding:0 10px">場所を開く</button></label>
+<label class="row" style="min-height:34px"><input type="checkbox" style="width:20px;height:20px;margin:0"><span style="flex:1">20261205　調達先Z辞退.msg</span><button class="btn" style="height:32px;padding:0 10px">場所を開く</button></label>
+<div class="mut" style="padding-top:2px">口頭確認などのメモ：<span style="color:#1E2428">12/03 電話で担当に確認（ダミー）</span></div>
+</section>
+<section class="card"><h2>矛盾するかもしれない記憶</h2>
+<label class="row" style="min-height:34px"><input type="checkbox" checked style="width:20px;height:20px;margin:0"><span style="flex:1">価格を最優先にする（個人見解・撤回）</span></label>
+<div class="mut">選んだ記憶は、この版に固定して記録します。後で相手の本文が変わっても、すり替わりません。</div>
+</section>
+<section class="card" style="flex:1;min-height:0;overflow:hidden"><h2>この記憶の履歴</h2>
+<div style="line-height:1.9">
+<div><span class="mut">版3　12/03</span>　<span class="tag">暫定</span>　納期優先へ変更（理由：調達先Zの辞退）</div>
+<div><span class="mut">版2　12/01</span>　<span class="tag g">未確認</span>　価格を最優先 → 撤回</div>
+<div><span class="mut">版1　12/01</span>　<span class="tag g">未確認</span>　最初の記録</div>
+</div></section>
+</div>
+</div>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
