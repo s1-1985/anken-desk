@@ -33,7 +33,7 @@ namespace AnkenDesk.App
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
             root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "親案件ごとに、品番×調達先の依頼・回答・客先提出を確認する。\r\n記録済みの状態を表示する。メール受信や単価入力から回答・客先提出を推定しない。親未関連の見積は従来のホームで確認する。" }, 0, 0);
             var select = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3 };
             select.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 75));
@@ -62,6 +62,7 @@ namespace AnkenDesk.App
             actions.Controls.Add(Button("見積を開く", () => _services.NavigateToAnken?.Invoke(Selected().Quote.Id), 130));
             actions.Controls.Add(Button("催促メールを確認", OpenReminders, 165));
             actions.Controls.Add(Button("案件のToDo", () => _services.NavigateToTodo?.Invoke(RequireCurrent().Project.Id), 125));
+            actions.Controls.Add(Button("案件の相談準備", () => _services.NavigateToConsultation?.Invoke(RequireCurrent().Project.Id), 150));
             root.Controls.Add(actions, 0, 4);
             Controls.Add(root);
             _projects.SelectedIndexChanged += (s, e) => { if (!_loading) Render(); };

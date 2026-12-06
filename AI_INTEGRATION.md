@@ -1,5 +1,7 @@
 # AI連携・費用方針
 
+**2026-12-06の追加:** [案件別相談の根拠選択](PROJECT_CONSULTATION.md)を実装。選択した進捗・記憶・資料メタデータだけを既存の手動連携へ渡す。公式自動認証/生成の実証とは別で、アプリからのAI通信・課金APIは使わない。
+
 **2026-12-05の検証:** [PHASE0_AI_FEASIBILITY.md](PHASE0_AI_FEASIBILITY.md)参照。公式プラン利用の経路は確認したが、当アプリの認証・生成は未実証。公式DevKitは非商用限定で勤務先業務目的を除外するため未採用。別の公式実装候補は引き続き検証する。初期方式として通信しない手動コピー・回答貼付・ローカルMD保存をソース実装した。通常ビルドの既存資材欠落とWindows実機未確認はSTATUS.mdに記録。追加課金禁止は変更しない。
 
 **上位制約:** [DECISIONS.md](DECISIONS.md)。Sign in with ChatGPT は候補であり当アプリでの利用は未実証。公式資料候補: https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt （実装時に有効性・適用条件を確認）。利用不可なら手動連携のみとし、課金はしない。
