@@ -81,6 +81,7 @@ namespace AnkenDesk.App
             var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true }; footer.Controls.Add(Button("確認して保存", Save, 180));
             footer.Controls.Add(Button("根拠の保存場所", OpenSource, 190)); footer.Controls.Add(Button("MDを再生成", RefreshViews, 160));
             footer.Controls.Add(Button("元の相談・判断を確認", OpenDecisionEvidence, 200));
+            footer.Controls.Add(Button("保存済み根拠資料を確認", OpenDocumentEvidence, 210));
             footer.Controls.Add(Button("案件フォルダ", OpenDirectory, 180)); footer.Controls.Add(Button("保存済み記憶でAI相談", Consult, 190)); footer.Controls.Add(Button("読み直す", () => { if (Discard()) { Reload(); LoadEntry(null); } }, 130)); layout.Controls.Add(footer, 0, 4); layout.Controls.Add(_status, 0, 5); Controls.Add(layout);
             _loading = true; _kind.Items.AddRange(LocalDocumentStore.MemoryKinds.Cast<object>().ToArray()); _state.Items.AddRange(LocalDocumentStore.MemoryStates.Cast<object>().ToArray());
             _project.DataSource = _services.Db.ListSalesProjects().ToList(); if (initialProject.HasValue) _project.SelectedItem = _project.Items.Cast<SalesProject>().FirstOrDefault(p => p.Id == initialProject.Value); _loading = false;
@@ -157,6 +158,19 @@ namespace AnkenDesk.App
                 e.RecordedAt + " / 版 " + e.Revision + " / " + e.Kind + " / " + e.State + "\r\n" + e.Title + "\r\n" + e.Content + "\r\n根拠メモ: " + e.EvidenceNote + "\r\n変更理由: " + e.Reason);
             using (var dialog = new Form { Text = "記憶の変更履歴（最新50版）", ClientSize = new Size(850, 650) })
             { UiStyle.Apply(dialog); dialog.Controls.Add(new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Text = string.Join("\r\n\r\n", lines) }); dialog.ShowDialog(this); }
+        }
+        private void OpenDocumentEvidence()
+        {
+            var selected = Selected(); var project = Project(); var store = Store(); var workspace = _loadedWorkspace;
+            var evidence = Background.Run(this, "保存済み記憶の根拠資料を確認しています。", () =>
+                store.ResolveMemoryDocumentEvidence(project.Id, selected.Id, selected.Revision));
+            if (_dirty) _status.Text = "編集途中の内容は含めず、一覧で選んだ保存済み記憶の根拠資料を表示する。";
+            using (var dialog = new MemoryDocumentEvidenceForm(evidence, project.Name, source =>
+            {
+                if (!string.Equals(workspace, _services.WorkspaceRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("保存先が変更されています。記憶を読み直してください。");
+                return store.ResolveMemoryDocumentOriginalPath(project.Id, selected.Id, selected.Revision, source.ReceiptId, source.Hash);
+            })) dialog.ShowDialog(this);
         }
         private void OpenDecisionEvidence()
         {
