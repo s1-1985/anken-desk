@@ -79,6 +79,7 @@ namespace AnkenDesk.App
             related.Controls.Add(new Label { Text = "矛盾候補（本人が指定）", AutoSize = true }, 0, 0); related.Controls.Add(_conflict, 0, 1); editor.Controls.Add(related, 1, 3);
             layout.Controls.Add(editor, 0, 3);
             var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true }; footer.Controls.Add(Button("確認して保存", Save, 180));
+            footer.Controls.Add(Button("ファイルを根拠に追加", AttachEvidenceFile, 190));
             footer.Controls.Add(Button("根拠の保存場所", OpenSource, 190)); footer.Controls.Add(Button("MDを再生成", RefreshViews, 160));
             footer.Controls.Add(Button("元の相談・判断を確認", OpenDecisionEvidence, 200));
             footer.Controls.Add(Button("保存済み根拠資料を確認", OpenDocumentEvidence, 210));
@@ -158,6 +159,59 @@ namespace AnkenDesk.App
                 e.RecordedAt + " / 版 " + e.Revision + " / " + e.Kind + " / " + e.State + "\r\n" + e.Title + "\r\n" + e.Content + "\r\n根拠メモ: " + e.EvidenceNote + "\r\n変更理由: " + e.Reason);
             using (var dialog = new Form { Text = "記憶の変更履歴（最新50版）", ClientSize = new Size(850, 650) })
             { UiStyle.Apply(dialog); dialog.Controls.Add(new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Text = string.Join("\r\n\r\n", lines) }); dialog.ShowDialog(this); }
+        }
+        private void AttachEvidenceFile()
+        {
+            var project = Project();
+            if (_editingProject != project.Id) throw new InvalidOperationException("案件の記憶を読み直してください。");
+            if (_sources.CheckedItems.Count >= 20) throw new InvalidOperationException("根拠資料は20件までです。先に選択を減らしてください。");
+            var store = Store();
+            using (var file = new OpenFileDialog { Title = "根拠に使うファイルを選択", RestoreDirectory = true })
+            {
+                if (file.ShowDialog(this) != DialogResult.OK) return;
+                var path = file.FileName;
+                using (var dialog = new Form { Text = "根拠資料の取込確認", ClientSize = new Size(540, 260) })
+                {
+                    UiStyle.Apply(dialog);
+                    var summary = new TextBox { Left = 16, Top = 12, Width = 508, Height = 110,
+                        Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
+                        Text = "案件: " + project.Name + "\r\n資料: " + path
+                            + "\r\n保管庫にコピーし、この案件に関連付けます。資料日は取込日（暫定）です。記憶の編集を取り消しても資料と関連は残ります。" };
+                    var category = new ComboBox { Left = 100, Top = 136, Width = 220, DropDownStyle = ComboBoxStyle.DropDownList };
+                    category.Items.AddRange(LocalDocumentStore.Categories.Cast<object>().ToArray());
+                    category.SelectedItem = "その他";
+                    var confirm = UiStyle.CreateButton("取り込んで選択", true, 180);
+                    confirm.Location = new Point(16, 186);
+                    var cancel = UiStyle.CreateButton("キャンセル", false, 140);
+                    cancel.Location = new Point(212, 186);
+                    cancel.DialogResult = DialogResult.Cancel;
+                    dialog.CancelButton = cancel;
+                    dialog.Controls.AddRange(new Control[] { summary, new Label { Left = 16, Top = 140, Text = "分類", AutoSize = true }, category, confirm, cancel });
+                    var eventId = Guid.NewGuid();
+                    var receivedAt = DateTimeOffset.Now;
+                    confirm.Click += (sender, args) => Run(() =>
+                    {
+                        if (!string.Equals(_loadedWorkspace, _services.WorkspaceRoot, StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException("保存先が変更されています。記憶を読み直してください。");
+                        var selectedCategory = (string)category.SelectedItem;
+                        category.Enabled = false;
+                        confirm.Text = "同じ受領で再試行";
+                        var receipt = Background.Run(dialog, "資料を保管し、案件に関連付けています。", () =>
+                        {
+                            var saved = store.Receive(path, eventId, receivedAt);
+                            store.AssignInitially(saved.Id, project, selectedCategory, "記憶の根拠資料として本人が指定", receivedAt);
+                            if (!store.ListAssignments().Any(a => a.ReceiptId == saved.Id && a.ProjectId == project.Id.ToString("N")))
+                                throw new InvalidOperationException("案件との関連が解除されています。資料一覧で確認してください。");
+                            return saved;
+                        });
+                        _sources.SelectedIndex = _sources.Items.Add(new SourceRow(receipt), true);
+                        _dirty = true;
+                        _status.Text = "資料を案件に登録し、編集欄の根拠に選択した。記憶に反映するには「確認して保存」を押してください。";
+                        dialog.DialogResult = DialogResult.OK;
+                    });
+                    dialog.ShowDialog(this);
+                }
+            }
         }
         private void OpenDocumentEvidence()
         {
