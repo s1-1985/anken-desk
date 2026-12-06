@@ -18,6 +18,7 @@ namespace AnkenDesk.Core
             store.ReadClassificationRules();
             store.ValidateMemoryBackup();
             store.ReadConsultationRecords();
+            store.ValidateConsultationDecisionBackup();
             foreach (var receipt in store.ReadReceipts()) { store.VerifyObject(receipt); ids.Add(receipt.Id); }
             foreach (var assignment in store.ReadAssignments()) store.ReadProject("案件索引/" + assignment.ProjectId + ".json");
             foreach (var path in Directory.GetFiles(store._files.PathOf("案件索引"), "*.json"))

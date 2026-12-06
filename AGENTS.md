@@ -10,3 +10,5 @@
 **ToDoの追加指示（2026-12-06）:** 稼働中の`s1-1985/ToDo`の設計・スマホ同期を流用し、別のタスク正本や置換アプリを作らない。ToDo側は今回読取参照のみ。非公開コード/UID/Firebase設定/本番URL/実タスクをこの公開リポジトリへ転記しない。完全内包・直接同期の未完条件は[TODO_INTEGRATION.md](TODO_INTEGRATION.md)を確認する。
 
 **相談保存の形式互換性:** [PROJECT_CONSULTATION_HISTORY.md](PROJECT_CONSULTATION_HISTORY.md)のVersion 1はコピー全文の再構成一致を検証する。ManualAiExchangeの書式変更時は既存形式を維持するか明示移行を設計し、過去相談を新しい文で黙って再生成しない。回答は未確認・未承認であり、保存で採用済みに変更しない。
+
+**相談判断の参照:** [CONSULTATION_DECISIONS.md](CONSULTATION_DECISIONS.md)は原相談JSONのバイト列SHA-256へ判断を固定する。相談形式/JSON移行時は判断参照も含めて明示設計し、異なる本文へ自動付替えしない。本人の採否は対象範囲だけの方針判断で、事実確定・合意・実行済みとは分ける。
