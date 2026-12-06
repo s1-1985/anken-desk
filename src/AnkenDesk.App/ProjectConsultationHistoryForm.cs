@@ -36,6 +36,7 @@ namespace AnkenDesk.App
             actions.Controls.Add(Button("読み直す", Reload, 110));
             actions.Controls.Add(Button("履歴MDを再生成", () => { Store().RefreshProjectConsultations(RequireProject()); Store().RefreshConsultationDecisions(RequireProject()); Reload(); }, 155));
             actions.Controls.Add(Button("判断・理由を記録", RecordDecision, 165));
+            actions.Controls.Add(Button("採用判断から記憶下書き", CreateMemoryDraft, 215));
             root.Controls.Add(actions, 0, 1);
             foreach (var pair in new[] { new[] { "RecordedAt", "保存日時" }, new[] { "Title", "質問（先頭80文字）" }, new[] { "Status", "回答の扱い" } })
                 _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = pair[0], HeaderText = pair[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
@@ -95,6 +96,20 @@ namespace AnkenDesk.App
                 _text.Text = snapshot.Consultation.Transcript() + "\r\n\r\n本人の最新判断記録（対象範囲についてのみ。事実確認・実行状態とは別）: " + (current?.State ?? "未記録")
                     + (current == null ? "" : " / 版 " + current.Revision + "\r\n対象・採用範囲:\r\n" + current.Scope + "\r\n理由:\r\n" + current.Reason);
             }
+        }
+        private void CreateMemoryDraft()
+        {
+            var projectId = RequireProject(); var workspace = _workspace;
+            var record = _grid.CurrentRow?.DataBoundItem as ProjectConsultationRecord ?? throw new InvalidOperationException("相談を選んでください。");
+            var draft = Store().CreateDecisionMemoryDraft(projectId, record.RequestId);
+            var name = _services.Db.GetSalesProject(projectId)?.Name ?? throw new InvalidOperationException("保存先案件がありません。");
+            using (var form = new DecisionMemoryDraftForm(draft, name, (title, content, reason, expiry) =>
+            {
+                if (RequireProject() != projectId || !string.Equals(workspace, _workspace, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("保存先が変更されています。読み直してください。");
+                var project = _services.Db.GetSalesProject(projectId) ?? throw new InvalidOperationException("保存先案件がありません。");
+                return Store().SaveDecisionMemoryDraft(project, draft, title, content, reason, expiry, true, DateTimeOffset.Now);
+            })) form.ShowDialog(this);
         }
         private void RecordDecision()
         {

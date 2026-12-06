@@ -27,6 +27,7 @@ namespace AnkenDesk.Core
         [DataMember(IsRequired = true)] public string ConflictingItemId { get; set; } = "";
         [DataMember(IsRequired = true)] public long ConflictingRevision { get; set; }
         [DataMember(IsRequired = true)] public bool UserConfirmed { get; set; }
+        [DataMember(EmitDefaultValue = false)] public DecisionMemorySource? DecisionSource { get; set; }
         public string EffectiveState(DateTimeOffset at) => State == "撤回" || State == "失効" || ValidUntil.Length == 0
             || DateTime.ParseExact(ValidUntil, "yyyyMMdd", CultureInfo.InvariantCulture).Date >= at.Date ? State : "期限切れ（" + State + "）";
     }

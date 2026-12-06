@@ -109,6 +109,7 @@ namespace AnkenDesk.App
                 _id = entry?.Id ?? Guid.NewGuid().ToString("N"); _revision = entry?.Revision ?? 0;
                 _title.Text = entry?.Title ?? ""; _content.Text = entry?.Content ?? ""; _evidence.Text = entry?.EvidenceNote ?? ""; _reason.Clear();
                 _kind.SelectedItem = entry?.Kind ?? "事実"; _state.SelectedItem = entry?.State ?? "未確認";
+                _kind.Enabled = entry?.DecisionSource == null;
                 _occurred.Value = entry == null ? DateTime.Today : DateTime.ParseExact(entry.OccurredOn, "yyyyMMdd", CultureInfo.InvariantCulture);
                 _valid.Checked = entry != null && entry.ValidUntil.Length > 0; _valid.Value = _valid.Checked ? DateTime.ParseExact(entry!.ValidUntil, "yyyyMMdd", CultureInfo.InvariantCulture) : DateTime.Today;
                 var store = Store(); var ids = store.ListAssignments().Where(a => a.ProjectId == project.Id.ToString("N")).Select(a => a.ReceiptId).Concat(entry?.SourceReceiptIds ?? new List<string>()).ToHashSet();
@@ -117,7 +118,9 @@ namespace AnkenDesk.App
                 if (entry != null && entry.ConflictingItemId.Length > 0 && !choices.Any(c => c.Entry?.Id == entry.ConflictingItemId && c.Entry.Revision == entry.ConflictingRevision))
                     choices.Add(new ConflictChoice(_entries.Single(e => e.Id == entry.ConflictingItemId && e.Revision == entry.ConflictingRevision)));
                 _conflict.DataSource = choices; _conflict.SelectedItem = choices.FirstOrDefault(c => c.Entry?.Id == entry?.ConflictingItemId && c.Entry?.Revision == entry?.ConflictingRevision) ?? choices[0];
-                _status.Text = "編集中: " + (_revision == 0 ? "新規（未確認）" : "版 " + _revision) + "。保存時に変更理由と状態・根拠を確認する。"; _dirty = false; _editingProject = project.Id;
+                _status.Text = "編集中: " + (_revision == 0 ? "新規（未確認）" : "版 " + _revision) + "。保存時に変更理由と状態・根拠を確認する。"
+                    + (entry?.DecisionSource == null ? "" : "\r\n相談判断由来（確定への変更不可）: " + entry.DecisionSource.RequestId + " / 判断版 " + entry.DecisionSource.Revision);
+                _dirty = false; _editingProject = project.Id;
             }
             finally { _loading = false; }
         }
