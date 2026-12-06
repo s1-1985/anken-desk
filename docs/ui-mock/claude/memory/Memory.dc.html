@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>記憶・資料</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select,input{font-family:inherit;font-size:14px}
+button,select{cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.btn.off{border:1px dashed #8A9296;color:#4F565A;background:#F2F3F0;cursor:not-allowed}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.inp{height:40px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:43px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+tr.sel td{background:#DCEAF1}
+.lnk{border:0;background:transparent;color:#1D5C78;font-size:14px;text-align:left;padding:0;height:40px;width:100%;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk.b{font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.chip{height:40px;padding:0 14px;border:1px solid #8A9296;border-radius:20px;background:#fff;color:#1E2428}
+.chip.on{background:#1D5C78;border-color:#1D5C78;color:#fff;font-weight:700}
+.mut{color:#4F565A;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px;letter-spacing:.02em">Kern</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">経緯と判断を積み上げる</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav on" aria-current="page"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<h1 style="margin:0;font-size:24px">記憶・資料</h1>
+<span class="mut">案件ごとの記憶と、共通の知識を、出典つきで探します</span>
+<div style="flex:1"></div>
+<label for="q" class="mut">語句（空白で絞り込み）</label>
+<input id="q" class="inp" type="text" placeholder="例：納期 暫定" style="width:240px">
+<button class="btn pri">＋ 記憶を記録</button>
+</header>
+<div style="display:flex;gap:4px;flex:none;align-items:flex-end">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button class="{{t.cls}}" aria-current="{{t.cur}}" onClick="{{t.pick}}" style="height:40px;padding:0 20px;border:1px solid #C9CDC8;border-bottom:0;border-radius:6px 6px 0 0;{{t.sty}}">{{t.label}}</button></sc-for>
+<label for="cs" class="mut" style="margin-left:16px;padding-bottom:10px">案件</label>
+<select id="cs" class="inp" style="margin-bottom:0"><option>ダミー案件01</option><option>ダミー案件03</option></select>
+</div>
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+<section aria-label="一覧" class="card" style="flex:1;min-width:0;padding:0;overflow:hidden;border-radius:0 6px 6px 6px">
+<table>
+<colgroup><col style="width:96px"><col><col style="width:84px"><col style="width:92px"><col style="width:96px"></colgroup>
+<thead><tr><th>{{h1}}</th><th>要点</th><th>状態</th><th>{{h4}}</th><th>{{h5}}</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<tr class="{{r.trCls}}"><td>{{r.a}}</td><td><button class="{{r.lnkCls}}" onClick="{{r.pick}}">{{r.b}}</button></td><td><span class="{{r.tagCls}}">{{r.st}}</span></td><td>{{r.d}}</td><td>{{r.src}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<aside aria-label="選択中" style="width:300px;flex:none;display:flex;flex-direction:column;gap:10px;min-height:0">
+<section class="card" style="flex:1;display:flex;flex-direction:column;gap:8px">
+<h2>選択中</h2>
+<div style="font-size:16px;font-weight:700;line-height:1.4">{{cur.b}}</div>
+<div><span class="{{cur.tagCls}}">{{cur.st}}</span>　<span class="mut">{{cur.a}}</span></div>
+<div style="line-height:1.6">{{cur.body}}</div>
+<div class="mut" style="line-height:1.6">出典：{{cur.srcFull}}</div>
+<sc-if value="{{cur.hasWarn}}" hint-placeholder-val="{{ false }}"><div class="card" style="background:#FFF8E6;border-color:#C79A2B;line-height:1.5;padding:8px 10px">▲ {{cur.warn}}</div></sc-if>
+<div style="flex:1"></div>
+<button class="btn">出典の資料を開く</button>
+<button class="btn pri">訂正・撤回する</button>
+</section>
+</aside>
+</div>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const tab = this.state.tab || 'case';
+const ST = {'確定':'tag p','暫定':'tag','未確認':'tag g','撤回':'tag d','失効':'tag g'};
+const caseRows = [
+{id:1,a:'判断・戦略',b:'納期を優先する',st:'暫定',d:'12/03',src:'12/03 相談',srcFull:'12/03 の相談と判断（未承認の回答を本人が採否）',body:'価格より納期の確実性を優先する。本人の方針であり、客先との合意ではない。',warn:'「価格を最優先にする」（撤回）と矛盾する可能性があります。履歴を確認してください。'},
+{id:2,a:'相手希望',b:'客先は納期を重視している様子',st:'暫定',d:'12/03',src:'電話メモ',srcFull:'12/03 の電話メモ（口頭確認）',body:'電話で、納期の遅れを気にしている様子だった。正式な依頼ではない。',warn:''},
+{id:3,a:'正式合意',b:'調達先Yの見積は12/20まで有効',st:'確定',d:'12/04',src:'見積書',srcFull:'20261204　調達先Y見積.pdf',body:'見積書の記載による。有効期限を過ぎたら再確認する。',warn:''},
+{id:4,a:'推測',b:'年間数量は約1万個らしい',st:'未確認',d:'12/04',src:'—',srcFull:'根拠なし（本人の推測）',body:'客先の言い回しからの推測。確定にはできない。',warn:''},
+{id:5,a:'事実',b:'調達先Zは辞退した',st:'確定',d:'12/05',src:'メール',srcFull:'20261205　調達先Z辞退.msg',body:'生産枠がないため辞退との連絡を受信。',warn:''},
+{id:6,a:'事実',b:'初版図面Aで見積した',st:'失効',d:'12/01',src:'図面',srcFull:'20261201　図面（初版A）.pdf',body:'12/04 に図面が改訂Bへ変わったため失効。',warn:''}
+];
+const kRows = [
+{id:11,a:'取引先',b:'取引先Aの支払条件は月末締め翌月末',st:'確定',d:'2027/03/31',src:'契約書',srcFull:'契約書（ダミー）',body:'ダミーの例。有効期限が来たら見直す。',warn:''},
+{id:12,a:'材料',b:'SPCCの納期の目安は約3週間',st:'暫定',d:'2027/01/31',src:'調査 12/01',srcFull:'調査メモ（取得日 2026/12/01）',body:'調達先への聞き取りによる目安。時期で変わる。',warn:''},
+{id:13,a:'工法',b:'順送プレスと切削の使い分けの目安',st:'確定',d:'—',src:'社内資料',srcFull:'社内資料（ダミー）',body:'数量が多い小物はプレス、少量は切削、を基本とする。',warn:''},
+{id:14,a:'規格',b:'図面の寸法公差の読み方',st:'確定',d:'—',src:'規格書',srcFull:'規格書（ダミー）',body:'ダミーの例。',warn:''},
+{id:15,a:'社内規定',b:'見積の有効期限は原則30日',st:'確定',d:'2027/04/01',src:'社内規定',srcFull:'社内規定（ダミー）',body:'4月の見直しで変わる可能性がある。',warn:'有効期限が近づいたら通知します。'},
+{id:16,a:'調査結果',b:'材料価格の動向メモ',st:'暫定',d:'2026/12/31',src:'調査 12/01',srcFull:'外部調査（取得日 2026/12/01、出典を保存）',body:'指示したときだけ調べた結果。機密の語は検索に使っていない。',warn:''}
+];
+const base = tab === 'case' ? caseRows : kRows;
+const sid = this.state.sel;
+const cur0 = base.find(r => r.id === sid) || base[0];
+const mk = r => ({ ...r, tagCls: ST[r.st], trCls: r.id === cur0.id ? 'sel' : '', lnkCls: r.id === cur0.id ? 'lnk b' : 'lnk', pick: () => this.setState({ sel: r.id }) });
+const defs = [['case','案件の記憶'],['know','共通知識ライブラリ']];
+return {
+tabs: defs.map(([id, label]) => ({ label, cur: id === tab ? 'page' : 'false', cls: '', sty: id === tab ? 'background:#fff;color:#1D5C78;font-weight:700;border-top:3px solid #1D5C78' : 'background:#E4E7E2;color:#1E2428', pick: () => this.setState({ tab: id, sel: null }) })),
+h1: tab === 'case' ? '種別' : '分類', h4: tab === 'case' ? '発生日' : '有効期限', h5: '出典',
+rows: base.map(mk),
+cur: { ...cur0, tagCls: ST[cur0.st], hasWarn: !!cur0.warn }
+};
+}
+}
+</script>
+</body>
+</html>

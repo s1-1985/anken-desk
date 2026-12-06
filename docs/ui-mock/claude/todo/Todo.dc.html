@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ToDo連携</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select,input{font-family:inherit;font-size:14px}
+button,select{cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.btn.off{border:1px dashed #8A9296;color:#4F565A;background:#F2F3F0;cursor:not-allowed}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.inp{height:40px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:43px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+tr.sel td{background:#DCEAF1}
+.lnk{border:0;background:transparent;color:#1D5C78;font-size:14px;text-align:left;padding:0;height:40px;width:100%;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk.b{font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.chip{height:40px;padding:0 14px;border:1px solid #8A9296;border-radius:20px;background:#fff;color:#1E2428}
+.chip.on{background:#1D5C78;border-color:#1D5C78;color:#fff;font-weight:700}
+.mut{color:#4F565A;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px;letter-spacing:.02em">Kern</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">経緯と判断を積み上げる</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav on" aria-current="page"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav"><span>設定</span></button>
+</nav>
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<h1 style="margin:0;font-size:24px">ToDo</h1>
+<span class="mut">既存のToDoアプリと連携します</span>
+</header>
+<div class="card" style="background:#EEF4F7;border-color:#1D5C78;flex:none;line-height:1.7;padding:10px 16px"><b>ToDoの正本は、いつも使っている既存のToDoアプリです。</b><br>Kernは、タスクの写しや、別のToDo管理を作りません。スマホで編集した内容も、そのまま既存のToDoに残ります。</div>
+<div style="display:flex;gap:14px;flex:none">
+<section class="card" style="flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 18px">
+<h2 style="font-size:18px;margin:0">既存のToDoを開く</h2>
+<div class="row"><span class="tag p">登録済み</span><span>ToDoアプリのアドレス（HTTPS）は、この端末に保存されています</span></div>
+<div class="row"><button class="btn pri">既存のToDoを開く（ブラウザ）</button><button class="btn">アドレスを変更</button></div>
+<div class="mut" style="line-height:1.6">Googleへのログインは、通常のブラウザで行います。Kernは、ログイン情報も認証の中身も扱いません。</div>
+</section>
+<section class="card" style="flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 18px">
+<h2 style="font-size:18px;margin:0">案件から開く</h2>
+<div><label for="pj" class="mut">案件</label><select id="pj" class="inp" style="display:block;width:100%"><option>ダミー案件01</option><option>ダミー案件02</option><option>ダミー案件03</option></select></div>
+<div class="row"><button class="btn">この案件のToDoを開く</button></div>
+<div class="mut" style="line-height:1.6">案件名を目印にして、既存ToDoを開きます。タスクは作りません。</div>
+</section>
+</div>
+<section class="card" style="flex:1;min-height:0;border:2px dashed #8A9296;background:#F7F8F6;display:flex;flex-direction:column;gap:8px;padding:14px 18px">
+<h2 style="font-size:18px;margin:0">アプリの中に一覧を表示する機能（まだありません）</h2>
+<div style="line-height:1.8">いまは、案件ごとのToDoの一覧を、Kernの画面の中には出しません。<br>ホームと案件詳細にある「ToDo」の欄は、将来の連携後の見え方の例です。連携が確認できるまでは「既存のToDoを開く」だけを使います。</div>
+<div class="mut" style="line-height:1.7">理由：既存ToDoはGoogleログインを使うため、アプリの中に埋め込む方法は、検証が終わるまで完成として扱いません。<br>ここで決めたいこと：どの案件のToDoを、ホームにどこまで出したいか。</div>
+</section>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

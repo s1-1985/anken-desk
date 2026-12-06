@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ホームの表示</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button,select,input{font-family:inherit;font-size:14px}
+button,select{cursor:pointer}
+.nav{height:40px;border:0;background:transparent;color:#E8EEF1;text-align:left;padding:0 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;width:100%}
+.nav:hover{background:#2C7090}
+.nav.on{background:#fff;color:#1D5C78;font-weight:700}
+.cnt{font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;line-height:18px}
+.btn{height:40px;padding:0 16px;border:1px solid #1D5C78;background:#fff;color:#1D5C78;border-radius:4px;white-space:nowrap}
+.btn:hover{background:#EEF4F7}
+.btn.pri{background:#1D5C78;color:#fff}
+.btn.pri:hover{background:#2C7090}
+.btn.off{border:1px dashed #8A9296;color:#4F565A;background:#F2F3F0;cursor:not-allowed}
+.card{background:#fff;border:1px solid #C9CDC8;border-radius:6px;padding:10px 14px;box-sizing:border-box}
+.card h2{margin:0 0 6px;font-size:16px}
+.inp{height:40px;box-sizing:border-box;border:1px solid #8A9296;border-radius:4px;padding:0 10px;background:#fff}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{text-align:left;font-weight:700;font-size:13px;padding:0 10px;height:34px;background:#E4E7E2;border-bottom:1px solid #C9CDC8}
+td{padding:0 10px;height:43px;border-bottom:1px solid #E4E7E2;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#EEF4F7}
+tr.sel td{background:#DCEAF1}
+.lnk{border:0;background:transparent;color:#1D5C78;font-size:14px;text-align:left;padding:0;height:40px;width:100%;text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk.b{font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid #1D5C78;color:#1D5C78;background:#fff}
+.tag.d{background:#B3261E;border-color:#B3261E;color:#fff}
+.tag.p{background:#1D5C78;color:#fff}
+.tag.g{border-color:#4F565A;color:#2E3538}
+.chip{height:40px;padding:0 14px;border:1px solid #8A9296;border-radius:20px;background:#fff;color:#1E2428}
+.chip.on{background:#1D5C78;border-color:#1D5C78;color:#fff;font-weight:700}
+.mut{color:#4F565A;font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#F2F3F0;color:#1E2428;font-family:'BIZ UDPGothic','Meiryo','Yu Gothic UI',sans-serif;font-size:14px;overflow:hidden">
+<div style="flex:1;min-height:0;display:flex">
+<nav style="width:208px;flex:none;background:#1D5C78;padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="color:#fff;font-size:20px;font-weight:700;padding:0 14px 2px;letter-spacing:.02em">Kern</div>
+<div style="color:#CFE0E8;font-size:12px;padding:0 14px 14px">経緯と判断を積み上げる</div>
+<button class="nav"><span>ホーム</span></button>
+<button class="nav"><span>営業案件</span><span class="cnt">24</span></button>
+<button class="nav"><span>見積</span></button>
+<button class="nav"><span>メール追跡</span></button>
+<button class="nav"><span>未分類</span><span class="cnt">5</span></button>
+<button class="nav"><span>ToDo</span><span class="cnt">7</span></button>
+<button class="nav"><span>記憶・資料</span></button>
+<button class="nav"><span>AI相談</span></button>
+<div style="flex:1"></div>
+<button class="nav on" aria-current="page"><span>設定</span></button>
+</nav>
+<main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<header style="display:flex;align-items:center;gap:14px;flex:none">
+<button class="btn">← 設定</button>
+<h1 style="margin:0;font-size:24px">ホームの表示</h1>
+<span class="mut">ホームに出す項目と、並び順を決めます</span>
+<div style="flex:1"></div>
+<button class="btn">初期の状態に戻す</button>
+<button class="btn pri">保存</button>
+</header>
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+<section aria-label="項目" class="card" style="flex:1;min-width:0;padding:10px 14px;display:flex;flex-direction:column;gap:4px">
+<h2>項目（上から順に並びます）</h2>
+<sc-for list="{{items}}" as="w" hint-placeholder-count="8">
+<div class="row" style="border-bottom:1px solid #E4E7E2;min-height:46px">
+<span style="width:26px;color:#4F565A">{{w.no}}</span>
+<span style="flex:1;{{w.sty}}">{{w.label}}</span>
+<button class="btn" aria-pressed="{{w.pressed}}" onClick="{{w.toggle}}" style="width:96px;{{w.btnSty}}">{{w.onText}}</button>
+<button class="btn" onClick="{{w.up}}" style="width:76px;height:36px">上へ</button>
+<button class="btn" onClick="{{w.down}}" style="width:76px;height:36px">下へ</button>
+</div>
+</sc-for>
+</section>
+<aside style="width:380px;flex:none;display:flex;flex-direction:column;gap:10px;min-height:0">
+<section class="card" style="flex:1;min-height:0;overflow:hidden"><h2>ホームの並び（見え方）</h2>
+<sc-for list="{{preview}}" as="p" hint-placeholder-count="6">
+<div style="border:1px solid #C9CDC8;border-radius:4px;background:#F7F8F6;padding:0 10px;height:34px;display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="mut" style="width:20px">{{p.no}}</span><span>{{p.label}}</span></div>
+</sc-for>
+</section>
+<section class="card"><h2>固定する案件（最大5件）</h2>
+<label class="row" style="min-height:36px"><input type="checkbox" checked style="width:20px;height:20px;margin:0">ダミー案件01</label>
+<label class="row" style="min-height:36px"><input type="checkbox" checked style="width:20px;height:20px;margin:0">ダミー案件03</label>
+<label class="row" style="min-height:36px"><input type="checkbox" style="width:20px;height:20px;margin:0">ダミー案件05</label>
+</section>
+</aside>
+</div>
+</main>
+</div>
+<footer style="height:32px;flex:none;background:#E4E7E2;border-top:1px solid #C9CDC8;display:flex;align-items:center;gap:24px;padding:0 16px;font-size:13px;color:#2E3538">
+<span>Outlook：監視中（12/06 08:55 同期）</span><span>バックアップ：12/05 18:02 完了</span><span style="flex:1"></span><span>保存先：検証用ワークスペース</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const names = {overdue:'▲ 期限超過',action:'● 要対応',waiting:'◇ 回答待ち',unsorted:'□ 未分類・取込エラー',ai:'AIの新着申し送り',todo:'ToDo（既存ToDoの内容）',pinned:'固定した案件',recent:'最近の更新'};
+const order = this.state.order || ['overdue','action','waiting','unsorted','ai','todo','pinned','recent'];
+const off = this.state.off || {};
+const move = (i, d) => { const o = order.slice(); const j = i + d; if (j < 0 || j >= o.length) return; const t = o[i]; o[i] = o[j]; o[j] = t; this.setState({ order: o }); };
+const items = order.map((id, i) => ({
+no: String(i + 1), label: names[id],
+sty: off[id] ? 'color:#4F565A;text-decoration:line-through' : 'font-weight:700',
+onText: off[id] ? '非表示' : '表示中', pressed: off[id] ? 'false' : 'true',
+btnSty: off[id] ? '' : 'background:#1D5C78;color:#fff',
+toggle: () => this.setState({ off: { ...off, [id]: !off[id] } }),
+up: () => move(i, -1), down: () => move(i, 1)
+}));
+const preview = order.filter(id => !off[id]).map((id, i) => ({ no: String(i + 1), label: names[id] }));
+return { items, preview };
+}
+}
+</script>
+</body>
+</html>
