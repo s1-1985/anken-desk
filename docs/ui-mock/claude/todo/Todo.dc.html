@@ -60,27 +60,32 @@ tr.sel td{background:#DCEAF1}
 <main style="flex:1;min-width:0;padding:14px 20px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
 <header style="display:flex;align-items:center;gap:14px;flex:none">
 <h1 style="margin:0;font-size:24px">ToDo</h1>
-<span class="mut">既存のToDoアプリと連携します</span>
+<span class="mut">既存のToDoアプリが正本です</span>
 </header>
-<div class="card" style="background:#EEF4F7;border-color:#1D5C78;flex:none;line-height:1.7;padding:10px 16px"><b>ToDoの正本は、いつも使っている既存のToDoアプリです。</b><br>Kernは、タスクの写しや、別のToDo管理を作りません。スマホで編集した内容も、そのまま既存のToDoに残ります。</div>
-<div style="display:flex;gap:14px;flex:none">
-<section class="card" style="flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 18px">
+<div class="card" style="background:#EEF4F7;border-color:#1D5C78;flex:none;line-height:1.7;padding:10px 16px"><b>タスクの保存・編集・完了は、いつも使っている既存のToDoアプリで行います。</b><br>Kernは、別のToDo管理も、タスクの控えも持ちません。スマホで編集した内容も、そのまま既存のToDoに残ります。</div>
+<div style="flex:1;min-height:0;display:flex;gap:14px">
+<section class="card" style="width:360px;flex:none;display:flex;flex-direction:column;gap:10px;padding:14px 18px">
 <h2 style="font-size:18px;margin:0">既存のToDoを開く</h2>
-<div class="row"><span class="tag p">登録済み</span><span>ToDoアプリのアドレス（HTTPS）は、この端末に保存されています</span></div>
-<div class="row"><button class="btn pri">既存のToDoを開く（ブラウザ）</button><button class="btn">アドレスを変更</button></div>
-<div class="mut" style="line-height:1.6">Googleへのログインは、通常のブラウザで行います。Kernは、ログイン情報も認証の中身も扱いません。</div>
+<div class="row"><span class="tag p">登録済み</span><span>アプリのアドレス（HTTPS）を保存済み</span></div>
+<button class="btn pri">既存のToDoを開く（ブラウザ）</button>
+<button class="btn">アドレスを変更</button>
+<div class="mut" style="line-height:1.7">・Googleへのログインは、通常のブラウザで行います。Kernは、ログイン情報を扱いません。<br>・開くだけでは、案件名もメモも渡しません。<br>・「開いた」「保存した」「同期した」とは表示しません。結果はKernには届かないためです。</div>
 </section>
-<section class="card" style="flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 18px">
-<h2 style="font-size:18px;margin:0">案件から開く</h2>
-<div><label for="pj" class="mut">案件</label><select id="pj" class="inp" style="display:block;width:100%"><option>ダミー案件01</option><option>ダミー案件02</option><option>ダミー案件03</option></select></div>
-<div class="row"><button class="btn">この案件のToDoを開く</button></div>
-<div class="mut" style="line-height:1.6">案件名を目印にして、既存ToDoを開きます。タスクは作りません。</div>
+<section class="card" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding:14px 18px">
+<h2 style="font-size:18px;margin:0">案件のToDoを書き写す準備</h2>
+<div><label for="pj" class="mut">案件（選ばなくてもよい）</label><select id="pj" class="inp" style="display:block;width:100%"><option>ダミー案件01</option><option>（選ばない）</option></select></div>
+<div><label for="sj" class="mut">件名</label><input id="sj" class="inp" type="text" value="ダミー案件01　調達先Xへ催促" style="display:block;width:100%"></div>
+<div class="row"><span class="mut">日付</span><span>12/08</span><span class="mut">（コピーできません。ToDo側のカレンダーから選びます）</span></div>
+<div><label for="mm" class="mut">メモ（案件のキーを含みます）</label><textarea id="mm" style="display:block;width:100%;box-sizing:border-box;height:64px;border:1px solid #8A9296;border-radius:4px;padding:8px 10px;font-family:inherit;font-size:14px;line-height:1.5;resize:none">回答期限を超過。催促メールを確認する。
+[案件デスク:ダミーID]</textarea></div>
+<button class="{{okCls}}" aria-pressed="{{okPressed}}" onClick="{{toggleOk}}" style="text-align:left">{{okText}}</button>
+<div class="row"><button class="{{copyCls}}" disabled="{{copyDis}}">件名をコピー</button><button class="{{copyCls}}" disabled="{{copyDis}}">メモをコピー</button></div>
+<div class="mut" style="line-height:1.6">コピーは「書き写す準備」です。保存と、重要・ラベルの設定は、既存のToDoの画面で行います。この文面は、控えとして残しません。</div>
 </section>
 </div>
-<section class="card" style="flex:1;min-height:0;border:2px dashed #8A9296;background:#F7F8F6;display:flex;flex-direction:column;gap:8px;padding:14px 18px">
-<h2 style="font-size:18px;margin:0">アプリの中に一覧を表示する機能（まだありません）</h2>
-<div style="line-height:1.8">いまは、案件ごとのToDoの一覧を、Kernの画面の中には出しません。<br>ホームと案件詳細にある「ToDo」の欄は、将来の連携後の見え方の例です。連携が確認できるまでは「既存のToDoを開く」だけを使います。</div>
-<div class="mut" style="line-height:1.7">理由：既存ToDoはGoogleログインを使うため、アプリの中に埋め込む方法は、検証が終わるまで完成として扱いません。<br>ここで決めたいこと：どの案件のToDoを、ホームにどこまで出したいか。</div>
+<section class="card" style="flex:none;border:2px dashed #8A9296;background:#F7F8F6;display:flex;flex-direction:column;gap:4px;padding:10px 18px">
+<h2 style="font-size:16px;margin:0">まだない機能：Kernの中にToDoの一覧を出す</h2>
+<div class="mut" style="line-height:1.7">Google認証の制約で、アプリへの埋め込みは、検証が終わるまで作りません。ホームと案件詳細には、いまは「開く」と「書き写す準備」の入口だけを置きます。案件のキー［案件デスク:ID］で、既存ToDoの検索から同じ案件のタスクを探せます（名前を変えても、キーは変えません）。</div>
 </section>
 </main>
 </div>
@@ -91,7 +96,15 @@ tr.sel td{background:#DCEAF1}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
 class Component extends DCLogic {
-renderVals() { return {}; }
+renderVals() {
+const ok = !!this.state.ok;
+return {
+okText: ok ? '✔ 転記先と全文を確認しました（もう一度押すと取り消し）' : '□ 転記先と全文を確認しました（押すとコピーが使えます）',
+okCls: ok ? 'btn pri' : 'btn', okPressed: ok ? 'true' : 'false',
+copyCls: ok ? 'btn' : 'btn off', copyDis: !ok,
+toggleOk: () => this.setState({ ok: !ok })
+};
+}
 }
 </script>
 </body>

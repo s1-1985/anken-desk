@@ -12,7 +12,7 @@
 | ホームの表示（項目の表示/非表示と並べ替え） | `home-config/HomeConfig.dc.html` |
 | 記憶の記録・訂正 | `memory-edit/MemoryEdit.dc.html` |
 | 記憶・資料（案件の記憶／共通知識ライブラリ） | `memory/Memory.dc.html` |
-| ToDo連携（既存ToDoを開く入口） | `todo/Todo.dc.html` |
+| ToDo連携（既存ToDoを開く入口と、転記用文面の準備） | `todo/Todo.dc.html` |
 | 検索 | `search/Search.dc.html` |
 
 - `canvas.json`: 全画面の配置と、WinForms対応の実装メモ（付箋）。artifact上ではHTMLが全て同じ階層（`project/`）に置かれていた。ここでは閲覧しやすいよう画面別に分けている。
@@ -21,5 +21,5 @@
 - 配色・フォントは`src/AnkenDesk.App/UiStyle.cs`に合わせている。
 - アプリ名は、モック上では仮に「Kern（ケルン）」とした（登山道の道標cairnと、ドイツ語で「核」を意味するKernの二重の意味）。2026-12-06の相談で候補から選んだ段階で、正式採用ではない。コード上の名前`AnkenDesk`は変更していない。
 - 他AIが作った案と比較できるよう、`docs/ui-mock/`配下に作成者別のフォルダで置く。
-- ToDoの正本は既存のToDoアプリ（`TODO_INTEGRATION.md`）。ホームと案件詳細のToDo欄は、連携後の見え方の例で、現状は表示のみ。
+- ToDoの正本は既存のToDoアプリ（`TODO_INTEGRATION.md`）。ホームと案件詳細のToDo欄は入口のボタンだけで、一覧は表示しない。案件のキー`[案件デスク:ID]`は既存タスクにも使われているため、アプリ名を変えても文字列は変えない。
 - 未作成: 見積（既存画面を継承）、メール追跡（既存）、AI相談（全体・自由相談）。
