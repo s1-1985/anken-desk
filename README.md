@@ -45,12 +45,15 @@
 - `tools/OutlookCheck` — Outlook COM の検証ツール（使い捨て）
 
 ## ビルド
-.NET 8 SDK が要る（クラウド環境では `.claude/hooks/session-start.sh` が入れる）。
+Windowsでの配布用ビルドには .NET 8 SDK と、社内配布用に確認済みの見積依頼書 Excel テンプレートが必要。テンプレートは社内に保管し、Gitには入れない。
 
-```
-dotnet build AnkenDesk.sln
-dotnet test AnkenDesk.sln
+PowerShellで社内保管先の絶対パスを指定する。従来どおり `src/AnkenDesk.Core/Resources/QuoteRequestTemplate.xlsx` に置く場合は、環境変数の設定は不要。
+
+```powershell
+$env:QuoteRequestTemplatePath = 'C:\社内保管\QuoteRequestTemplate.xlsx'
+dotnet build AnkenDesk.sln -c Release
+dotnet test tests/AnkenDesk.Core.Tests -c Release
 dotnet publish src/AnkenDesk.App -c Release -r win-x64 --self-contained false
 ```
 
-配布物は `src/AnkenDesk.App/bin/Release/net48/win-x64/publish/` の中身一式。zip にして会社PCで解凍し、`AnkenDesk.exe` を実行する。
+テンプレートが見つからない場合は `ANKEN001` と配置・指定方法が表示される。テストに成功した後、配布物は `src/AnkenDesk.App/bin/Release/net48/win-x64/publish/` の中身一式を使用する。テンプレートはDLLに含まれるため、社内で承認された範囲へ配布する。会社PCで展開し、`AnkenDesk.exe` を実行する。
