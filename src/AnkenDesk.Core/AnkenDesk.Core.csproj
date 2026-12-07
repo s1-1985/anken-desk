@@ -8,6 +8,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>AnkenDesk.Core</RootNamespace>
     <AssemblyName>AnkenDesk.Core</AssemblyName>
+    <QuoteRequestTemplatePath Condition="'$(QuoteRequestTemplatePath)' == ''">$(MSBuildProjectDirectory)/Resources/QuoteRequestTemplate.xlsx</QuoteRequestTemplatePath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.104.1" />
@@ -16,8 +17,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 見積依頼書のテンプレート（現行の「見積依頼」シート）。個人名・納場の名前は取り除いてある。 -->
-    <EmbeddedResource Include="Resources\QuoteRequestTemplate.xlsx" LogicalName="AnkenDesk.Core.QuoteRequestTemplate.xlsx" />
+    <!-- 社内で保管する見積依頼書を、既存のリソース名で埋め込む。 -->
+    <EmbeddedResource Include="$(QuoteRequestTemplatePath)" Condition="$([System.IO.File]::Exists('$(QuoteRequestTemplatePath)'))" LogicalName="AnkenDesk.Core.QuoteRequestTemplate.xlsx" />
   </ItemGroup>
+
+  <Target Name="CheckQuoteRequestTemplate" BeforeTargets="PrepareForBuild"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Code="ANKEN001"
+           Condition="!$([System.IO.File]::Exists('$(QuoteRequestTemplatePath)'))"
+           Text="見積依頼書テンプレートが見つかりません。src/AnkenDesk.Core/Resources/QuoteRequestTemplate.xlsx に配置するか、環境変数 QuoteRequestTemplatePath に社内保管先の絶対パスを設定してください。" />
+  </Target>
 
 </Project>
