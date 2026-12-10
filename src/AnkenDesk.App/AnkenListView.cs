@@ -34,34 +34,60 @@ namespace AnkenDesk.App
             Font = new Font("BIZ UDPGothic", 11F);
             Padding = new Padding(24, 16, 24, 16);
 
-            var title = new Label { Text = "案件一覧", Font = new Font("BIZ UDPGothic", 22F, FontStyle.Bold), Left = 0, Top = 0, Width = 400, Height = 44 };
-            var sub = new Label { Text = "登録した全案件（終わった案件も）。ダブルクリックで案件画面を開きます。", Left = 0, Top = 48, Width = 800, Height = 28, ForeColor = Color.FromArgb(90, 96, 100) };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            foreach (var height in new[] { 44, 42, 60, 52 })
+            {
+                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+            }
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            var captionSearch = new Label { Text = "検索（品番・日付・調達先）", Left = 0, Top = 90, Width = 260, Height = 22, ForeColor = Color.FromArgb(90, 96, 100) };
-            _search.SetBounds(0, 114, 320, 30);
+            var title = new Label { Text = "案件一覧", Font = new Font("BIZ UDPGothic", 22F, FontStyle.Bold), Dock = DockStyle.Fill };
+            var sub = new Label
+            {
+                Text = "登録した全案件（終わった案件も）。ダブルクリックで案件画面を開きます。",
+                Dock = DockStyle.Fill,
+                ForeColor = Color.FromArgb(90, 96, 100),
+            };
+            layout.Controls.Add(title, 0, 0);
+            layout.Controls.Add(sub, 0, 1);
+
+            var filters = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = new Padding(3, 0, 3, 0) };
+            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65));
+            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
+            filters.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
+            filters.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            filters.Controls.Add(new Label { Text = "検索（品番・日付・調達先）", Dock = DockStyle.Fill }, 0, 0);
+            filters.Controls.Add(new Label { Text = "状態", Dock = DockStyle.Fill }, 1, 0);
+            _search.Dock = DockStyle.Top;
             _search.TextChanged += (s, e) => Apply();
-
-            var captionStatus = new Label { Text = "状態", Left = 340, Top = 90, Width = 100, Height = 22, ForeColor = Color.FromArgb(90, 96, 100) };
-            _status.SetBounds(340, 114, 190, 30);
+            filters.Controls.Add(_search, 0, 1);
+            _status.Dock = DockStyle.Top;
             _status.Items.Add("すべて");
             _status.Items.AddRange(AnkenStatus.All);
             _status.SelectedIndex = 0;
             _status.SelectedIndexChanged += (s, e) => Apply();
+            filters.Controls.Add(_status, 1, 1);
+            layout.Controls.Add(filters, 0, 2);
 
-            _count.SetBounds(550, 116, 200, 26);
+            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(3, 0, 3, 0) };
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 238));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 168));
+            _count.Dock = DockStyle.Fill;
             _count.TextAlign = ContentAlignment.MiddleLeft;
-
-            var open = UiStyle.CreateButton("案件を開く", true, 160);
-            open.Top = 104;
-            open.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            open.Click += (s, e) => OpenDetail();
             var explorer = UiStyle.CreateButton("エクスプローラーで開く", false, 230);
-            explorer.Top = 104;
-            explorer.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            explorer.Dock = DockStyle.Fill;
             explorer.Click += (s, e) => OpenFolder();
+            var open = UiStyle.CreateButton("案件を開く", true, 160);
+            open.Dock = DockStyle.Fill;
+            open.Click += (s, e) => OpenDetail();
+            actions.Controls.Add(_count, 0, 0);
+            actions.Controls.Add(explorer, 1, 0);
+            actions.Controls.Add(open, 2, 0);
+            layout.Controls.Add(actions, 0, 3);
 
-            _grid.Left = 0;
-            _grid.Top = 160;
+            _grid.Dock = DockStyle.Fill;
             _grid.ReadOnly = true;
             _grid.AllowUserToAddRows = false;
             _grid.AllowUserToDeleteRows = false;
@@ -71,7 +97,12 @@ namespace AnkenDesk.App
             _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             _grid.MultiSelect = false;
             _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            _grid.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            _grid.BorderStyle = BorderStyle.FixedSingle;
+            _grid.EnableHeadersVisualStyles = false;
+            _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(228, 231, 226);
+            _grid.ColumnHeadersDefaultCellStyle.ForeColor = UiStyle.Text;
+            _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(247, 248, 246);
+            _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             AddColumn("依頼日", 110);
             AddColumn("得意先・種別", 190);
             AddColumn("品番", 170);
@@ -80,6 +111,7 @@ namespace AnkenDesk.App
             AddColumn("状態", 150);
             AddColumn("回答期限", 110);
             var progress = AddColumn("回答状況", 240);
+            progress.MinimumWidth = 190;
             progress.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
             _grid.CellDoubleClick += (s, e) =>
             {
@@ -89,19 +121,9 @@ namespace AnkenDesk.App
                 }
             };
 
-            Controls.AddRange(new Control[] { title, sub, captionSearch, _search, captionStatus, _status, _count, open, explorer, _grid });
-            Resize += (s, e) => Layout2(open, explorer);
-            Layout2(open, explorer);
+            layout.Controls.Add(_grid, 0, 4);
+            Controls.Add(layout);
             Reload();
-        }
-
-        private void Layout2(Button open, Button explorer)
-        {
-            var w = ClientSize.Width - Padding.Left - Padding.Right;
-            open.Left = w - open.Width;
-            explorer.Left = open.Left - 12 - explorer.Width;
-            _grid.Width = w;
-            _grid.Height = Math.Max(100, ClientSize.Height - Padding.Top - Padding.Bottom - 160);
         }
 
         private DataGridViewColumn AddColumn(string header, int width)
