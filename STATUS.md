@@ -3,6 +3,12 @@
 最終更新: 2026-12-07（日本時間）。仕様の正本: [DECISIONS.md](DECISIONS.md)。進捗の入口は本書。過去の経緯はHANDOFF.mdを維持する。
 
 
+## 配布ビルドに向けたUI組み込み（2026-12-07）
+
+ホーム統合PR #43を含むmainを基点に、比較表の依頼・回答・客先提出状態と親案件への導線を追加。[画面仕様と実機確認項目](UI_DESIGN.md)
+
+通常ビルドは社内の見積依頼書 `src/AnkenDesk.Core/Resources/QuoteRequestTemplate.xlsx` が欠落して `ANKEN001`（テンプレートが見つからない）。診断用コピーだけで参照を外したビルドは成功（既存警告5）。Coreテスト539件中526成功、テンプレート関連の既存13件失敗。正規テンプレートを会社PCのローカル作業コピーへ配置した状態で通常ビルドとテストを行い、Windows・クラシックOutlookで操作確認する。診断用のバイナリは配布対象外。
+
 ## 現在地（記憶の編集中に根拠資料を登録）
 
 PR #32取り込み済みのmainを基点に、ファイルの受領・本人指定の案件関連・編集中の根拠チェックを一画面にまとめた。記憶本文と既存の選択を維持し、記憶の確定は従来の保存操作で行う。操作と途中失敗時の扱いは[資料根拠の仕様](MEMORY_DOCUMENT_EVIDENCE.md)に記載した。
@@ -192,7 +198,7 @@ Linux上、公式.NET SDK 8.0.428、テストランタイムnet8.0。ダミー�
 
 | 条件 | 結果 | 判定 |
 |---|---|---|
-| 通常の`dotnet build AnkenDesk.sln -m:1` | CS1566: 埋め込み資材`src/AnkenDesk.Core/Resources/QuoteRequestTemplate.xlsx`なし | 既存のリリース阻害要因 |
+| 通常の`dotnet build AnkenDesk.sln -m:1` | `ANKEN001`（旧版はCS1566）: 埋め込み資材`src/AnkenDesk.Core/Resources/QuoteRequestTemplate.xlsx`なし | 既存のリリース阻害要因 |
 | 旧mainを別コピーで診断（欠落資材のEmbeddedResource項目だけ除外） | 267件中254成功、13失敗 | 失敗はテンプレートを開くテスト |
 | 変更版を別コピーで同条件の診断ビルド | solution全体コンパイル成功、既存の警告5件 | 資材なしの診断限定。配布不可 |
 | 変更版を同条件で診断テスト | 274件中261成功、13失敗 | 追加7件成功。旧267件の成否は全件一致 |

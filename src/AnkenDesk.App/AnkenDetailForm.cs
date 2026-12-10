@@ -25,6 +25,8 @@ namespace AnkenDesk.App
         private readonly Label _requestDate = new Label();
         private readonly Label _dueDate = new Label();
         private readonly Label _progress = new Label();
+        private readonly Label _quoteStatus = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+        private readonly Button _parentProgress = UiStyle.CreateButton("親案件の進捗・催促", false, 200);
         private readonly ListBox _folders = new ListBox();
         private readonly DataGridView _grid = new DataGridView();
         private readonly ListBox _history = new ListBox();
@@ -212,6 +214,14 @@ namespace AnkenDesk.App
             _previewPanel.Width = 460;
             _tabCompare.Controls.Add(_grid);
             _tabCompare.Controls.Add(_previewPanel);
+            var comparisonBar = new TableLayoutPanel { Dock = DockStyle.Top, Height = 48, ColumnCount = 2, RowCount = 1, Padding = new Padding(8, 0, 0, 0) };
+            comparisonBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            comparisonBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 208));
+            _parentProgress.Dock = DockStyle.Fill;
+            _parentProgress.Click += (s, e) => OpenParentProgress();
+            comparisonBar.Controls.Add(_quoteStatus, 0, 0);
+            comparisonBar.Controls.Add(_parentProgress, 1, 0);
+            _tabCompare.Controls.Add(comparisonBar);
             _grid.BringToFront();
             _tabCompare.Padding = new Padding(0, 8, 0, 0);
             _grid.CurrentCellChanged += (s, e) => UpdatePreviewPanel();
@@ -404,6 +414,8 @@ namespace AnkenDesk.App
             RefreshNoteCount();
             _loadingStatus = true;
             _statusBox.SelectedItem = a.Status;
+            _quoteStatus.Text = "品番 " + a.PartNumber + "　｜　見積状態 " + a.Status;
+            _parentProgress.Enabled = _services.NavigateToProgress != null && _services.Db.ListQuoteProjectLinks().ContainsKey(_ankenId);
             _loadingStatus = false;
             _suppliers = _services.Db.ListAnkenSuppliers(_ankenId);
             var patterns = _services.Db.ListQuantities(_ankenId);
@@ -437,6 +449,18 @@ namespace AnkenDesk.App
             BuildHistory();
         }
 
+        private void OpenParentProgress()
+        {
+            if (!_services.Db.ListQuoteProjectLinks().TryGetValue(_ankenId, out var projectId))
+            {
+                _parentProgress.Enabled = false;
+                MessageBox.Show(this, "この品番に関連する親案件がありません。", "親案件の進捗・催促", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            _services.NavigateToProgress?.Invoke(projectId);
+        }
+
         private void ReloadFolders()
         {
             _folders.Items.Clear();
@@ -457,7 +481,8 @@ namespace AnkenDesk.App
             head.SortMode = DataGridViewColumnSortMode.NotSortable;
             foreach (var s in _suppliers)
             {
-                var col = _grid.Columns[_grid.Columns.Add("s" + s.SupplierId, s.ShortName + "\r\n" + SupplierStateText(s))];
+                var request = s.SentAt.HasValue ? "依頼済み" : "依頼日未記録";
+                var col = _grid.Columns[_grid.Columns.Add("s" + s.SupplierId, s.ShortName + "\r\n" + request + " / " + SupplierStateText(s))];
                 col.Width = 200;
                 col.Tag = s;
                 col.SortMode = DataGridViewColumnSortMode.NotSortable;
