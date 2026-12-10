@@ -12,14 +12,23 @@ namespace AnkenDesk.App
 {
     /// <summary>
     /// 既存の案件フォルダを、そのままWindows上の実体として扱う「二重エクスプローラー」画面。
-    /// 左で案件、中央で既存15分類、右で実ファイルを見る。D&Dは元を動かさず選択中の実フォルダへコピーする。
+    /// 左で案件、中央で用途別にまとめた実フォルダ、右で実ファイルを見る。D&Dは元を動かさず選択中の実フォルダへコピーする。
     /// </summary>
     internal sealed class WorkspaceExplorerForm : Form
     {
         private readonly AppServices _services;
         private readonly TextBox _search = new TextBox { Width = 260 };
         private readonly ListBox _ankens = new ListBox { Dock = DockStyle.Fill, DisplayMember = "Label", IntegralHeight = false };
-        private readonly ListBox _folders = new ListBox { Dock = DockStyle.Fill, DisplayMember = "Label", IntegralHeight = false };
+        private static readonly (string Name, int[] FolderNumbers)[] FolderGroups =
+        {
+            ("客先からの依頼", new[] { 1 }),
+            ("調達先への依頼・回答", new[] { 4, 5 }),
+            ("客先への提出", new[] { 6, 7, 9 }),
+            ("図面・技術資料", new[] { 2, 3, 8, 12 }),
+            ("手配・実績・その他", new[] { 10, 11, 13, 14, 15 }),
+        };
+        private readonly TreeView _folders = new TreeView { Dock = DockStyle.Fill, HideSelection = false };
+        private readonly Dictionary<int, TreeNode> _folderNodes = new Dictionary<int, TreeNode>();
         private readonly ListView _files = new ListView
         {
             Dock = DockStyle.Fill,
@@ -87,7 +96,7 @@ namespace AnkenDesk.App
                 SplitterDistance = 310,
                 FixedPanel = FixedPanel.Panel1,
             };
-            inner.Panel1.Controls.Add(Pane("実フォルダ（ここへD&D）", _folders));
+            inner.Panel1.Controls.Add(Pane("フォルダ（実フォルダへD&D）", _folders));
             inner.Panel2.Controls.Add(Pane("中のファイル", _files));
             outer.Panel2.Controls.Add(inner);
             root.Controls.Add(outer, 0, 2);
@@ -103,12 +112,15 @@ namespace AnkenDesk.App
                 ReloadFolders(null);
                 ResetWatcher();
             };
-            _folders.SelectedIndexChanged += (s, e) =>
+            _folders.AfterSelect += (s, e) =>
             {
                 if (_loading) return;
                 ReloadFiles();
             };
-            _folders.DoubleClick += (s, e) => OpenSelectedFolder();
+            _folders.NodeMouseDoubleClick += (s, e) =>
+            {
+                if (e.Node.Tag is FolderChoice) OpenSelectedFolder();
+            };
             _files.DoubleClick += (s, e) => OpenSelectedFile();
 
             _folders.AllowDrop = true;
@@ -122,7 +134,7 @@ namespace AnkenDesk.App
             _refreshTimer.Tick += (s, e) =>
             {
                 _refreshTimer.Stop();
-                if (!IsDisposed) ReloadFolders(SelectedFolderIndexOrNull());
+                if (!IsDisposed) ReloadFolders(SelectedFolderIndexOrNull(), preserveGroupSelection: true);
             };
             Disposed += (s, e) =>
             {
@@ -202,39 +214,67 @@ namespace AnkenDesk.App
             ResetWatcher();
         }
 
-        private void ReloadFolders(int? selectedIndex)
+        private void ReloadFolders(int? selectedIndex, bool preserveGroupSelection = false)
         {
             var anken = SelectedAnkenOrNull();
-            var rows = new List<FolderChoice>();
-            if (anken != null)
-            {
-                string? full = null;
-                try { full = AnkenFullPath(anken); }
-                catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is InvalidDataException)
-                {
-                    _status.Text = ex.Message;
-                }
-
-                for (var i = 0; i < FolderNames.Subfolders.Length; i++)
-                {
-                    var count = full == null ? 0 : SafeFileCount(Path.Combine(full, FolderNames.Subfolders[i]));
-                    rows.Add(new FolderChoice(i, FolderNames.Subfolders[i], count));
-                }
-            }
-
             _loading = true;
+            _folders.BeginUpdate();
             try
             {
-                _folders.DataSource = rows;
-                if (rows.Count > 0)
+                if (anken == null)
                 {
-                    var index = selectedIndex.GetValueOrDefault(0);
-                    if (index < 0 || index >= rows.Count) index = 0;
-                    _folders.SelectedIndex = index;
+                    _folders.Nodes.Clear();
+                    _folderNodes.Clear();
+                }
+                else
+                {
+                    string? full = null;
+                    try { full = AnkenFullPath(anken); }
+                    catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is InvalidDataException)
+                    {
+                        _status.Text = ex.Message;
+                    }
+
+                    if (_folderNodes.Count == 0)
+                    {
+                        foreach (var group in FolderGroups)
+                        {
+                            var heading = _folders.Nodes.Add(group.Name);
+                            foreach (var number in group.FolderNumbers)
+                            {
+                                var index = number - 1;
+                                var name = FolderNames.Subfolders[index];
+                                var node = heading.Nodes.Add(name);
+                                node.Tag = new FolderChoice(index, name);
+                                _folderNodes.Add(index, node);
+                            }
+                            heading.Expand();
+                        }
+                    }
+
+                    foreach (var node in _folderNodes.Values)
+                    {
+                        var folder = (FolderChoice)node.Tag;
+                        var count = full == null ? 0 : SafeFileCount(Path.Combine(full, folder.Name));
+                        var note = folder.Index == 5 ? "［社内用］" : "";
+                        node.Text = note + folder.Name + "　(" + count + ")";
+                    }
+
+                    if (!preserveGroupSelection || _folders.SelectedNode?.Tag is FolderChoice)
+                    {
+                        var index = selectedIndex.GetValueOrDefault(0);
+                        var selected = _folderNodes.TryGetValue(index, out var node) ? node : _folderNodes[0];
+                        if (_folders.SelectedNode != selected)
+                        {
+                            _folders.SelectedNode = selected;
+                            selected.EnsureVisible();
+                        }
+                    }
                 }
             }
             finally
             {
+                _folders.EndUpdate();
                 _loading = false;
             }
 
@@ -252,7 +292,8 @@ namespace AnkenDesk.App
                 if (anken == null || folder == null)
                 {
                     _path.Text = "実体フォルダ: 案件を選んでください。";
-                    _status.Text = "表示できる案件がありません。";
+                    _status.Text = anken == null ? "表示できる案件がありません。" : "グループ内の実フォルダを選んでください。";
+                    if (anken != null) _path.Text = "実体フォルダ: フォルダを選んでください。";
                     return;
                 }
 
@@ -298,36 +339,52 @@ namespace AnkenDesk.App
 
         private void DropEnter(object? sender, DragEventArgs e)
         {
-            var fileDrop = DropFiles(e.Data).Count > 0;
-            var outlookMail = MailDrop.IsOutlookMail(e.Data);
-            var mailDrop = outlookMail && (ReferenceEquals(sender, _folders) || SelectedFolderIndexOrNull() == 4);
-            e.Effect = fileDrop || mailDrop ? DragDropEffects.Copy : DragDropEffects.None;
+            if (ReferenceEquals(sender, _folders))
+            {
+                FolderDragOver(sender, e);
+                return;
+            }
+
+            var folder = SelectedFolderOrNull();
+            e.Effect = CanDropInto(folder, e.Data) ? DragDropEffects.Copy : DragDropEffects.None;
+        }
+
+        private TreeNode? FolderNodeAt(DragEventArgs e)
+        {
+            return _folders.GetNodeAt(_folders.PointToClient(new Point(e.X, e.Y)));
+        }
+
+        private static bool CanDropInto(FolderChoice? folder, IDataObject? data)
+        {
+            return folder != null && (MailDrop.IsOutlookMail(data) ? folder.Index == 4 : DropFiles(data).Count > 0);
         }
 
         private void FolderDragOver(object? sender, DragEventArgs e)
         {
-            var fileDrop = DropFiles(e.Data).Count > 0;
-            var outlookMail = MailDrop.IsOutlookMail(e.Data);
-            if (!fileDrop && !outlookMail)
+            var node = FolderNodeAt(e);
+            if (!CanDropInto(node?.Tag as FolderChoice, e.Data))
             {
                 e.Effect = DragDropEffects.None;
                 return;
             }
 
-            var point = _folders.PointToClient(new Point(e.X, e.Y));
-            var index = _folders.IndexFromPoint(point);
-            if (index < 0 || (outlookMail && index != 4))
-            {
-                e.Effect = DragDropEffects.None;
-                return;
-            }
-
-            if (_folders.SelectedIndex != index) _folders.SelectedIndex = index;
+            _folders.SelectedNode = node;
             e.Effect = DragDropEffects.Copy;
         }
 
         private void DropIntoSelectedFolder(object? sender, DragEventArgs e)
         {
+            if (ReferenceEquals(sender, _folders))
+            {
+                var node = FolderNodeAt(e);
+                if (!CanDropInto(node?.Tag as FolderChoice, e.Data)) return;
+                _folders.SelectedNode = node;
+            }
+            else if (SelectedFolderOrNull() == null)
+            {
+                return;
+            }
+
             if (MailDrop.IsOutlookMail(e.Data))
             {
                 if (SelectedFolderIndexOrNull() != 4)
@@ -507,7 +564,7 @@ namespace AnkenDesk.App
 
         private FolderChoice? SelectedFolderOrNull()
         {
-            return _folders.SelectedItem as FolderChoice;
+            return _folders.SelectedNode?.Tag as FolderChoice;
         }
 
         private int? SelectedFolderIndexOrNull()
@@ -591,14 +648,10 @@ namespace AnkenDesk.App
         {
             public int Index { get; }
             public string Name { get; }
-            public int Count { get; }
-            public string Label => Name + "　(" + Count + ")";
-
-            public FolderChoice(int index, string name, int count)
+            public FolderChoice(int index, string name)
             {
                 Index = index;
                 Name = name;
-                Count = count;
             }
         }
     }
