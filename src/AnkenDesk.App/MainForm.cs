@@ -36,6 +36,7 @@ namespace AnkenDesk.App
         private Control? _current;
         private Button? _currentNav;
         private bool _closingEmbedded;
+        private Guid? _returnProgressProjectId;
         private readonly List<Form> _embedded = new List<Form>();
         private readonly Stack<Tuple<Control, Button?>> _returnStack = new Stack<Tuple<Control, Button?>>();
         private readonly Panel _body = new Panel { Dock = DockStyle.Fill };
@@ -271,7 +272,7 @@ namespace AnkenDesk.App
             }
             else if (_current is ProjectProgressForm progress)
             {
-                progress.RefreshProgress();
+                progress.RefreshProgress(_returnProgressProjectId);
             }
         }
 
@@ -312,6 +313,23 @@ namespace AnkenDesk.App
 
         private void OpenProgress(Guid? projectId)
         {
+            if (_current is AnkenDetailForm detail && _returnStack.Count > 0
+                && _returnStack.Peek().Item1 is ProjectProgressForm progress
+                && !progress.IsDisposed && _body.Controls.Contains(progress))
+            {
+                _returnProgressProjectId = projectId;
+                try
+                {
+                    detail.Close();
+                }
+                finally
+                {
+                    _returnProgressProjectId = null;
+                }
+
+                return;
+            }
+
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(new ProjectProgressForm(_services, projectId), _currentNav);
         }

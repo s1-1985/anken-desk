@@ -74,16 +74,50 @@ namespace AnkenDesk.App
             Reload(projectId);
         }
 
-        internal void RefreshProgress() => Run(() => Reload(Current?.Project.Id));
+        internal void RefreshProgress(Guid? projectId = null) => Run(() => Reload(projectId ?? Current?.Project.Id));
 
         private void Reload(Guid? id)
         {
+            var selected = RowKey(_grid.CurrentRow);
+            var column = _grid.CurrentCell?.ColumnIndex ?? 0;
+            var firstIndex = _grid.FirstDisplayedScrollingRowIndex;
+            var first = firstIndex >= 0 ? RowKey(_grid.Rows[firstIndex]) : null;
+            var horizontalOffset = _grid.HorizontalScrollingOffset;
+
             // 読取失敗時に古い画面からの操作を続けない。
             _snapshot = new List<ProjectProgress>();
             BindProjects(null);
             _snapshot = _services.Db.ListProjectProgress(DateTime.Today);
             if (id.HasValue && _snapshot.Any(p => p.Project.Id == id && p.Project.IsClosed)) _closed.Checked = true;
             BindProjects(id);
+
+            if (_grid.Rows.Count == 0) return;
+            var selectedRow = FindRow(selected);
+            if (selectedRow != null)
+            {
+                _grid.CurrentCell = selectedRow.Cells[column];
+                selectedRow.Selected = true;
+            }
+
+            if (firstIndex >= 0)
+            {
+                var firstRow = FindRow(first);
+                _grid.FirstDisplayedScrollingRowIndex = firstRow?.Index ?? Math.Min(firstIndex, _grid.Rows.Count - 1);
+            }
+
+            _grid.HorizontalScrollingOffset = horizontalOffset;
+        }
+
+        private static (long QuoteId, long? SupplierId)? RowKey(DataGridViewRow? row)
+        {
+            return row?.DataBoundItem is ProjectSupplierProgress data
+                ? (data.Quote.Id, data.Supplier?.SupplierId)
+                : ((long QuoteId, long? SupplierId)?)null;
+        }
+
+        private DataGridViewRow? FindRow((long QuoteId, long? SupplierId)? key)
+        {
+            return key.HasValue ? _grid.Rows.Cast<DataGridViewRow>().FirstOrDefault(row => RowKey(row) == key) : null;
         }
 
         private void BindProjects(Guid? id)
