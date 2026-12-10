@@ -25,27 +25,43 @@ namespace AnkenDesk.App
             Text = "横断検索";
             ClientSize = new Size(1200, 740);
 
-            Controls.Add(new Label { Text = "横断検索", Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold), Left = 16, Top = 10, Width = 400, Height = 40 });
-            Controls.Add(new Label
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(16, 10, 16, 12),
+                ColumnCount = 1,
+                RowCount = 5,
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+
+            layout.Controls.Add(new Label { Text = "横断検索", Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold), Dock = DockStyle.Fill }, 0, 0);
+            layout.Controls.Add(new Label
             {
                 Text = "全案件の、案件の情報・メモ・メールの件名・回答のメモ・ファイル名から探します。空白で区切った語が、すべて含まれるものが出ます。ダブルクリックで、案件（ファイルならそのファイル）を開きます。",
-                Left = 16, Top = 52, Width = 1168, Height = 50, ForeColor = Color.FromArgb(90, 96, 100),
-            });
+                Dock = DockStyle.Fill,
+                ForeColor = Color.FromArgb(90, 96, 100),
+            }, 0, 1);
 
-            _query.SetBounds(16, 112, 760, 32);
-            Controls.Add(_query);
+            var searchBar = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(3, 0, 3, 0), ColumnCount = 3, RowCount = 1 };
+            searchBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
+            searchBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            searchBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 148));
+            searchBar.Controls.Add(new Label { Text = "探す語", TextAlign = ContentAlignment.MiddleLeft, Dock = DockStyle.Fill }, 0, 0);
+            _query.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            searchBar.Controls.Add(_query, 1, 0);
             var go = UiStyle.CreateButton("検索", true, 140);
-            go.Left = 790; go.Top = 108;
+            go.Dock = DockStyle.Fill;
             go.Click += (s, e) => Search();
-            Controls.Add(go);
+            searchBar.Controls.Add(go, 2, 0);
+            layout.Controls.Add(searchBar, 0, 2);
             AcceptButton = go;
 
-            _summary.SetBounds(950, 116, 234, 28);
-            _summary.TextAlign = ContentAlignment.MiddleRight;
-            Controls.Add(_summary);
-
-            _list.SetBounds(16, 156, 1168, 520);
-            _list.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            _list.Dock = DockStyle.Fill;
             _list.View = View.Details;
             _list.FullRowSelect = true;
             _list.GridLines = true;
@@ -55,17 +71,25 @@ namespace AnkenDesk.App
             _list.Columns.Add("種類", 80);
             _list.Columns.Add("内容", 740);
             _list.DoubleClick += (s, e) => OpenSelected();
-            Controls.Add(_list);
+            layout.Controls.Add(_list, 0, 3);
 
+            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(3, 0, 3, 0), ColumnCount = 3, RowCount = 1 };
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 148));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 148));
+            _summary.Dock = DockStyle.Fill;
+            _summary.TextAlign = ContentAlignment.MiddleLeft;
+            actions.Controls.Add(_summary, 0, 0);
             var open = UiStyle.CreateButton("開く", true, 140);
-            open.Left = 884; open.Top = 688;
-            open.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+            open.Dock = DockStyle.Fill;
             open.Click += (s, e) => OpenSelected();
+            actions.Controls.Add(open, 1, 0);
             var close = UiStyle.CreateButton("閉じる", false, 140);
-            close.Left = 1044; close.Top = 688;
-            close.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+            close.Dock = DockStyle.Fill;
             close.Click += (s, e) => Close();
-            Controls.AddRange(new Control[] { open, close });
+            actions.Controls.Add(close, 2, 0);
+            layout.Controls.Add(actions, 0, 4);
+            Controls.Add(layout);
             CancelButton = close;
             ActiveControl = _query;
         }

@@ -42,7 +42,8 @@
 | 案件記憶・判断履歴 | 記録・訂正の入力、一覧 | 既存 | `ProjectMemoryForm.cs`、`PROJECT_MEMORY.md` |
 | 案件記憶・判断履歴 | 共通知識ライブラリのタブ | 仕様（決定27） | 既存コードでは未確認 |
 | 既存ToDoとの連携 | URL登録、転記用文面、確認後のコピー | 既存 | `ExistingTodoForm.cs`、`TODO_INTEGRATION.md` |
-| 横断検索 | 空白区切りのAND検索、種別の絞り込み | 既存 | `SearchForm.cs`、`GlobalSearch` |
+| 横断検索 | 空白区切りのAND検索、種別列の表示 | 既存 | `SearchForm.cs`、`GlobalSearch` |
+| 横断検索 | 種別の絞り込みと件数チップ | 提案 | 現行の `SearchForm.cs` は種別を表示する。チップによる操作はモック内のもの |
 | 横断検索 | AIに聞く（自然言語） | 仕様（決定23） | AI未接続のときは無効 |
 | AI相談（手動連携） | 質問→確認→コピー→回答の貼り戻し | 既存 | `ManualAiForm.cs`、`ProjectConsultationForm.cs` |
 | AI相談（手動連携） | 相談の一覧、定型操作、独自プロンプト、利用状況、4段階の画面構成 | 仕様＋提案 | 決定10・19・22・30。画面の構成は提案 |
