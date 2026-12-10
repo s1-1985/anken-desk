@@ -41,6 +41,54 @@ namespace AnkenDesk.Core.Tests
                 Assert.Equal(FolderNames.Subfolders.OrderBy(x => x, StringComparer.Ordinal).ToArray(), subs);
                 Assert.Equal(Path.Combine("得意先A\u3000試作", "20261005\u3000TEST-001\u3000Lot5"), rec.FolderPath);
                 Assert.Single(db.ListAnkens());
+                Assert.Empty(db.ListQuoteProjectLinks());
+            }
+        }
+
+        [Fact]
+        public void 複数品番を同じ親に直接登録しても見積とフォルダは品番別()
+        {
+            using (var dir = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(dir.Path, "a.db")))
+            {
+                var client = db.AddClient("得意先A");
+                var reg = new AnkenRegistrar(db, dir.Path);
+                var project = db.AddSalesProject("複数品番の見積", "", "", DateTimeOffset.Now);
+
+                var first = reg.Register(Input(client.Id, "TEST-001"), project.Id);
+                var second = reg.Register(Input(client.Id, "TEST-002"), project.Id);
+
+                Assert.Equal(new[] { first.Id, second.Id }, db.ListProjectQuotes(project.Id).Select(q => q.Id).OrderBy(id => id));
+                Assert.NotEqual(first.FolderPath, second.FolderPath);
+                Assert.All(new[] { first, second }, quote =>
+                    Assert.Equal(FolderNames.Subfolders.Length, Directory.GetDirectories(reg.FullPath(quote.FolderPath)).Length));
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void 親が見つからないか完了していれば見積とフォルダを残さない(bool closed)
+        {
+            using (var dir = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(dir.Path, "a.db")))
+            {
+                var client = db.AddClient("得意先A");
+                var reg = new AnkenRegistrar(db, dir.Path);
+                var input = Input(client.Id);
+                var projectId = Guid.NewGuid();
+                if (closed)
+                {
+                    var project = db.AddSalesProject("完了済みの見積", "", "", DateTimeOffset.Now);
+                    db.UpdateSalesProject(project.Id, project.Revision, project.Name, project.Kind, project.Purpose, true, DateTimeOffset.Now);
+                    projectId = project.Id;
+                }
+
+                Assert.Throws<InvalidOperationException>(() => reg.Register(input, projectId));
+                Assert.Empty(db.ListAnkens());
+                Assert.Empty(db.ListQuoteProjectLinks());
+                var path = AnkenRegistrar.RelativePath(client, input.RequestDate, input.PartNumber, input.Note);
+                Assert.False(Directory.Exists(reg.FullPath(path)));
             }
         }
 

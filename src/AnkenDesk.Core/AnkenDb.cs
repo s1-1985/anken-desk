@@ -166,8 +166,8 @@ namespace AnkenDesk.Core
 
         // ---- 案件 ----
 
-        /// <summary>案件を保存する（数量パターン・見積依頼書の項目も同じトランザクション）。</summary>
-        public AnkenRecord InsertAnken(AnkenInput input, string folderPath)
+        /// <summary>案件を保存する（数量・依頼書の項目・親への関連も同じトランザクション）。</summary>
+        public AnkenRecord InsertAnken(AnkenInput input, string folderPath, Guid? projectId = null)
         {
             var client = GetClient(input.ClientId);
             if (client == null)
@@ -233,6 +233,21 @@ namespace AnkenDesk.Core
                         cmd.Parameters.AddWithValue("$name", kv.Key);
                         cmd.Parameters.AddWithValue("$value", kv.Value.Trim());
                         cmd.ExecuteNonQuery();
+                    }
+                }
+
+                if (projectId.HasValue)
+                {
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        cmd.Transaction = tx;
+                        cmd.CommandText = "INSERT INTO sales_project_anken (anken_id,project_id,linked_at) "
+                            + "SELECT $a,id,$at FROM sales_project WHERE id=$p AND is_closed=0";
+                        cmd.Parameters.AddWithValue("$a", id);
+                        cmd.Parameters.AddWithValue("$p", projectId.Value.ToString("N"));
+                        cmd.Parameters.AddWithValue("$at", DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture));
+                        if (cmd.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("指定の営業案件が見つからないか、完了済みです。営業案件を確認してください。");
                     }
                 }
 

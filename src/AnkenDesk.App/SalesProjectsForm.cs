@@ -44,7 +44,7 @@ namespace AnkenDesk.App
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
             root.Controls.Add(new Label { Dock = DockStyle.Fill,
-                Text = "営業案件（親）に複数品番の見積をまとめる。案件名だけでも登録できる。\r\n関連付けで既存の見積・価格・フォルダは移動しない。編集内容は「保存」で確定する。" }, 0, 0);
+                Text = "案件名を入力して「保存」したあと、「品番を登録」で見積を1品番ずつ追加できます。\r\n登録済みの見積も関連付けできます。既存の見積・価格・フォルダは移動しません。" }, 0, 0);
 
             var upper = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
             upper.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
@@ -118,6 +118,7 @@ namespace AnkenDesk.App
             links.Controls.Add(Button("この見積を関連付ける", LinkSelected, 190), 1, 0);
             lower.Controls.Add(links);
             var quoteActions = Actions();
+            quoteActions.Controls.Add(Button("品番を登録", RegisterQuote, 140));
             quoteActions.Controls.Add(Button("見積を開く", OpenQuote, 140));
             quoteActions.Controls.Add(Button("関連を解除", UnlinkSelected, 140));
             quoteActions.Controls.Add(Button("読み直す", () => { if (ConfirmDiscard()) { ReloadList(_active?.Id); LoadProject(_active == null ? null : _services.Db.GetSalesProject(_active.Id)); } }, 140));
@@ -185,6 +186,23 @@ namespace AnkenDesk.App
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             _services.Db.LinkQuoteToProject(_active.Id, quote.Record.Id, DateTimeOffset.Now);
             RefreshQuotes(); ReloadList(_active.Id);
+        }
+
+        private void RegisterQuote()
+        {
+            if (_active == null || _dirty)
+                throw new InvalidOperationException("先に営業案件の内容を「保存」してください。");
+            var project = _services.Db.GetSalesProject(_active.Id);
+            if (project == null || project.IsClosed)
+                throw new InvalidOperationException("指定の営業案件が見つからないか、完了済みです。営業案件を確認してください。");
+
+            using (var register = new RegisterForm(_services, parentProject: project))
+            {
+                if (register.ShowDialog(this) != DialogResult.OK) return;
+            }
+
+            ReloadList(project.Id);
+            LoadProject(_services.Db.GetSalesProject(project.Id));
         }
 
         private void UnlinkSelected()

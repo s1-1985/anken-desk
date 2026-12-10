@@ -49,7 +49,7 @@ namespace AnkenDesk.Core
         /// 登録する。同名のフォルダがあるときは <see cref="DuplicateFolderException"/>（何も作らない）。
         /// DBへの保存に失敗したら、今作った案件フォルダ（中身は空）を片付ける。
         /// </summary>
-        public AnkenRecord Register(AnkenInput input)
+        public AnkenRecord Register(AnkenInput input, Guid? projectId = null)
         {
             if (!Directory.Exists(_workspaceRoot))
             {
@@ -77,7 +77,7 @@ namespace AnkenDesk.Core
                     Directory.CreateDirectory(System.IO.Path.Combine(full, sub));
                 }
 
-                return _db.InsertAnken(input, relative);
+                return _db.InsertAnken(input, relative, projectId);
             }
             catch
             {
