@@ -47,20 +47,23 @@ namespace AnkenDesk.App
 
         private readonly long? _templateAnkenId;
         private readonly StagedClientMail? _staged;
+        private readonly SalesProject? _parentProject;
         private readonly Label _autoNote = new Label();
         private bool _itemsTouched;
         private bool _autoFill;
 
         /// <param name="templateAnkenId">元にする案件（数量・項目・調達先を引き継ぐ。品番と備考は空にする）。</param>
         /// <param name="staged">客先の依頼メール（取り出し済み）から登録する。依頼日・品番の候補・添付が入った状態で開く。</param>
-        public RegisterForm(AppServices services, long? templateAnkenId = null, StagedClientMail? staged = null)
+        /// <param name="parentProject">新しい品番別見積を登録時に関連付ける営業案件。</param>
+        public RegisterForm(AppServices services, long? templateAnkenId = null, StagedClientMail? staged = null, SalesProject? parentProject = null)
         {
             _services = services;
             _templateAnkenId = templateAnkenId;
             _staged = staged;
+            _parentProject = parentProject;
             _registrar = services.CreateRegistrar();
             UiStyle.Apply(this);
-            Text = "案件を登録";
+            Text = parentProject == null ? "案件を登録" : "品番を登録　｜　" + parentProject.Name;
             ClientSize = new Size(1180, 780);
 
             var title = new Label
@@ -69,6 +72,12 @@ namespace AnkenDesk.App
                 Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold),
                 Left = 16, Top = 12, Width = 400, Height = 40,
             };
+            if (parentProject != null)
+            {
+                title.Text = "親案件に品番を登録　｜　" + parentProject.Name;
+                title.Width = 1120;
+                title.AutoEllipsis = true;
+            }
 
             var left = new FlowLayoutPanel
             {
@@ -593,7 +602,7 @@ namespace AnkenDesk.App
 
             try
             {
-                var rec = _registrar.Register(input);
+                var rec = _registrar.Register(input, _parentProject?.Id);
                 if (_templateAnkenId.HasValue)
                 {
                     // 元の案件の調達先を、依頼前の状態（日付・単価なし）で加える。
@@ -604,6 +613,8 @@ namespace AnkenDesk.App
                 }
 
                 var msg = "登録しました。\r\n\r\n" + _registrar.FullPath(rec.FolderPath);
+                if (_parentProject != null)
+                    msg += "\r\n\r\n親案件「" + _parentProject.Name + "」に追加しました。";
                 var icon = MessageBoxIcon.Information;
                 if (_dropFiles.Count > 0)
                 {
@@ -638,7 +649,8 @@ namespace AnkenDesk.App
                 UpdatePreview();
                 MessageBox.Show(this, "同じ名前のフォルダが既にあります。備考などを変えてください。", "案件を登録", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException ||
+                ex is ArgumentException || ex is Microsoft.Data.Sqlite.SqliteException)
             {
                 MessageBox.Show(this, "登録できませんでした。\r\n\r\n" + ex.Message, "案件を登録", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }

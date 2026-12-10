@@ -32,6 +32,7 @@ namespace AnkenDesk.App
         private readonly Button _tabExpiring = new Button();
         private Button? _navRemind;
         private Button? _navHome;
+        private Button? _navSalesProjects;
         private Button? _navList;
         private Control? _current;
         private Button? _currentNav;
@@ -346,7 +347,7 @@ namespace AnkenDesk.App
                 (_navHome = ViewNavButton("ホーム（要対応）", true, () => ShowHomeView())),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
                 ViewNavForm("ファイル管理（二重Explorer）", () => new WorkspaceExplorerForm(_services)),
-                ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services)),
+                (_navSalesProjects = ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services))),
                 ViewNavForm("営業案件の進捗・催促", () => new ProjectProgressForm(_services)),
                 ViewNavForm("案件別の相談準備", () => new ProjectConsultationForm(_services)),
                 ViewNavForm("案件の相談履歴", () => new ProjectConsultationHistoryForm(_services)),
@@ -526,11 +527,7 @@ namespace AnkenDesk.App
             var register = UiStyle.CreateButton("案件を登録", true, 160);
             register.Top = 4;
             register.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            register.Click += (s, e) =>
-            {
-                new RegisterForm(_services).ShowDialog(this);
-                Reload();
-            };
+            register.Click += (s, e) => StartRegistration();
 
             var caption = new Label { Text = "検索（品番・日付・調達先）　Ctrl+F", Width = 320, Height = 22, Top = 0, ForeColor = Color.FromArgb(90, 96, 100) };
             caption.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -964,6 +961,47 @@ namespace AnkenDesk.App
             }
         }
 
+        private void StartRegistration()
+        {
+            DialogResult choice;
+            using (var dialog = new Form())
+            {
+                UiStyle.Apply(dialog);
+                dialog.Text = "案件を登録";
+                dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dialog.StartPosition = FormStartPosition.CenterParent;
+                dialog.ClientSize = new Size(396, 200);
+                dialog.MinimizeBox = false;
+                dialog.MaximizeBox = false;
+                dialog.ShowInTaskbar = false;
+
+                var single = UiStyle.CreateButton("単独の品番を登録", true, 360);
+                single.Location = new Point(18, 20);
+                single.DialogResult = DialogResult.Yes;
+                var multiple = UiStyle.CreateButton("親案件に複数品番を登録", false, 360);
+                multiple.Location = new Point(18, 76);
+                multiple.DialogResult = DialogResult.No;
+                var cancel = UiStyle.CreateButton("キャンセル", false, 140);
+                cancel.Location = new Point(238, 138);
+                cancel.DialogResult = DialogResult.Cancel;
+                dialog.Controls.AddRange(new Control[] { single, multiple, cancel });
+                dialog.CancelButton = cancel;
+                choice = dialog.ShowDialog(this);
+            }
+
+            if (choice == DialogResult.Yes)
+            {
+                using (var register = new RegisterForm(_services))
+                    register.ShowDialog(this);
+                Reload();
+            }
+            else if (choice == DialogResult.No && !(_current is SalesProjectsForm))
+            {
+                if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+                AttachEmbedded(new SalesProjectsForm(_services), _navSalesProjects);
+            }
+        }
+
         // Ctrl+F: 検索へ、Ctrl+N: 案件を登録、F5: 読み直し
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
@@ -976,8 +1014,7 @@ namespace AnkenDesk.App
 
             if (keyData == (Keys.Control | Keys.N))
             {
-                new RegisterForm(_services).ShowDialog(this);
-                Reload();
+                StartRegistration();
                 return true;
             }
 
