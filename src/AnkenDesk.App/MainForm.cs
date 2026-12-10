@@ -34,6 +34,10 @@ namespace AnkenDesk.App
         private Button? _navHome;
         private Button? _navSalesProjects;
         private Button? _navList;
+        private Button? _navMailImport;
+        private Button? _navDocuments;
+        private Button? _navTodo;
+        private Button? _navManualAi;
         private Control? _current;
         private Button? _currentNav;
         private bool _closingEmbedded;
@@ -154,15 +158,19 @@ namespace AnkenDesk.App
                 c.Visible = c == view;
             }
 
+            SelectNav(nav);
+            _current = view;
+            _currentNav = nav;
+        }
+
+        private void SelectNav(Button? nav)
+        {
             foreach (var b in _viewNavs)
             {
                 var selected = b == nav;
                 b.BackColor = selected ? NavSelected : Color.White;
                 b.Font = new Font("BIZ UDPGothic", 11F, selected ? FontStyle.Bold : FontStyle.Regular);
             }
-
-            _current = view;
-            _currentNav = nav;
         }
 
         private void ShowHomeView()
@@ -286,7 +294,7 @@ namespace AnkenDesk.App
         private void OpenTodo(Guid? projectId)
         {
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
-            AttachEmbedded(new ExistingTodoForm(_services, projectId), _currentNav);
+            AttachEmbedded(new ExistingTodoForm(_services, projectId), _navTodo);
         }
 
         private void OpenMemory(Guid? projectId)
@@ -316,7 +324,7 @@ namespace AnkenDesk.App
         private void OpenDocuments(Guid? projectId)
         {
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
-            AttachEmbedded(new LocalDocumentsForm(_services, projectId), _currentNav);
+            AttachEmbedded(new LocalDocumentsForm(_services, projectId), _navDocuments);
         }
 
         // ---- 左のメニュー ----
@@ -351,8 +359,8 @@ namespace AnkenDesk.App
                 ViewNavForm("営業案件の進捗・催促", () => new ProjectProgressForm(_services)),
                 ViewNavForm("案件別の相談準備", () => new ProjectConsultationForm(_services)),
                 ViewNavForm("案件の相談履歴", () => new ProjectConsultationHistoryForm(_services)),
-                ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services)),
-                ViewNavForm("既存ToDoとの連携", () => new ExistingTodoForm(_services)),
+                (_navDocuments = ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services))),
+                (_navTodo = ViewNavForm("既存ToDoとの連携", () => new ExistingTodoForm(_services))),
                 ViewNavForm("案件記憶・判断履歴", () => new ProjectMemoryForm(_services)),
                 ViewNavForm("資料の分類ルール", () => new ClassificationRulesForm(_services)),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
@@ -360,7 +368,7 @@ namespace AnkenDesk.App
                 Section("メール"),
                 ViewNavForm("営業案件のメール追跡", () => new MailTrackingForm(_services)),
                 ViewNavForm("受信メールの自動仕分け", () => new TriageForm(_services)),
-                ViewNavForm("受信メールから取り込む", () => new ImportMailForm(_services, null)),
+                (_navMailImport = ViewNavForm("受信メールから取り込む", () => new ImportMailForm(_services, null))),
                 Section("集計・出力"),
                 ViewNavForm("勝敗・粗利の集計", () => new ResultStatsForm(_services)),
                 NavButton("一覧をExcelに書き出す", false, () => ExportList()),
@@ -370,7 +378,7 @@ namespace AnkenDesk.App
                 ViewNavForm("得意先・種別", () => new ClientsForm(_services)),
                 ViewNavForm("見積依頼書の既定値", () => new ItemDefaultsForm(_services)),
                 Section("AI相談"),
-                ViewNavForm("AI相談（手動連携）", () => new ManualAiForm()),
+                (_navManualAi = ViewNavForm("AI相談（手動連携）", () => new ManualAiForm())),
                 Section("設定"),
                 NavButton("Outlookの接続を確認", false, () => CheckOutlook()),
                 ViewNavForm("データ一式の控え・復元", () => new WorkspaceBackupForm(_services)),
@@ -456,8 +464,8 @@ namespace AnkenDesk.App
             var main = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 16, 24, 16) };
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
@@ -477,7 +485,7 @@ namespace AnkenDesk.App
                 actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, width));
 
             var mail = UiStyle.CreateButton("メール取込・ドロップ", false, 1);
-            mail.Click += (s, e) => OpenEmbedded(new ImportMailForm(_services, null), _navHome);
+            mail.Click += (s, e) => OpenEmbedded(new ImportMailForm(_services, null), _navMailImport);
             mail.AllowDrop = true;
             mail.DragEnter += (s, e) => e.Effect = MailDrop.IsOutlookMail(e.Data) ? DragDropEffects.Copy : DragDropEffects.None;
             mail.DragDrop += (s, e) =>
@@ -498,7 +506,7 @@ namespace AnkenDesk.App
                     BeginInvoke((Action)(() =>
                     {
                         var view = new LocalDocumentsForm(_services);
-                        OpenEmbedded(view, _navHome);
+                        OpenEmbedded(view, _navDocuments);
                         view.ImportDroppedFiles(paths);
                     }));
                 }
@@ -506,7 +514,7 @@ namespace AnkenDesk.App
             var todo = UiStyle.CreateButton("既存ToDoとの連携", false, 1);
             todo.Click += (s, e) => OpenTodo(null);
             var ai = UiStyle.CreateButton("AI相談（手動連携）", false, 1);
-            ai.Click += (s, e) => OpenEmbedded(new ManualAiForm(), _navHome);
+            ai.Click += (s, e) => OpenEmbedded(new ManualAiForm(), _navManualAi);
 
             foreach (var button in new[] { mail, documents, todo, ai })
             {
@@ -535,7 +543,14 @@ namespace AnkenDesk.App
             _search.Top = 26;
             _search.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
-            p.Controls.AddRange(new Control[] { title, _subtitle, register, caption, _search });
+            var description = new Label
+            {
+                Text = "回答待ちの案件を、回答期限の近い順に表示しています",
+                Dock = DockStyle.Bottom,
+                Height = 30,
+                ForeColor = _subtitle.ForeColor,
+            };
+            p.Controls.AddRange(new Control[] { title, _subtitle, register, caption, _search, description });
             p.Resize += (s, e) =>
             {
                 register.Left = p.ClientSize.Width - register.Width;
@@ -632,22 +647,40 @@ namespace AnkenDesk.App
             _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(247, 248, 246);
             _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
 
-            AddColumn("状態", 110);
-            AddColumn("回答期限", 98);
-            AddColumn("得意先・種別", 130);
+            var state = AddColumn("状態", 150);
+            AddColumn("回答期限", 140);
+            AddColumn("得意先・種別", 200);
             var wide = AddColumn("案件", 300);
             wide.MinimumWidth = 110;
             wide.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            AddColumn("回答状況", 125);
+            AddColumn("回答状況", 240);
             var action = new DataGridViewButtonColumn
             {
                 HeaderText = "次の操作",
                 UseColumnTextForButtonValue = false,
-                Width = 120,
+                Width = 140,
                 FlatStyle = FlatStyle.Flat,
                 SortMode = DataGridViewColumnSortMode.NotSortable,
             };
             _grid.Columns.Add(action);
+            // 拡大表示では、実際に描画するフォントとDPIで旧来の列幅に必要分を足す。
+            void FitStatusAndAction()
+            {
+                if (!_grid.IsHandleCreated) return;
+                using (var graphics = _grid.CreateGraphics())
+                using (var bold = new Font("BIZ UDPGothic", 11F, FontStyle.Bold))
+                {
+                    var padding = _grid.DefaultCellStyle.Padding.Horizontal + (int)Math.Ceiling(10 * graphics.DpiX / 96f);
+                    var statusWidth = Math.Max(
+                        TextRenderer.MeasureText(graphics, "▲ 期限超過 12日", bold).Width,
+                        TextRenderer.MeasureText(graphics, "－ 客先提出済み", bold).Width);
+                    state.Width = Math.Max(state.Width, statusWidth + padding);
+                    action.Width = Math.Max(action.Width, TextRenderer.MeasureText(graphics, "催促メールを作成", _grid.Font).Width + padding);
+                }
+            }
+
+            _grid.HandleCreated += (s, e) => FitStatusAndAction();
+            _grid.DpiChangedAfterParent += (s, e) => FitStatusAndAction();
 
             _grid.CellContentClick += (s, e) =>
             {
@@ -825,9 +858,18 @@ namespace AnkenDesk.App
                 }
             }
 
-            using (var dlg = new ImportMailForm(_services, ankenId, true))
+            var previousNav = _currentNav ?? (_homeView?.Visible == true ? _navHome : null);
+            SelectNav(_navMailImport);
+            try
             {
-                dlg.ShowDialog(this);
+                using (var dlg = new ImportMailForm(_services, ankenId, true))
+                {
+                    dlg.ShowDialog(this);
+                }
+            }
+            finally
+            {
+                SelectNav(previousNav);
             }
 
             Reload();
