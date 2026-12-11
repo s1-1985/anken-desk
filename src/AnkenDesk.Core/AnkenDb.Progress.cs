@@ -31,7 +31,7 @@ namespace AnkenDesk.Core
                         var projectId = Guid.Parse(r.GetString(0));
                         if (!projects.ContainsKey(projectId))
                         {
-                            projects.Add(projectId, ReadProject(r));
+                            projects.Add(projectId, ReadProjectBase(r)); // 後ろの列は見積・調達先なので、先頭9列だけ読む
                             quotes.Add(projectId, new Dictionary<long, AnkenRecord>());
                         }
                         if (r.IsDBNull(9)) continue;

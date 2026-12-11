@@ -46,7 +46,8 @@ namespace AnkenDesk.App
                 if (e.ListItem is SalesProject project)
                     e.Value = (project.IsClosed ? "【完了】" : "【進行中】") + project.Name + " / " + project.Kind + " / " + project.QuoteCount + "件";
             };
-            _kind.Items.AddRange(new object[] { "見積", "増産", "価格", "納期", "品質・技術", "金型", "その他" });
+            // 種類は登録制（schema 12）。DBの一覧を候補に出す。一覧に無い種類も入力できる（従来どおり）。
+            _kind.Items.AddRange(_services.Db.ListProjectKinds().Cast<object>().ToArray());
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1, RowCount = 4 };
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 45));

@@ -59,7 +59,7 @@ namespace AnkenDesk.Core.Tests
         {
             using (var f = new Fixture())
             {
-                var package = f.Create(); var manifest = WorkspaceBackup.Verify(package); Assert.Equal(11, manifest.Schema);
+                var package = f.Create(); var manifest = WorkspaceBackup.Verify(package); Assert.Equal(12, manifest.Schema);
                 Assert.Contains(manifest.Files, e => e.Path == "workspace/旧分類/dummy.pdf");
                 Assert.Contains(manifest.Files, e => e.Path == "data/mail-staging/incomplete.part");
                 Assert.DoesNotContain(manifest.Files, e => e.Path.EndsWith("保管.lock"));
@@ -228,7 +228,7 @@ namespace AnkenDesk.Core.Tests
             using (var f = new Fixture())
             {
                 Scalar(f.DbPath, "PRAGMA user_version=999"); Assert.Throws<InvalidDataException>(() => f.Create()); Assert.Empty(Directory.GetFileSystemEntries(f.Backups));
-                Scalar(f.DbPath, "PRAGMA user_version=11");
+                Scalar(f.DbPath, "PRAGMA user_version=12");
                 Scalar(f.DbPath, "PRAGMA foreign_keys=OFF; INSERT INTO sales_project_anken(anken_id,project_id,linked_at) VALUES(999,'missing','dummy')");
                 Assert.Throws<InvalidDataException>(() => f.Create()); Assert.Empty(Directory.GetFileSystemEntries(f.Backups));
             }

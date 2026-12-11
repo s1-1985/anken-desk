@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 11;
+        private const int SchemaVersion = 12;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -73,12 +73,12 @@ namespace AnkenDesk.Core
             using (var conn = Open())
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = "SELECT id, name FROM client ORDER BY name";
+                cmd.CommandText = "SELECT id, name, customer_id FROM client ORDER BY name";
                 using (var r = cmd.ExecuteReader())
                 {
                     while (r.Read())
                     {
-                        list.Add(new Client { Id = r.GetInt64(0), Name = r.GetString(1) });
+                        list.Add(new Client { Id = r.GetInt64(0), Name = r.GetString(1), CustomerId = r.IsDBNull(2) ? (long?)null : r.GetInt64(2) });
                     }
                 }
             }
@@ -103,14 +103,20 @@ namespace AnkenDesk.Core
         {
             var n = CheckClientName(name);
             using (var conn = Open())
+            using (var tx = conn.BeginTransaction(deferred: false))
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = "INSERT INTO client (name) VALUES ($name); SELECT last_insert_rowid()";
+                cmd.Transaction = tx;
+                cmd.CommandText = "INSERT INTO client (name, customer_id) VALUES ($name, $customer); SELECT last_insert_rowid()";
                 cmd.Parameters.AddWithValue("$name", n);
                 try
                 {
+                    // 属する得意先（会社）は、名前の全角空白より前から決める（無ければ作る）。画面で付け替えられる。
+                    var customer = EnsureCustomerFor(conn, tx, n);
+                    cmd.Parameters.AddWithValue("$customer", customer);
                     var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
-                    return new Client { Id = id, Name = n };
+                    tx.Commit();
+                    return new Client { Id = id, Name = n, CustomerId = customer };
                 }
                 catch (SqliteException ex) when (IsUniqueViolation(ex))
                 {
@@ -545,6 +551,23 @@ namespace AnkenDesk.Core
                     Exec(conn, tx, "CREATE TABLE tracked_mail_part (mail_key TEXT NOT NULL REFERENCES tracked_mail(mail_key), part_key TEXT NOT NULL, receipt_id TEXT NOT NULL, original_name TEXT NOT NULL, PRIMARY KEY(mail_key,part_key))");
                     Exec(conn, tx, "CREATE TABLE mail_scan_cursor (watch_id TEXT NOT NULL REFERENCES mail_watch(id), folder_id TEXT NOT NULL, completed_until TEXT NOT NULL, PRIMARY KEY(watch_id,folder_id))");
                     Exec(conn, tx, "PRAGMA user_version = 11");
+                }
+                if (version < 12)
+                {
+                    // 得意先（会社）を一番上に置き、案件は子の案件を持てるようにする（PROJECT_HIERARCHY.md）。
+                    // client.customer_id は、移行前の版を再現する検証で列を外せるよう、外部キーではなくアプリ側で整合を保つ。
+                    Exec(conn, tx, "CREATE TABLE customer (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)");
+                    Exec(conn, tx, "ALTER TABLE client ADD COLUMN customer_id INTEGER");
+                    Exec(conn, tx, "ALTER TABLE sales_project ADD COLUMN parent_id TEXT REFERENCES sales_project(id)");
+                    Exec(conn, tx, "ALTER TABLE sales_project ADD COLUMN customer_id INTEGER REFERENCES customer(id)");
+                    Exec(conn, tx, "ALTER TABLE sales_project ADD COLUMN due_date TEXT");
+                    Exec(conn, tx, "CREATE INDEX idx_sales_project_parent ON sales_project(parent_id)");
+                    Exec(conn, tx, "CREATE TABLE project_kind (name TEXT PRIMARY KEY NOT NULL, sort INTEGER NOT NULL)");
+                    Exec(conn, tx, "CREATE TABLE project_part (id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL REFERENCES sales_project(id), "
+                        + "part_number TEXT NOT NULL, part_name TEXT NOT NULL, created_at TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE INDEX idx_project_part_project ON project_part(project_id)");
+                    MigrateCustomersAndKinds(conn, tx);
+                    Exec(conn, tx, "PRAGMA user_version = 12");
                 }
                 tx.Commit();
             }
