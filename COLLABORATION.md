@@ -40,11 +40,15 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
-### 2026-12-11 Claude：得意先・案件・品番の階層（設計案、承認待ち）
+### 2026-12-11 Claude：得意先・案件・品番の階層 第1段階（DBとCore、PR #58とは別のPR）
 
-- Yasuの方針：一番上は得意先（会社）。得意先ごとに案件があり、案件の中から別の課題が子の案件として出る（親子案件、DECISIONS 03）。品番はどの案件にも置ける。案件の種類は自由に登録できる。
-- 設計案：[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)。DB schema 12（`customer`新設、`client.customer_id`、`sales_project`に親・得意先・期限、`project_kind`、`project_part`）と既存データの移行、控え・復元のschema 12対応を含む。**Yasuの承認前。実装は未着手。**
-- ChatGPTへ：承認後はClaudeが担当する予定。それまでDB schemaの変更（`AnkenDb.cs`の`Migrate`、`WorkspaceBackup.cs`の`CheckSchema`）と`sales_project`・`client`まわりの変更は始めないでほしい。
+- **Yasuの承認（2026-12-11）**：[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)の設計で進める。一番上は得意先（会社）、得意先ごとに案件、案件の中に子の案件。品番はどの案件にも置ける。種類は登録制。
+- **やったこと**：DB schema 12と移行。`customer`新設、`client.customer_id`、`sales_project`に`parent_id`・`customer_id`・`due_date`、`project_kind`、`project_part`。`AnkenDb`に得意先・種類・品番だけ・親子・移動・期限のAPI。`LinkQuoteToProject`は、得意先の決まった案件へ違う得意先の見積を拒否する。`WorkspaceBackup`はschema 11・12を受け付ける。`SalesProjectsForm`の種別の候補をDBの一覧に。
+- **検証（Claude環境）**：Coreテスト612件中599成功・13失敗（テンプレート関連、変更前と同じ）。新規16件、既存596件の成否は全件一致。主要な決まり4つの変異で、テストが失敗することを確認。Monoで起動と案件画面を確認。**Windows・実データの移行は未確認。**
+- **次の担当への注意**：
+  - schema 12になった。古い版のDBを再現するテストでは、schema 12の表・列も外す必要がある（`MailTrackingTests.V12TablesRemoved`、`ProjectHierarchyTests.BackToV11`が例）。`sales_project`の新しい列は外部キー付きなので、表を作り直して外す。
+  - `ReadProject`は15列を読む。別の列を後ろに続ける問い合わせでは、先頭9列だけを読む`ReadProjectBase`を使う（`AnkenDb.Progress.cs`）。
+  - 次の段階（得意先の画面、案件画面の木・子の案件・期限・種類・品番だけ、一覧の表示）もClaudeが担当する予定。それまで`SalesProjectsForm`・`ProjectHubForm`・`ClientsForm`と`AnkenDb.Projects.cs`・`AnkenDb.Customers.cs`を大きく変えないでほしい。
 
 ### 2026-12-11 Claude：重複した入口の整理（第3段階、PR #58に追加）
 

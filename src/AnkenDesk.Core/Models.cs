@@ -8,6 +8,9 @@ namespace AnkenDesk.Core
     {
         public long Id { get; set; }
         public string Name { get; set; } = "";
+
+        /// <summary>この得意先・種別が属する得意先（会社）。schema 12以降。</summary>
+        public long? CustomerId { get; set; }
     }
 
     /// <summary>見積を取る数量の1行。種別は「試作」「量産」「年間見込数」など、単位は「個」「Lot」「個/年」など。</summary>
