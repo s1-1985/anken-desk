@@ -1,5 +1,9 @@
 # anken-desk
 
+**共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
+
+**最新:** [Office文書の本文検索](OFFICE_TEXT_SEARCH.md)を追加。資料保管庫のWord・Excel・PowerPoint（2007以降の形式）の本文を、ローカルで検索できる。PDF・旧形式は従来どおりファイル名のみ。新規22件成功、Windows実機は未確認。
+
 **最新:** [保存済み記憶の根拠資料一覧](MEMORY_DOCUMENT_EVIDENCE.md)を追加。過去の受領根拠と現在の分類/関連を分け、再検証して保管庫内の保存場所へ戻れる。新規12件成功、Windows/Explorer実機は未確認。
 
 **最新:** [記憶から元相談・判断への参照](MEMORY_EVIDENCE_NAVIGATION.md)を追加。当時と最新の判断を分けて確認し、元の相談全文へ戻れる。main統合済みを基点に開発。新規13件成功、Windows実機は未確認。

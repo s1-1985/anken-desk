@@ -12,6 +12,7 @@
 ## 2. 着手したら
 
 - 最初のコミットを作った時点で、main向けのドラフトPRを出す。題名の先頭に担当を付ける（例：`[Claude] …`、`[ChatGPT] …`）。
+- 作業中は題名の末尾に「（作業中）」を付ける。本文に「引き継ぎ」節を書き終えたら外す。**「（作業中）」の付いたPRはマージしない。** 途中でマージすると、後から積んだコミットがmainに入らない（2026-12-11、PR #53で実際に起きた）。
 - PR本文の冒頭に「作業範囲」として、変更する予定のファイルとやらないことを書く。範囲が変わったら更新する。
 - ブランチ名：ChatGPTは`codex/<内容>`。Claudeは、実行環境が指定するブランチを使う。
 
@@ -38,11 +39,16 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
-### 2026-12-11 Claude：Office文書の本文検索（作業中）
+### 2026-12-11 Claude：共同開発の約束（PR #53）、Office文書の本文検索（PR #54）
 
-- 作業範囲：資料保管庫のローカル本文検索で、Word・Excel・PowerPoint（docx/docm/xlsx/xlsm/pptx/pptm）の本文を読めるようにする。変更は`src/AnkenDesk.Core/`の検索部分と新しい抽出クラス、テスト、仕様書。画面（App）のファイルは変えない。
-- やらないこと：PDFの本文抽出、旧形式（doc/xls/ppt）、Shift-JISのテキスト、AI・外部通信。
-- 詳細はPRの引き継ぎ節に書く。
+- やったこと：本書を作り、AGENTS.md・CLAUDE.mdから参照した。資料保管庫の「ローカル本文検索」で、Word・Excel・PowerPoint（docx/docm/xlsx/xlsm/pptx/pptm）の本文を探せるようにした。
+- 変更したファイル：`src/AnkenDesk.Core/OfficeTextExtractor.cs`（新規）、`src/AnkenDesk.Core/LocalDocumentStore.Search.cs`、`tests/AnkenDesk.Core.Tests/OfficeTextExtractorTests.cs`（新規）、`OFFICE_TEXT_SEARCH.md`（新規）、MAIL_TRACKING.md、STATUS.md、GAP_ANALYSIS.md。画面・DB・保存形式は変えていない。新しいパッケージは追加していない。
+- 検証（Claude環境、テンプレート無しの診断用コピー）：変更前542件中529成功・13失敗、変更後564件中551成功・13失敗（同じテンプレート関連）。既存の成否は全件一致、追加22件すべて成功。ビルド成功、警告は既存5件のみ。ChatGPT環境（テンプレートあり）では564件すべて成功するはず（推論、未確認）。
+- 未検証：Windows（.NET Framework 4.8）での実行、実際の業務文書での速度、画面での件数・エラーの見え方。
+- 次の担当への注意：
+  - `SearchText`の件数の意味は変えていない。パスワード付きのOffice文書は「本文対象外」に、20MiB超・展開上限・文字数上限は「上限」に数える。
+  - 抽出はXMLのDTDを禁止し、展開量・文字数に上限を設けている。上限を外したり、`ReadElementContentAsString`で読んだりしない（直後の要素を読み飛ばす不具合になる）。
+  - 残した課題：PDFの本文、旧Office形式、Shift-JISのテキスト（日本語WindowsのCSVに多い）、抽出結果の保存による高速化。
 
 ### 2026-12-10以前 ChatGPT（記録の要約、Claudeが作成）
 
