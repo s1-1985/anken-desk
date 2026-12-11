@@ -40,6 +40,12 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-11 Claude：得意先・案件・品番の階層（設計案、承認待ち）
+
+- Yasuの方針：一番上は得意先（会社）。得意先ごとに案件があり、案件の中から別の課題が子の案件として出る（親子案件、DECISIONS 03）。品番はどの案件にも置ける。案件の種類は自由に登録できる。
+- 設計案：[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)。DB schema 12（`customer`新設、`client.customer_id`、`sales_project`に親・得意先・期限、`project_kind`、`project_part`）と既存データの移行、控え・復元のschema 12対応を含む。**Yasuの承認前。実装は未着手。**
+- ChatGPTへ：承認後はClaudeが担当する予定。それまでDB schemaの変更（`AnkenDb.cs`の`Migrate`、`WorkspaceBackup.cs`の`CheckSchema`）と`sales_project`・`client`まわりの変更は始めないでほしい。
+
 ### 2026-12-11 Claude：重複した入口の整理（第3段階、PR #58に追加）
 
 - **Yasuの承認（2026-12-11）**：メールの表示名3つの変更と、ホーム下段の重複ボタン2つの削除。
