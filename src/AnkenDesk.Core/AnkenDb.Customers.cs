@@ -126,6 +126,34 @@ namespace AnkenDesk.Core
             }
         }
 
+        /// <summary>
+        /// 得意先（会社）をまとめる。fromに属する得意先・種別と案件（子の案件を含む）を、すべてintoへ移し、fromを削除する。
+        /// 自動作成で同じ会社が2つに分かれたときに使う。得意先・種別の名前・フォルダと、見積の関連付けは変えない。
+        /// </summary>
+        public void MergeCustomer(long fromId, long intoId, DateTimeOffset now)
+        {
+            if (fromId == intoId) throw new InvalidOperationException("同じ得意先どうしはまとめられません。");
+            using (var conn = Open())
+            using (var tx = conn.BeginTransaction(deferred: false))
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.Parameters.AddWithValue("$from", fromId);
+                cmd.Parameters.AddWithValue("$into", intoId);
+                cmd.Parameters.AddWithValue("$at", now.ToString("O", CultureInfo.InvariantCulture));
+                cmd.CommandText = "SELECT COUNT(*) FROM customer WHERE id IN ($from,$into)";
+                if (Count(cmd) != 2) throw new InvalidOperationException("得意先が見つかりません。");
+                cmd.CommandText = "UPDATE client SET customer_id=$into WHERE customer_id=$from";
+                cmd.ExecuteNonQuery();
+                // 得意先は親子でそろっているので、fromの案件をまとめて移しても親子の食い違いは生じない。
+                cmd.CommandText = "UPDATE sales_project SET customer_id=$into,updated_at=$at,revision=revision+1 WHERE customer_id=$from";
+                cmd.ExecuteNonQuery();
+                cmd.CommandText = "DELETE FROM customer WHERE id=$from";
+                cmd.ExecuteNonQuery();
+                tx.Commit();
+            }
+        }
+
         // ---- 案件の種類 ----
 
         public IReadOnlyList<string> ListProjectKinds()
