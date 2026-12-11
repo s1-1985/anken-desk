@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** 左メニューを毎日使う順に並べ替え、「営業案件（親）」を「営業案件」に改名した。項目の追加・削除なし。[PROJECT_HUB.md](PROJECT_HUB.md)参照。
+
 **最新:** 左メニューから、案件画面のタブに入った5項目（進捗・相談準備・相談履歴・記憶・メール追跡）を外した。機能は案件画面に残る。[PROJECT_HUB.md](PROJECT_HUB.md)参照。
 
 **最新:** [案件画面](PROJECT_HUB.md)を追加。「営業案件（親）」で案件を1つ選ぶと、概要・進捗・メール・資料・記憶・相談・ToDoをタブで切り替えられる。案件ごとの各ボタンは案件画面のタブを開く。Core・DBは不変。Windows実機は未確認。[STATUS.md](STATUS.md)参照。
