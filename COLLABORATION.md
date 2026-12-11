@@ -12,7 +12,8 @@
 ## 2. 着手したら
 
 - 最初のコミットを作った時点で、main向けのドラフトPRを出す。題名の先頭に担当を付ける（例：`[Claude] …`、`[ChatGPT] …`）。
-- 作業中は題名の末尾に「（作業中）」を付ける。本文に「引き継ぎ」節を書き終えたら外す。**「（作業中）」の付いたPRはマージしない。** 途中でマージすると、後から積んだコミットがmainに入らない（2026-12-11、PR #53で実際に起きた）。
+- 作業中は題名の末尾に「（作業中）」を付ける。本文に「引き継ぎ」節を書き終えたら外す。**「（作業中）」の付いたPRはマージしない。** 途中でマージすると、後から積んだコミットがmainに入らない（2026-12-11、PR #53・#54で実際に起きた）。
+- 「マージしてよい」と伝えたPRには、新しい作業を積まない。次の作業は、そのPRがマージされた後に新しいPRで出す。
 - PR本文の冒頭に「作業範囲」として、変更する予定のファイルとやらないことを書く。範囲が変わったら更新する。
 - ブランチ名：ChatGPTは`codex/<内容>`。Claudeは、実行環境が指定するブランチを使う。
 
@@ -39,7 +40,7 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
-### 2026-12-11 Claude：共同開発の約束（PR #53）、Office文書とShift-JISテキストの本文検索（PR #54）
+### 2026-12-11 Claude：共同開発の約束（PR #53）、Office文書の本文検索（PR #54）、Shift-JISテキストの本文検索（PR #55）
 
 - やったこと：本書を作り、AGENTS.md・CLAUDE.mdから参照した。資料保管庫の「ローカル本文検索」で、Word・Excel・PowerPoint（docx/docm/xlsx/xlsm/pptx/pptm）とShift-JISのテキストの本文を探せるようにした。
 - 変更したファイル：`src/AnkenDesk.Core/OfficeTextExtractor.cs`（新規）、`src/AnkenDesk.Core/LocalDocumentStore.Search.cs`、`tests/AnkenDesk.Core.Tests/OfficeTextExtractorTests.cs`（新規）、`OFFICE_TEXT_SEARCH.md`（新規）、`src/AnkenDesk.Core/TextFileDecoder.cs`（新規）、`tests/AnkenDesk.Core.Tests/TextFileDecoderTests.cs`（新規）、`src/AnkenDesk.Core/AnkenDesk.Core.csproj`、MAIL_TRACKING.md、STATUS.md、GAP_ANALYSIS.md、HANDOFF.md §8-15、README.md。画面・DB・保存形式は変えていない。**パッケージ`System.Text.Encoding.CodePages` 8.0.0を追加（Yasu承認）。** 配布物にDLLが1つ増え、exe.configの`System.Runtime.CompilerServices.Unsafe`の読み替えが6.0.0.0になる。
