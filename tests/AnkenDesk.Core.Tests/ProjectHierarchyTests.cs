@@ -309,6 +309,59 @@ namespace AnkenDesk.Core.Tests
         }
 
         [Fact]
+        public void New_client_can_join_a_chosen_company_instead_of_the_name_rule()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var a = db.AddCustomer("ダミーA社");
+                var client = db.AddClient("ダミーA社 試作", a.Id); // 半角空白でも、選んだ会社に入る
+                Assert.Equal(a.Id, client.CustomerId);
+                Assert.Equal(a.Id, db.ListClients().Single().CustomerId);
+                Assert.Single(db.ListCustomers()); // 名前から会社を作らない
+                Assert.Throws<InvalidOperationException>(() => db.AddClient("ダミーB社　量産", 9999));
+                Assert.Single(db.ListClients()); // 無効な会社なら登録しない
+            }
+        }
+
+        [Fact]
+        public void Merging_companies_moves_clients_and_project_trees_and_deletes_the_source()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var right = db.AddClient("ダミーA社　試作");
+                var split = db.AddClient("ダミーA社 量産"); // 半角空白のため、別の会社として作られた
+                Assert.NotEqual(right.CustomerId, split.CustomerId);
+                var into = right.CustomerId!.Value; var from = split.CustomerId!.Value;
+                var other = db.AddClient("ダミーB社　試作").CustomerId!.Value;
+
+                var parent = db.AddSalesProject("ダミー親", "見積依頼", "", from, null, null, Now);
+                var child = db.AddSalesProject("ダミー子", "価格", "", null, parent.Id, null, Now);
+                db.LinkQuoteToProject(child.Id, Quote(db, split.Id, "M-1"), Now);
+                var untouched = db.AddSalesProject("ダミー別", "納期", "", other, null, null, Now);
+
+                db.MergeCustomer(from, into, Now);
+
+                Assert.DoesNotContain(db.ListCustomers(), c => c.Id == from);
+                Assert.Equal(into, db.ListClients().Single(c => c.Id == split.Id).CustomerId);
+                Assert.Equal("ダミーA社 量産", db.ListClients().Single(c => c.Id == split.Id).Name); // 名前・フォルダは変えない
+                Assert.Equal(into, db.GetSalesProject(parent.Id)!.CustomerId);
+                Assert.Equal(into, db.GetSalesProject(child.Id)!.CustomerId);
+                Assert.Equal(parent.Revision + 1, db.GetSalesProject(parent.Id)!.Revision); // 開いている画面の古い版での上書きを防ぐ
+                Assert.Single(db.ListProjectQuotes(child.Id)); // 関連付けはそのまま
+                Assert.Equal(other, db.GetSalesProject(untouched.Id)!.CustomerId);
+                var merged = db.ListCustomers().Single(c => c.Id == into);
+                Assert.Equal(2, merged.ClientCount);
+                Assert.Equal(2, merged.ProjectCount);
+
+                Assert.Throws<InvalidOperationException>(() => db.MergeCustomer(into, into, Now));
+                Assert.Throws<InvalidOperationException>(() => db.MergeCustomer(from, into, Now)); // 削除済み
+                Assert.Equal(2, db.ListCustomers().Count);
+            }
+        }
+
+        [Fact]
         public void Workspace_backup_made_at_schema_11_restores_and_upgrades_on_first_open()
         {
             using (var t = new TempDir())
@@ -336,6 +389,45 @@ namespace AnkenDesk.Core.Tests
                     Assert.Equal("見積依頼", restored.Kind);
                 }
                 Assert.Equal(12L, Scalar(Path.Combine(result.DataDirectory, "anken.db"), "PRAGMA user_version"));
+            }
+        }
+
+        [Fact]
+        public void Saving_project_details_sets_customer_and_due_date_in_one_step_or_not_at_all()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var clientA = db.AddClient("ダミーA社　試作"); var clientB = db.AddClient("ダミーB社　量産");
+                var a = clientA.CustomerId!.Value; var b = clientB.CustomerId!.Value;
+                var parent = db.AddSalesProject("ダミー親", "見積依頼", "", Now);
+                var child = db.AddSalesProject("ダミー子", "価格", "", null, parent.Id, null, Now);
+                db.LinkQuoteToProject(child.Id, Quote(db, clientA.Id, "U-1"), Now);
+
+                db.UpdateSalesProject(parent.Id, parent.Revision, "ダミー親2", "増産", "メモ", false, a, new DateTime(2026, 12, 25), Now);
+                var saved = db.GetSalesProject(parent.Id)!;
+                Assert.Equal(("ダミー親2", "増産", "メモ", (long?)a, (DateTime?)new DateTime(2026, 12, 25)), (saved.Name, saved.Kind, saved.Purpose, saved.CustomerId, saved.DueDate));
+                Assert.Equal(a, db.GetSalesProject(child.Id)!.CustomerId); // 子にも付く
+
+                // 子の見積はA社なので、B社への変更は拒否し、名前などの他の項目も変えない
+                Assert.Throws<InvalidOperationException>(() => db.UpdateSalesProject(saved.Id, saved.Revision, "ダミー変更", "納期", "", true, b, null, Now));
+                var unchanged = db.GetSalesProject(parent.Id)!;
+                Assert.Equal(("ダミー親2", false, (long?)a, saved.Revision), (unchanged.Name, unchanged.IsClosed, unchanged.CustomerId, unchanged.Revision));
+
+                // 子の案件は、親と同じ得意先なら他の項目を保存できる。違う得意先は拒否する
+                var childNow = db.GetSalesProject(child.Id)!;
+                db.UpdateSalesProject(childNow.Id, childNow.Revision, "ダミー子2", "価格", "", false, a, new DateTime(2026, 12, 20), Now);
+                childNow = db.GetSalesProject(child.Id)!;
+                Assert.Equal(new DateTime(2026, 12, 20), childNow.DueDate);
+                Assert.Throws<InvalidOperationException>(() => db.UpdateSalesProject(childNow.Id, childNow.Revision, "ダミー子3", "価格", "", false, null, null, Now));
+
+                Assert.Throws<InvalidOperationException>(() => db.UpdateSalesProject(saved.Id, saved.Revision - 1, "古い版", "", "", false, a, null, Now));
+                Assert.Throws<InvalidOperationException>(() => db.UpdateSalesProject(saved.Id, unchanged.Revision, "ダミー", "", "", false, 9999, null, Now));
+
+                db.UpdateSalesProject(unchanged.Id, unchanged.Revision, "ダミー親2", "増産", "メモ", false, a, null, Now); // 期限を外す
+                Assert.Null(db.GetSalesProject(parent.Id)!.DueDate);
+                Assert.Equal(new[] { child.Id }, db.ListChildProjects(parent.Id).Select(p => p.Id));
+                Assert.Empty(db.ListChildProjects(child.Id));
             }
         }
     }
