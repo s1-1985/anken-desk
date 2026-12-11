@@ -188,6 +188,63 @@ namespace AnkenDesk.Core
             }
         }
 
+        /// <summary>
+        /// 案件の内容を、得意先と期限も含めて1回で保存する（途中で拒否されたら何も変えない）。
+        /// 得意先を変えられるのは一番上の案件だけで、子・孫にも同じ得意先が付く。子の案件は親の得意先のままにする。
+        /// 関連付け済みの見積の得意先と食い違う得意先は拒否する。競合時は上書きしない。
+        /// </summary>
+        public void UpdateSalesProject(Guid id, long expectedRevision, string name, string kind, string purpose, bool isClosed,
+            long? customerId, DateTime? dueDate, DateTimeOffset now)
+        {
+            var checkedName = ProjectText(name, 200, true);
+            var checkedKind = ProjectText(kind, 100, false);
+            var checkedPurpose = ProjectText(purpose, 8000, false);
+            using (var conn = Open())
+            using (var tx = conn.BeginTransaction(deferred: false))
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "SELECT parent_id, customer_id FROM sales_project WHERE id=$id";
+                cmd.Parameters.AddWithValue("$id", id.ToString("N"));
+                bool isChild;
+                long? current;
+                using (var reader = cmd.ExecuteReader())
+                {
+                    if (!reader.Read()) throw new InvalidOperationException("営業案件が他の画面で更新されたか、見つかりません。読み直してから変更してください。");
+                    isChild = !reader.IsDBNull(0);
+                    current = reader.IsDBNull(1) ? (long?)null : reader.GetInt64(1);
+                }
+
+                var changed = current != customerId;
+                if (changed && isChild) throw new InvalidOperationException("子の案件の得意先は、親の案件に合わせます。親の案件で変えてください。");
+                var tree = changed ? Subtree(cmd, id) : new List<Guid>();
+                if (changed && customerId.HasValue)
+                {
+                    RequireCustomer(cmd, customerId.Value);
+                    CheckQuotesMatchCustomer(cmd, tree, customerId.Value);
+                }
+
+                cmd.CommandText = "UPDATE sales_project SET name=$n,kind=$k,purpose=$p,is_closed=$closed,customer_id=$u,due_date=$due,updated_at=$at,revision=revision+1 "
+                    + "WHERE id=$id AND revision=$rev";
+                cmd.Parameters.AddWithValue("$rev", expectedRevision);
+                cmd.Parameters.AddWithValue("$n", checkedName);
+                cmd.Parameters.AddWithValue("$k", checkedKind);
+                cmd.Parameters.AddWithValue("$p", checkedPurpose);
+                cmd.Parameters.AddWithValue("$closed", isClosed ? 1 : 0);
+                cmd.Parameters.AddWithValue("$u", (object?)customerId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("$due", (object?)dueDate?.ToString(DateFormat, CultureInfo.InvariantCulture) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("$at", now.ToString("O", CultureInfo.InvariantCulture));
+                if (cmd.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException("営業案件が他の画面で更新されたか、見つかりません。読み直してから変更してください。");
+                if (changed) SetSubtreeCustomer(cmd, tree.Where(t => t != id), customerId);
+                tx.Commit();
+            }
+        }
+
+        /// <summary>案件の中の、直下の子の案件。</summary>
+        public IReadOnlyList<SalesProject> ListChildProjects(Guid parentId)
+            => ListSalesProjects().Where(p => p.ParentId == parentId).ToList();
+
         /// <summary>既存の見積を親に関連付ける。同じ関連の再実行は何もしない。他の親からの付替えは拒否する。</summary>
         public void LinkQuoteToProject(Guid projectId, long ankenId, DateTimeOffset now)
         {
