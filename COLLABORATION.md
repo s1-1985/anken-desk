@@ -40,10 +40,19 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
-### 2026-12-11 Claude：PDFの本文検索（作業中）
+### 2026-12-11 Claude：PDFの本文検索（PR #56）
 
-- 作業範囲：資料保管庫のローカル本文検索で、PDFの文字を読めるようにする。変更は`src/AnkenDesk.Core/`の新しい抽出クラスと検索への接続、テスト、仕様書。画面（App）は変えない。新しいパッケージは追加しない。
-- やらないこと：画像だけのPDF（スキャン）のOCR、暗号化PDF、AI・外部通信。
+- やったこと：資料保管庫の「ローカル本文検索」で、PDFの中の文字を探せるようにした。日本語（ToUnicode、Shift-JIS/UCS-2/EUC系CMap）、欧文、PDF 1.5以降の圧縮構造、追記更新、フォームXObject、Flate/LZW/ASCII85/ASCIIHex/RunLength。康煕部首・CJK互換漢字は通常の漢字に直す。暗号化PDF・中身がPDFでないもの・文字を持たないPDF（スキャン）は「本文対象外」に数える。
+- 変更したファイル：`src/AnkenDesk.Core/PdfTextExtractor.cs`（新規）、`src/AnkenDesk.Core/LocalDocumentStore.Search.cs`、`tests/AnkenDesk.Core.Tests/PdfTextExtractorTests.cs`（新規）、OFFICE_TEXT_SEARCH.md、MAIL_TRACKING.md、STATUS.md、GAP_ANALYSIS.md、README.md、本書。画面・DB・保存形式・パッケージは変えていない。
+- 検証（Claude環境、テンプレート無しの診断用コピー）：変更前 main `db446ba` 571件中558成功・13失敗 → 変更後596件中583成功・13失敗（同じテンプレート関連）。既存571件の成否は全件一致、追加25件すべて成功。ビルド成功（Appのnet48を含む）、警告は既存5件のみ。テストの一部は、わざと実装を壊して失敗することを確かめた。テスト外で、LibreOffice・cairo・reportlab製のダミー日本語PDF、オブジェクトストリーム形式、暗号化、各符号化をpdftotextと照合し、壊したPDF 6,000件で想定外の例外が無いことを確かめた（詳細はOFFICE_TEXT_SEARCH.md）。ChatGPT環境（テンプレートあり）では596件すべて成功するはず（推論、未確認）。
+- 未検証：Windows（.NET Framework 4.8）での実行。Word・Excel・Acrobat・複合機・CADなど、実際の業務で使う出力元のPDFでの抽出。画面での件数の見え方。PDFの多い保管庫での検索速度。
+- 次の担当への注意：
+  - 内容ストリームの改行は「文字を置く高さが変わったとき」だけ入れる。ETごとに改行すると、同じ行の語が分かれて検索に当たらなくなる。`cm`とq/Qの高さも足している。
+  - 字句の合計・展開量・ページ・フォームの入れ子の上限は、互いを呼び合うフォームや圧縮爆弾への対策なので外さない。
+  - 抽出中の想定外の例外（FormatExceptionなど）は`InvalidDataException`に変えて、そのファイルだけエラーにしている。検索全体を止めないため。
+  - ストリームの中身に現れた「n 0 obj」は、オブジェクトとして拾わない（ストリームを飛ばして走査する）。
+  - 文字を持たないPDFを「本文対象外」に数える判定は`LocalDocumentStore.Search.cs`側にある（抽出結果が空白だけか）。
+  - 残した課題：印刷・コピー制限だけの暗号化PDF（閲覧パスワードが空）の復号、検索のたびの再抽出をやめるための抽出結果の保存、Type3フォント・`/Differences`による欧文の文字の置き換え、縦書きの順序、OCR（対象外の方針）。
 
 ### 2026-12-11 Claude：共同開発の約束（PR #53）、Office文書の本文検索（PR #54）、Shift-JISテキストの本文検索（PR #55）
 
