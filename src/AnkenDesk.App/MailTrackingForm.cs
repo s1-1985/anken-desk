@@ -8,7 +8,7 @@ using AnkenDesk.OutlookAccess;
 
 namespace AnkenDesk.App
 {
-    internal sealed class MailTrackingForm : Form
+    internal sealed class MailTrackingForm : Form, IProjectScopedView
     {
         private readonly AppServices _services;
         private readonly ComboBox _project = new ComboBox { Width = 280, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name" };
@@ -21,8 +21,10 @@ namespace AnkenDesk.App
             SelectionMode = DataGridViewSelectionMode.FullRowSelect, RowHeadersVisible = false };
         private readonly Timer _timer = new Timer { Interval = 300000 };
         private bool _busy;
+        private Guid? _scope;
 
-        public MailTrackingForm(AppServices services)
+        /// <param name="projectId">案件画面の中で開くときの営業案件。一覧をその案件の追跡だけにする。</param>
+        public MailTrackingForm(AppServices services, Guid? projectId = null)
         {
             _services = services; UiStyle.Apply(this); Text = "営業案件のメール追跡"; ClientSize = new Size(1080, 740);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(16) };
@@ -40,7 +42,10 @@ namespace AnkenDesk.App
             foreach (var column in new[] { new[] { "Project", "営業案件" }, new[] { "Subject", "起点メールの件名" }, new[] { "Since", "開始日時" }, new[] { "State", "状態" } })
                 _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = column[0], HeaderText = column[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
             layout.Controls.Add(_grid, 0, 2); layout.Controls.Add(_status, 0, 3); Controls.Add(layout);
-            _project.DataSource = _services.Db.ListSalesProjects().ToList(); Reload();
+            _project.DataSource = _services.Db.ListSalesProjects().ToList();
+            _scope = projectId;
+            if (projectId.HasValue) _project.SelectedItem = _project.Items.Cast<SalesProject>().FirstOrDefault(p => p.Id == projectId.Value);
+            Reload();
             _automatic.CheckedChanged += (s, e) => { if (_automatic.Checked) _timer.Start(); else _timer.Stop(); };
             _timer.Tick += (s, e) => { if (Visible && !_busy) Run(Synchronize); };
             FormClosed += (s, e) => _timer.Dispose();
@@ -84,10 +89,17 @@ namespace AnkenDesk.App
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             _services.Db.ResetMailWatchSince(row.Watch.Id, new DateTimeOffset(_since.Value.Date)); Reload();
         }
+        void IProjectScopedView.LockProject() { _project.Enabled = false; _project.Visible = false; } // 案件は案件画面の上の欄で選ぶ
+
+        bool IProjectScopedView.ConfirmLeave() => true;
+
+        void IProjectScopedView.RefreshView() => Run(Reload);
+
         private void Reload()
         {
             var names = _services.Db.ListSalesProjects().ToDictionary(p => p.Id, p => p.Name);
-            _grid.DataSource = _services.Db.ListMailWatches().Select(w => new WatchRow(w, names.TryGetValue(w.ProjectId, out var name) ? name : "案件情報なし")).ToList();
+            // 案件画面の中では、その案件の追跡だけを表示する（「今すぐ追跡」は従来どおり登録済みの全会話が対象）
+            _grid.DataSource = _services.Db.ListMailWatches().Where(w => !_scope.HasValue || w.ProjectId == _scope.Value).Select(w => new WatchRow(w, names.TryGetValue(w.ProjectId, out var name) ? name : "案件情報なし")).ToList();
         }
         private Button Button(string text, Action action, int width)
         { var button = UiStyle.CreateButton(text, false, width); button.Click += (s, e) => Run(action); return button; }

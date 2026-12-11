@@ -11,7 +11,7 @@ using AnkenDesk.Core;
 
 namespace AnkenDesk.App
 {
-    internal sealed class ProjectMemoryForm : Form
+    internal sealed class ProjectMemoryForm : Form, IProjectScopedView
     {
         private readonly AppServices _services;
         private readonly ComboBox _project = new ComboBox { Width = 270, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name" };
@@ -96,6 +96,15 @@ namespace AnkenDesk.App
             FormClosing += (s, e) => { if (!Discard()) e.Cancel = true; };
             Run(() => { Reload(); LoadEntry(null); });
         }
+        void IProjectScopedView.LockProject() { _project.Enabled = false; _project.Visible = false; } // 案件は案件画面の上の欄で選ぶ
+
+        bool IProjectScopedView.ConfirmLeave() => Discard();
+
+        void IProjectScopedView.RefreshView()
+        {
+            // 編集中の記憶を消さないよう、自動では読み直さない（「読み直す」で更新する）
+        }
+
         private SalesProject Project() => _project.SelectedItem as SalesProject ?? throw new InvalidOperationException("営業案件を選んでください。");
         private void Reload()
         {

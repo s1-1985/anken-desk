@@ -8,7 +8,7 @@ using AnkenDesk.Core;
 namespace AnkenDesk.App
 {
     /// <summary>親営業案件を登録し、既存の品番別見積を関連付ける。既存フォルダは操作しない。</summary>
-    internal sealed class SalesProjectsForm : Form
+    internal sealed class SalesProjectsForm : Form, IProjectScopedView
     {
         private readonly AppServices _services;
         private readonly ListBox _projects = new ListBox { Dock = DockStyle.Fill, DisplayMember = "Name" };
@@ -26,6 +26,15 @@ namespace AnkenDesk.App
         private bool _loading;
 
         public SalesProjectsForm(AppServices services)
+            : this(services, null, false)
+        {
+        }
+
+        /// <summary>
+        /// singleProjectが真のときは、案件画面の「概要・品番」として1案件だけを表示する（案件の一覧と、他の画面への移動ボタンは出さない。案件画面のタブが代わりになる）。
+        /// projectIdがnullなら新規として開く。
+        /// </summary>
+        public SalesProjectsForm(AppServices services, Guid? projectId, bool singleProject)
         {
             _services = services;
             UiStyle.Apply(this);
@@ -129,8 +138,31 @@ namespace AnkenDesk.App
             _kind.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _purpose.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _closed.CheckedChanged += (s, e) => { if (!_loading) _dirty = true; };
-            ReloadList(null);
-            LoadProject(null);
+            if (singleProject)
+            {
+                selection.Visible = false;
+                upper.ColumnStyles[0] = new ColumnStyle(SizeType.Absolute, 0);
+                upper.ColumnStyles[1] = new ColumnStyle(SizeType.Percent, 100);
+            }
+
+            ReloadList(projectId);
+            LoadProject(projectId.HasValue ? _services.Db.GetSalesProject(projectId.Value) : null);
+        }
+
+        /// <summary>保存した（新規作成を含む）営業案件のID。案件画面が表示を合わせるのに使う。</summary>
+        public event Action<Guid>? ProjectSaved;
+
+        void IProjectScopedView.LockProject()
+        {
+            // 1案件表示では一覧を出していないので、ここで止めるものはない
+        }
+
+        bool IProjectScopedView.ConfirmLeave() => ConfirmDiscard();
+
+        void IProjectScopedView.RefreshView()
+        {
+            if (!_dirty) LoadProject(_active == null ? null : _services.Db.GetSalesProject(_active.Id));
+            else RefreshQuotes();
         }
 
         private void SaveProject()
@@ -144,6 +176,7 @@ namespace AnkenDesk.App
             }
             ReloadList(_active!.Id);
             LoadProject(_active);
+            ProjectSaved?.Invoke(_active.Id);
         }
 
         private void ReloadList(Guid? selected)

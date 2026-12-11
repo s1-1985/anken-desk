@@ -10,7 +10,7 @@ using AnkenDesk.Core;
 
 namespace AnkenDesk.App
 {
-    internal sealed class LocalDocumentsForm : Form
+    internal sealed class LocalDocumentsForm : Form, IProjectScopedView
     {
         private readonly AppServices _services;
         private readonly DataGridView _grid = new DataGridView { Dock = DockStyle.Fill, AutoGenerateColumns = false, ReadOnly = true,
@@ -24,10 +24,19 @@ namespace AnkenDesk.App
         private readonly TextBox _search = new TextBox { Width = 200 };
         private Dictionary<string, string>? _bodyMatches;
         private List<ReceiptRow> _rows = new List<ReceiptRow>();
+        private readonly string? _scope; // 案件画面の中で開いたときの営業案件（保管庫の関連付けの表記）
         private string StoreRoot => Path.Combine(_services.WorkspaceRoot, "_案件デスク資料");
 
-        public LocalDocumentsForm(AppServices services, Guid? initialProject = null)
+        /// <param name="projectScoped">真なら、案件画面の「資料」として、その案件に関連付けた資料を表示する。「未分類だけを表示」で、関連付ける資料を探せる。</param>
+        public LocalDocumentsForm(AppServices services, Guid? initialProject = null, bool projectScoped = false)
         {
+            if (projectScoped && initialProject.HasValue)
+            {
+                _scope = initialProject.Value.ToString("N");
+                _onlyUnassigned.Checked = false;
+                _onlyUnassigned.Text = "未分類だけを表示（この案件へ関連付ける資料を探す）";
+            }
+
             _services = services;
             UiStyle.Apply(this);
             Text = "資料・未分類";
@@ -132,18 +141,36 @@ namespace AnkenDesk.App
                 var store = Store();
                 var assignments = store.ListAssignments();
                 var names = _services.Db.ListSalesProjects().ToDictionary(p => p.Id.ToString("N"), p => p.Name);
-                _rows = store.ListReceipts().Select(receipt => new ReceiptRow(receipt, assignments.Where(a => a.ReceiptId == receipt.Id)
-                    .Select(a => (names.TryGetValue(a.ProjectId, out var name) ? name : "案件情報なし") + ":" + a.Category).ToArray())).ToList();
+                _rows = store.ListReceipts().Select(receipt =>
+                {
+                    var links = assignments.Where(a => a.ReceiptId == receipt.Id).ToList();
+                    return new ReceiptRow(receipt, links.Select(a => (names.TryGetValue(a.ProjectId, out var name) ? name : "案件情報なし") + ":" + a.Category).ToArray(),
+                        links.Select(a => a.ProjectId).ToArray());
+                }).ToList();
             }
             DisplayRows();
         }
         private void DisplayRows()
         {
             var words = _search.Text.Split(new[] { ' ', '　' }, StringSplitOptions.RemoveEmptyEntries);
-            _grid.DataSource = _rows.Where(r => (!_onlyUnassigned.Checked || r.Unassigned)
+            _grid.DataSource = _rows.Where(r => InScope(r)
                 && (_bodyMatches != null ? _bodyMatches.ContainsKey(r.Receipt.Id) : words.All(word => (r.OriginalName + " " + r.Date + " " + r.Status).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0))).ToList();
-            _status.Text = "受領 " + _rows.Count + "件 / 未分類 " + _rows.Count(r => r.Unassigned) + "件\r\n日付未指定は取込日を暫定使用。AI・外部通信なし。";
+            _status.Text = (_scope == null ? "受領 " + _rows.Count + "件" : "この案件の資料 " + _rows.Count(r => r.ProjectIds.Contains(_scope)) + "件")
+                + " / 未分類 " + _rows.Count(r => r.Unassigned) + "件\r\n日付未指定は取込日を暫定使用。AI・外部通信なし。";
         }
+
+        // 案件画面の中では、その案件の資料（または未分類）だけ。通常は従来どおり「未分類のみ」で切り替える。
+        private bool InScope(ReceiptRow row)
+        {
+            if (_onlyUnassigned.Checked) return row.Unassigned;
+            return _scope == null || row.ProjectIds.Contains(_scope);
+        }
+
+        void IProjectScopedView.LockProject() => _project.Enabled = false;
+
+        bool IProjectScopedView.ConfirmLeave() => true;
+
+        void IProjectScopedView.RefreshView() => Run(Reload);
         private void SearchBody()
         {
             var query = _search.Text;
@@ -232,8 +259,9 @@ namespace AnkenDesk.App
             public string Received => Receipt.ReceivedAt;
             public bool Unassigned { get; }
             public string Status { get; }
-            public ReceiptRow(DocumentReceipt receipt, string[] links)
-            { Receipt = receipt; Unassigned = links.Length == 0; Status = Unassigned ? "未分類" : string.Join(" / ", links); }
+            public string[] ProjectIds { get; }
+            public ReceiptRow(DocumentReceipt receipt, string[] links, string[] projectIds)
+            { Receipt = receipt; Unassigned = links.Length == 0; Status = Unassigned ? "未分類" : string.Join(" / ", links); ProjectIds = projectIds; }
         }
     }
 }

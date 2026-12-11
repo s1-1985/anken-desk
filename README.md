@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** [案件画面](PROJECT_HUB.md)を追加。「営業案件（親）」で案件を1つ選ぶと、概要・進捗・メール・資料・記憶・相談・ToDoをタブで切り替えられる。案件ごとの各ボタンは案件画面のタブを開く。Core・DBは不変。Windows実機は未確認。[STATUS.md](STATUS.md)参照。
+
 **最新:** [PDFの本文検索](OFFICE_TEXT_SEARCH.md)を追加。資料保管庫のPDF（文字を持つもの、日本語を含む）の本文を、外部ライブラリなしにローカルで検索できる。暗号化・スキャン画像だけのPDFはファイル名のみ。新規25件成功、Windows実機は未確認。
 
 **最新:** [Office文書の本文検索](OFFICE_TEXT_SEARCH.md)を追加。資料保管庫のWord・Excel・PowerPoint（2007以降の形式）とShift-JISのテキストの本文を、ローカルで検索できる。旧形式は従来どおりファイル名のみ。新規29件成功、Windows実機は未確認。

@@ -7,7 +7,7 @@ using AnkenDesk.Core;
 
 namespace AnkenDesk.App
 {
-    internal sealed class ProjectProgressForm : Form
+    internal sealed class ProjectProgressForm : Form, IProjectScopedView
     {
         private readonly AppServices _services;
         private readonly ComboBox _projects = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name" };
@@ -75,6 +75,22 @@ namespace AnkenDesk.App
         }
 
         internal void RefreshProgress(Guid? projectId = null) => Run(() => Reload(projectId ?? Current?.Project.Id));
+
+        void IProjectScopedView.LockProject()
+        {
+            // 案件画面では上の欄で案件を選ぶので、同じ選択欄を重ねて出さない。
+            _projects.Enabled = false;
+            _closed.Enabled = false;
+            if (_projects.Parent is Control select && select.Parent is TableLayoutPanel root)
+            {
+                select.Visible = false;
+                root.RowStyles[root.GetRow(select)].Height = 0;
+            }
+        }
+
+        bool IProjectScopedView.ConfirmLeave() => true;
+
+        void IProjectScopedView.RefreshView() => RefreshProgress();
 
         private void Reload(Guid? id)
         {
