@@ -24,7 +24,7 @@ namespace AnkenDesk.Core
         private static readonly string[] TextExtensions = { ".txt", ".md", ".csv", ".log", ".eml" };
 
         /// <summary>
-        /// ローカル本文検索。テキスト（UTF-8/BOM付きUTF-16）と、Word・Excel・PowerPoint（2007以降の形式）の本文を読む。
+        /// ローカル本文検索。テキスト（UTF-8・BOM付きUTF-16・Shift-JIS）と、Word・Excel・PowerPoint（2007以降の形式）の本文を読む。
         /// PDF・旧Office形式・パスワード付き文書はファイル名だけで照合する。AI・外部送信は行わない。
         /// </summary>
         public DocumentTextSearchResult SearchText(string query, int maxHits = 200, int maxChars = 131072)
@@ -50,13 +50,11 @@ namespace AnkenDesk.Core
                             if (!bodies.TryGetValue("text:" + receipt.Hash, out text))
                             {
                                 VerifyObject(receipt);
-                                using (var reader = new StreamReader(_files.PathOf(ObjectPath(receipt)), new UTF8Encoding(false, true), true))
-                                {
-                                    var chars = new char[maxChars + 1]; var count = reader.ReadBlock(chars, 0, chars.Length);
-                                    if (count > maxChars) result.Limited++;
-                                    text = new string(chars, 0, Math.Min(count, maxChars));
-                                    if (text.IndexOf('\0') >= 0) throw new InvalidDataException("テキストとして扱えない内容です。");
-                                }
+                                // 文字コードはBOM→UTF-8→Shift-JISの順に、不正なバイトを許さずに判別する（1MiB以下なので全体を読む）。
+                                var decoded = TextFileDecoder.Read(_files.PathOf(ObjectPath(receipt)), 1048576).Text;
+                                if (decoded.Length > maxChars) result.Limited++;
+                                text = decoded.Length > maxChars ? decoded.Substring(0, maxChars) : decoded;
+                                if (text.IndexOf('\0') >= 0) throw new InvalidDataException("テキストとして扱えない内容です。");
                                 bodies.Add("text:" + receipt.Hash, text);
                             }
                         }

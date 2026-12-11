@@ -7,9 +7,9 @@
 
 ClaudeとChatGPTの並行開発を始めた。着手・引き継ぎの手順は[COLLABORATION.md](COLLABORATION.md)。開いているPRを着手中の宣言とみなす。
 
-資料保管庫のローカル本文検索で、Word・Excel・PowerPoint（2007以降の形式）の本文を読めるようにした。PDF・旧形式・パスワード付きはファイル名のみ。画面・DB・保存形式は変えていない。[仕様・制限・検証](OFFICE_TEXT_SEARCH.md)
+資料保管庫のローカル本文検索で、Word・Excel・PowerPoint（2007以降の形式）とShift-JISのテキストの本文を読めるようにした。PDF・旧形式・パスワード付きはファイル名のみ。画面・DB・保存形式は変えていない。Shift-JISのため`System.Text.Encoding.CodePages`を追加し、配布物のDLLとexe.configが変わる（publish一式を入れ替える）。[仕様・制限・検証](OFFICE_TEXT_SEARCH.md)
 
-テンプレート参照だけ外した診断用コピーで、変更前542件中529成功から、変更後564件中551成功へ。失敗は同じテンプレート関連13件。既存542件の成否は全件一致。Windows（.NET Framework 4.8）での実行と画面表示は未確認。
+テンプレート参照だけ外した診断用コピーで、変更前542件中529成功から、変更後571件中558成功へ。失敗は同じテンプレート関連13件。既存542件の成否は全件一致。Windows（.NET Framework 4.8）での実行と画面表示は未確認。
 
 ## 配布ビルドに向けたUI組み込み（2026-12-07）
 
