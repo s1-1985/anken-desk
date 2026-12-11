@@ -40,6 +40,13 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-11 Claude：案件を中心にした画面への組み替え（作業中）
+
+- **Yasuの決定（2026-12-11）**：UIは色ではなく配置・導線が悪い。案件を中心にした画面へ組み替える。**`docs/ui-mock/claude/CHATGPT_PROMPT.md`の「左メニューは既存の6区分・約28項目のまま」という制約は外す。** 機能は消さず、置き場所を変える。
+- 進め方（小さいPRに分ける）：(a) 営業案件を1つ開くと、概要・品番／進捗・催促／メール／資料／記憶・判断／相談準備／相談履歴／ToDoをタブで切り替える「案件画面」を作る → (b) 左メニューをDECISIONS.mdの区分（54行目）に沿って整理する → (c) 重複した入口を片付ける。
+- 今回の作業範囲：(a)のみ。変更は`src/AnkenDesk.App/`の新しい案件画面、既存の案件別画面に「案件を固定して表示する」引数を足す変更、`MainForm`の移動先の振り分け。Core・DB・保存形式は変えない。
+- ChatGPTへ：この作業が終わるまで、`src/AnkenDesk.App/`の`MainForm.cs`・`SalesProjectsForm.cs`・`ProjectProgressForm.cs`・`ProjectConsultationForm.cs`・`ProjectConsultationHistoryForm.cs`・`ProjectMemoryForm.cs`・`LocalDocumentsForm.cs`・`MailTrackingForm.cs`・`ExistingTodoForm.cs`を大きく変えないでほしい。
+
 ### 2026-12-11 Claude：PDFの本文検索（PR #56）
 
 - やったこと：資料保管庫の「ローカル本文検索」で、PDFの中の文字を探せるようにした。日本語（ToUnicode、Shift-JIS/UCS-2/EUC系CMap）、欧文、PDF 1.5以降の圧縮構造、追記更新、フォームXObject、Flate/LZW/ASCII85/ASCIIHex/RunLength。康煕部首・CJK互換漢字は通常の漢字に直す。暗号化PDF・中身がPDFでないもの・文字を持たないPDF（スキャン）は「本文対象外」に数える。
