@@ -430,5 +430,40 @@ namespace AnkenDesk.Core.Tests
                 Assert.Empty(db.ListChildProjects(child.Id));
             }
         }
+
+        [Fact]
+        public void Project_path_joins_names_from_the_top_project_down()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var top = db.AddSalesProject("ダミー親", "見積依頼", "", Now);
+                var child = db.AddSalesProject("ダミー子", "価格", "", null, top.Id, null, Now);
+                var grandchild = db.AddSalesProject("ダミー孫", "納期", "", null, child.Id, null, Now);
+                var all = db.ListSalesProjects().ToDictionary(p => p.Id);
+                Assert.Equal("ダミー親", ProjectPaths.PathOf(top.Id, all));
+                Assert.Equal("ダミー親 ＞ ダミー子 ＞ ダミー孫", ProjectPaths.PathOf(grandchild.Id, all));
+                Assert.Equal("", ProjectPaths.PathOf(Guid.NewGuid(), all));
+                all.Remove(top.Id); // 親が一覧に無いときは、たどれたところまで
+                Assert.Equal("ダミー子 ＞ ダミー孫", ProjectPaths.PathOf(grandchild.Id, all));
+            }
+        }
+
+        [Fact]
+        public void Home_search_can_also_look_at_extra_fields_such_as_company_and_project()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var client = db.AddClient("ダミーA社　試作");
+                Quote(db, client.Id, "S-1");
+                var rows = Home.Build(db.ListAnkens(), db.ListAllAnkenSuppliers(), Now.Date);
+                Assert.Empty(Home.Filter(rows, HomeFilter.All, "ダミー親案件"));
+                Assert.Single(Home.Filter(rows, HomeFilter.All, "ダミー親案件", r => new[] { "ダミー親案件 ＞ ダミー子" }));
+                Assert.Single(Home.Filter(rows, HomeFilter.All, "S-1 ダミー子", r => new[] { "ダミー親案件 ＞ ダミー子" })); // 語ごとに、どの項目に含まれてもよい
+                Assert.Empty(Home.Filter(rows, HomeFilter.All, "S-1 別の語", r => new[] { "ダミー親案件" }));
+                Assert.Single(Home.Filter(rows, HomeFilter.All, "S-1", r => new[] { "", null! })); // 空の項目は無視する
+            }
+        }
     }
 }

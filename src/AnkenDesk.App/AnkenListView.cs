@@ -20,8 +20,14 @@ namespace AnkenDesk.App
         private readonly DataGridView _grid = new DataGridView();
         private readonly TextBox _search = new TextBox();
         private readonly ComboBox _status = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly ComboBox _company = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly Label _count = new Label();
         private IReadOnlyList<HomeRow> _rows = new List<HomeRow>();
+        private HierarchyLabels? _labels;
+        private bool _binding;
+
+        private const string AllCompanies = "すべて";
+        private const string NoCompany = "得意先未設定";
 
         private readonly Action<long> _openAnken;
 
@@ -52,22 +58,33 @@ namespace AnkenDesk.App
             layout.Controls.Add(title, 0, 0);
             layout.Controls.Add(sub, 0, 1);
 
-            var filters = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = new Padding(3, 0, 3, 0) };
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65));
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
+            var filters = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Margin = new Padding(3, 0, 3, 0) };
+            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
             filters.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
             filters.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            filters.Controls.Add(new Label { Text = "検索（品番・日付・調達先）", Dock = DockStyle.Fill }, 0, 0);
-            filters.Controls.Add(new Label { Text = "状態", Dock = DockStyle.Fill }, 1, 0);
+            filters.Controls.Add(new Label { Text = "検索（品番・日付・調達先・得意先・営業案件）", Dock = DockStyle.Fill, AutoEllipsis = true }, 0, 0);
+            filters.Controls.Add(new Label { Text = "得意先（会社）", Dock = DockStyle.Fill }, 1, 0);
+            filters.Controls.Add(new Label { Text = "状態", Dock = DockStyle.Fill }, 2, 0);
             _search.Dock = DockStyle.Top;
             _search.TextChanged += (s, e) => Apply();
             filters.Controls.Add(_search, 0, 1);
+            _company.Dock = DockStyle.Top;
+            _company.SelectedIndexChanged += (s, e) =>
+            {
+                if (!_binding)
+                {
+                    Apply();
+                }
+            };
+            filters.Controls.Add(_company, 1, 1);
             _status.Dock = DockStyle.Top;
             _status.Items.Add("すべて");
             _status.Items.AddRange(AnkenStatus.All);
             _status.SelectedIndex = 0;
             _status.SelectedIndexChanged += (s, e) => Apply();
-            filters.Controls.Add(_status, 1, 1);
+            filters.Controls.Add(_status, 2, 1);
             layout.Controls.Add(filters, 0, 2);
 
             var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(3, 0, 3, 0) };
@@ -104,7 +121,9 @@ namespace AnkenDesk.App
             _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(247, 248, 246);
             _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             AddColumn("依頼日", 110);
+            AddColumn("得意先（会社）", 150);
             AddColumn("得意先・種別", 190);
+            AddColumn("営業案件", 200);
             AddColumn("品番", 170);
             AddColumn("品名", 170);
             AddColumn("備考", 130);
@@ -139,14 +158,47 @@ namespace AnkenDesk.App
             var today = DateTime.Today;
             _rows = Home.Build(_services.Db.ListAnkens(), _services.Db.ListAllAnkenSuppliers(), today)
                 .OrderByDescending(r => r.Anken.RequestDate).ThenByDescending(r => r.Anken.Id).ToList();
+            _labels = HierarchyLabels.Load(_services.Db);
+            BindCompanies();
             Apply();
+        }
+
+        /// <summary>得意先（会社）の絞り込み候補を作り直す。選んでいた会社が残っていれば、そのまま選ぶ。</summary>
+        private void BindCompanies()
+        {
+            var keep = _company.SelectedItem as string;
+            _binding = true;
+            try
+            {
+                _company.Items.Clear();
+                _company.Items.Add(AllCompanies);
+                foreach (var name in _labels!.Companies)
+                {
+                    _company.Items.Add(name);
+                }
+
+                _company.Items.Add(NoCompany);
+                var index = keep == null ? 0 : _company.Items.IndexOf(keep);
+                _company.SelectedIndex = index < 0 ? 0 : index;
+            }
+            finally
+            {
+                _binding = false;
+            }
         }
 
         private void Apply()
         {
             var keep = _grid.CurrentRow == null ? -1 : (_grid.CurrentRow.Tag is HomeRow r0 ? r0.Anken.Id : -1);
             var status = _status.SelectedIndex <= 0 ? null : (string)_status.SelectedItem!;
-            var rows = Home.Filter(_rows, HomeFilter.All, _search.Text).Where(r => status == null || r.Anken.Status == status).ToList();
+            var labels = _labels ?? HierarchyLabels.Load(_services.Db);
+            // 先頭は「すべて」、末尾は「得意先未設定」。会社名がこの2つと同じでも取り違えないよう、位置で判断する。
+            var unsetOnly = _company.Items.Count > 1 && _company.SelectedIndex == _company.Items.Count - 1;
+            var company = _company.SelectedIndex <= 0 || unsetOnly ? null : (string)_company.SelectedItem!;
+            var rows = Home.Filter(_rows, HomeFilter.All, _search.Text, r => new[] { labels.Company(r.Anken.ClientId), labels.Project(r.Anken.Id) })
+                .Where(r => status == null || r.Anken.Status == status)
+                .Where(r => unsetOnly ? labels.Company(r.Anken.ClientId).Length == 0 : company == null || labels.Company(r.Anken.ClientId) == company)
+                .ToList();
 
             _grid.Rows.Clear();
             foreach (var r in rows)
@@ -154,7 +206,9 @@ namespace AnkenDesk.App
                 var a = r.Anken;
                 var idx = _grid.Rows.Add(
                     a.RequestDate.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture),
+                    labels.Company(a.ClientId),
                     a.ClientName,
+                    labels.Project(a.Id),
                     a.PartNumber,
                     a.PartName,
                     a.Note,

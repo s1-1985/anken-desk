@@ -49,8 +49,8 @@ namespace AnkenDesk.App
 
                 return null;
             });
-            var up = Button("上へ", false, 330, 212, () => Move(-1));
-            var down = Button("下へ", false, 330, 260, () => Move(1));
+            var up = Button("上へ", false, 330, 212, () => MoveKind(-1));
+            var down = Button("下へ", false, 330, 260, () => MoveKind(1));
             var close = UiStyle.CreateButton("閉じる", false, 150);
             close.Left = 330; close.Top = 440;
             close.Click += (s, e) => Close();
@@ -74,7 +74,7 @@ namespace AnkenDesk.App
 
         private string Selected() => _list.SelectedItem as string ?? throw new InvalidOperationException("一覧から種類を選んでください。");
 
-        private string Move(int step)
+        private string MoveKind(int step)
         {
             var kind = Selected();
             var kinds = _services.Db.ListProjectKinds().ToList();
