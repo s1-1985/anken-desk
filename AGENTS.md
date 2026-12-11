@@ -1,5 +1,7 @@
 # 開発AIへの共通指示
 
+**共同開発（2026-12-11〜）:** ClaudeとChatGPTが並行して開発する。着手前・着手時・終了時の手順と引き継ぎ記録は [COLLABORATION.md](COLLABORATION.md) に従う。開いているPRを着手中の宣言とみなし、同じファイルを大きく変える作業は避ける。
+
 **必読・最新決定:** [DECISIONS.md](DECISIONS.md) を最初に読み、32項目の確定仕様と追加課金禁止を次期開発の優先要件とする。
 進捗・検証結果は [STATUS.md](STATUS.md)、要件差分は [GAP_ANALYSIS.md](GAP_ANALYSIS.md)、AI方式の根拠・未実証条件は [PHASE0_AI_FEASIBILITY.md](PHASE0_AI_FEASIBILITY.md)、経緯は [DEVLOG.md](DEVLOG.md) を確認する。テンプレート欠落を仮ファイルで埋めて配布・検証成功としない。
 開始時に README.md、VISION.md、ARCHITECTURE.md、DATA_MANAGEMENT.md、OUTLOOK.md、MEMORY.md、AI_INTEGRATION.md、AI_AGENT.md、UI_DESIGN.md、ROADMAP.md および従来の HANDOFF.md / CLAUDE.md を読む。
