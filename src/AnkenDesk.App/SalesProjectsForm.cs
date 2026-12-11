@@ -208,7 +208,7 @@ namespace AnkenDesk.App
 
         void IProjectScopedView.RefreshView()
         {
-            if (!_dirty) LoadProject(_active == null ? null : _services.Db.GetSalesProject(_active.Id));
+            if (!HasPendingInput) LoadProject(_active == null ? null : _services.Db.GetSalesProject(_active.Id));
             else RefreshQuotes();
         }
 
@@ -252,8 +252,11 @@ namespace AnkenDesk.App
             _customerNote.Text = isChild ? "（親の案件に合わせる）" : project != null && project.ChildCount > 0 ? "（中の案件にも同じ得意先が付く）" : "";
             var parent = isChild ? _services.Db.GetSalesProject(project!.ParentId!.Value) : null;
             _parent.Text = isChild ? (parent?.Name ?? "（見つかりません）") : "なし（得意先の直下）";
-            _due.Checked = project?.DueDate.HasValue == true;
+            // 日付を先に入れる（日付を変えるとチェックが付き直すことがあるため、チェックは最後に合わせる）
             _due.Value = project?.DueDate ?? DateTime.Today;
+            _due.Checked = project?.DueDate.HasValue == true;
+            _partNumber.Text = ""; // 入力途中の品番は、その案件のものなので持ち越さない
+            _partName.Text = "";
             _loading = false;
             _dirty = false;
             RefreshQuotes();
@@ -316,7 +319,7 @@ namespace AnkenDesk.App
         {
             var quote = SelectedQuote();
             if (!ConfirmDiscard()) return;
-            if (_dirty) LoadProject(_active == null ? null : _services.Db.GetSalesProject(_active.Id));
+            if (HasPendingInput) LoadProject(_active == null ? null : _services.Db.GetSalesProject(_active.Id));
             _services.NavigateToAnken?.Invoke(quote.Id);
         }
 
@@ -334,19 +337,22 @@ namespace AnkenDesk.App
 
         private void EditKinds()
         {
+            string? renamed;
             using (var kinds = new ProjectKindsForm(_services))
             {
                 kinds.ShowDialog(this);
+                renamed = kinds.Renamed(_kind.Text.Trim());
             }
 
-            var text = _kind.Text;
+            // 種類の名前を変えたら、保存していない入力があっても、種別欄をその新しい名前に合わせる（古い名前を書き戻さない）
+            var text = renamed ?? _kind.Text;
             var wasLoading = _loading;
             _loading = true;
             _kind.Items.Clear();
             _kind.Items.AddRange(_services.Db.ListProjectKinds().Cast<object>().ToArray());
             _kind.Text = text;
             _loading = wasLoading;
-            if (_active != null && !_dirty)
+            if (_active != null && !HasPendingInput)
             {
                 // 種類の名前を変えると、案件の種別もそろう。保存していない入力が無ければ読み直す
                 LoadProject(_services.Db.GetSalesProject(_active.Id));
@@ -477,7 +483,10 @@ namespace AnkenDesk.App
             LoadProject(_services.Db.GetSalesProject(id));
         }
 
-        private bool ConfirmDiscard() => !_dirty || MessageBox.Show(this, "保存していない編集内容を破棄して進みますか？", Text,
+        // 「品番を追加」を押していない品番の入力も、保存していない入力として扱う
+        private bool HasPendingInput => _dirty || _partNumber.Text.Trim().Length > 0 || _partName.Text.Trim().Length > 0;
+
+        private bool ConfirmDiscard() => !HasPendingInput || MessageBox.Show(this, "保存していない編集内容を破棄して進みますか？", Text,
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
         private Button Button(string text, Action action, int width)

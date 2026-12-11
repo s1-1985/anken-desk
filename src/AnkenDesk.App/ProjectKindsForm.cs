@@ -15,6 +15,7 @@ namespace AnkenDesk.App
         private readonly AppServices _services;
         private readonly ListBox _list = new ListBox { Left = 16, Top = 44, Width = 300, Height = 330, IntegralHeight = false };
         private readonly TextBox _name = new TextBox { Left = 16, Top = 388, Width = 300, MaxLength = 100 };
+        private readonly System.Collections.Generic.List<(string Old, string New)> _renames = new System.Collections.Generic.List<(string Old, string New)>();
 
         public ProjectKindsForm(AppServices services)
         {
@@ -34,6 +35,7 @@ namespace AnkenDesk.App
             {
                 var old = Selected();
                 _services.Db.RenameProjectKind(old, _name.Text);
+                _renames.Add((old, _name.Text.Trim()));
                 return _name.Text.Trim();
             });
             var delete = Button("削除", false, 330, 140, () =>
@@ -56,6 +58,18 @@ namespace AnkenDesk.App
 
             Controls.AddRange(new Control[] { help, _list, _name, add, rename, delete, up, down, close });
             Load += (s, e) => Reload(null);
+        }
+
+        /// <summary>この画面で名前を変えた種類なら、変更後の名前（何度か変えたときは最後の名前）。変えていなければnull。</summary>
+        public string? Renamed(string kind)
+        {
+            string? result = null;
+            foreach (var (old, renamedTo) in _renames)
+            {
+                if (old == (result ?? kind)) result = renamedTo;
+            }
+
+            return result;
         }
 
         private string Selected() => _list.SelectedItem as string ?? throw new InvalidOperationException("一覧から種類を選んでください。");

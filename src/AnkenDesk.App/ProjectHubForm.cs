@@ -72,28 +72,37 @@ namespace AnkenDesk.App
             ClientSize = new Size(1180, 820);
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(12, 12, 12, 4) };
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 108));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            // 得意先（会社）で絞り込み、案件は得意先→案件→中の案件の順に並べる（PROJECT_HIERARCHY.md）
-            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6 };
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70));
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220));
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60));
+            // 得意先（会社）で絞り込み、案件は得意先→案件→中の案件の順に並べる（PROJECT_HIERARCHY.md）。
+            // 本体の最小幅（1000px）でも案件の欄が十分な幅を持つよう、2段にする：
+            //   1段目　得意先［絞り込み］　　　　　　　　［完了した案件も選ぶ］［新しい営業案件］
+            //   2段目　案件　［案件の選択（残りの幅すべて）］
+            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 2 };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190));
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            header.RowStyles.Add(new RowStyle(SizeType.Absolute, 52)); // ボタンの高さ40px＋余白
+            header.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
             var bold = new Font("BIZ UDPGothic", 12F, FontStyle.Bold);
             header.Controls.Add(new Label { Text = "得意先", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = bold }, 0, 0);
             _customer.Font = new Font("BIZ UDPGothic", 12F);
+            _customer.Dock = DockStyle.None;
+            _customer.Anchor = AnchorStyles.Left;
+            _customer.Width = 300;
             header.Controls.Add(_customer, 1, 0);
-            header.Controls.Add(new Label { Text = "案件", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleRight, Font = bold }, 2, 0);
-            _project.Font = new Font("BIZ UDPGothic", 12F);
-            header.Controls.Add(_project, 3, 0);
-            header.Controls.Add(_closed, 4, 0);
+            header.Controls.Add(_closed, 2, 0);
             var create = UiStyle.CreateButton("新しい営業案件", false, 190);
             create.Click += (s, e) => SwitchTo(null, ProjectTab.Overview);
-            header.Controls.Add(create, 5, 0);
+            header.Controls.Add(create, 3, 0);
+            header.Controls.Add(new Label { Text = "案件", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = bold }, 0, 1);
+            _project.Font = new Font("BIZ UDPGothic", 12F);
+            _project.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            _project.Dock = DockStyle.None;
+            header.Controls.Add(_project, 1, 1);
+            header.SetColumnSpan(_project, 3);
             root.Controls.Add(header, 0, 0);
 
             _tabs.Font = new Font("BIZ UDPGothic", 11F);
