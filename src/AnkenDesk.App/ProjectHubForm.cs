@@ -55,7 +55,8 @@ namespace AnkenDesk.App
         };
 
         private readonly AppServices _services;
-        private readonly ComboBox _project = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, FormattingEnabled = true, DisplayMember = nameof(SalesProject.Name) };
+        private readonly ComboBox _project = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, FormattingEnabled = true, MaxDropDownItems = 20 };
+        private readonly ComboBox _customer = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = nameof(CustomerFilter.Name) };
         private readonly CheckBox _closed = new CheckBox { Text = "完了した案件も選ぶ", AutoSize = true, Anchor = AnchorStyles.Left };
         private readonly TabControl _tabs = new TabControl { Dock = DockStyle.Fill };
         private readonly Dictionary<ProjectTab, TabPage> _pages = new Dictionary<ProjectTab, TabPage>();
@@ -74,18 +75,25 @@ namespace AnkenDesk.App
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4 };
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
+            // 得意先（会社）で絞り込み、案件は得意先→案件→中の案件の順に並べる（PROJECT_HIERARCHY.md）
+            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6 };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200));
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200));
-            header.Controls.Add(new Label { Text = "営業案件", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("BIZ UDPGothic", 12F, FontStyle.Bold) }, 0, 0);
+            var bold = new Font("BIZ UDPGothic", 12F, FontStyle.Bold);
+            header.Controls.Add(new Label { Text = "得意先", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = bold }, 0, 0);
+            _customer.Font = new Font("BIZ UDPGothic", 12F);
+            header.Controls.Add(_customer, 1, 0);
+            header.Controls.Add(new Label { Text = "案件", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleRight, Font = bold }, 2, 0);
             _project.Font = new Font("BIZ UDPGothic", 12F);
-            header.Controls.Add(_project, 1, 0);
-            header.Controls.Add(_closed, 2, 0);
+            header.Controls.Add(_project, 3, 0);
+            header.Controls.Add(_closed, 4, 0);
             var create = UiStyle.CreateButton("新しい営業案件", false, 190);
             create.Click += (s, e) => SwitchTo(null, ProjectTab.Overview);
-            header.Controls.Add(create, 3, 0);
+            header.Controls.Add(create, 5, 0);
             root.Controls.Add(header, 0, 0);
 
             _tabs.Font = new Font("BIZ UDPGothic", 11F);
@@ -103,20 +111,24 @@ namespace AnkenDesk.App
 
             _project.Format += (s, e) =>
             {
-                if (e.ListItem is SalesProject p) e.Value = (p.IsClosed ? "【完了】" : "【進行中】") + p.Name + "　/ " + p.Kind + " / 品番 " + p.QuoteCount + "件";
+                if (e.ListItem is ProjectTree.Node n)
+                    e.Value = n.Indent + (n.Project.IsClosed ? "【完了】" : "【進行中】") + n.Project.Name + "　/ " + n.Project.Kind + " / 品番 " + n.Project.QuoteCount + "件"
+                        + (n.Depth == 0 && Filter == null ? "　/ " + ProjectTree.CustomerLabel(n.Project) : "");
             };
             _project.SelectionChangeCommitted += (s, e) =>
             {
-                var chosen = (_project.SelectedItem as SalesProject)?.Id;
+                var chosen = (_project.SelectedItem as ProjectTree.Node)?.Project.Id;
                 if (chosen != _projectId && !SwitchTo(chosen, ActiveTab)) BindProjects(); // 取りやめたら元の案件の表示に戻す
             };
             _closed.CheckedChanged += (s, e) => { if (!_binding) BindProjects(); };
+            _customer.SelectionChangeCommitted += (s, e) => { if (!_binding) BindProjects(); };
             FormClosing += (s, e) => { if (!ConfirmLeaveAll()) e.Cancel = true; };
 
             _projectId = projectId;
             var project = projectId.HasValue ? _services.Db.GetSalesProject(projectId.Value) : null;
             if (project == null) _projectId = null;
             if (project?.IsClosed == true) _closed.Checked = true;
+            BindCustomers(project?.CustomerId);
             BindProjects();
             ShowTab(tab);
         }
@@ -147,7 +159,9 @@ namespace AnkenDesk.App
             if (!ConfirmLeaveAll()) return false;
             DisposeViews();
             _projectId = projectId;
-            if (projectId.HasValue && _services.Db.GetSalesProject(projectId.Value)?.IsClosed == true) _closed.Checked = true;
+            var target = projectId.HasValue ? _services.Db.GetSalesProject(projectId.Value) : null;
+            if (target?.IsClosed == true) _closed.Checked = true;
+            if (target != null && Filter != null && !Filter.Matches(target)) FollowCustomerOf(target); // 絞り込みの外の案件を開くときは、その得意先に合わせる
             BindProjects();
             ShowTab(tab);
             return true;
@@ -165,15 +179,43 @@ namespace AnkenDesk.App
             _binding = true;
             try
             {
-                var projects = _services.Db.ListSalesProjects().Where(p => _closed.Checked || !p.IsClosed || p.Id == _projectId).ToList();
+                var filter = Filter;
+                var projects = ProjectTree.Order(_services.Db.ListSalesProjects()
+                    .Where(p => (_closed.Checked || !p.IsClosed || p.Id == _projectId) && (filter == null || filter.Matches(p) || p.Id == _projectId)));
                 _project.DataSource = projects;
-                _project.SelectedItem = projects.FirstOrDefault(p => p.Id == _projectId);
+                _project.SelectedItem = projects.FirstOrDefault(p => p.Project.Id == _projectId);
                 if (_projectId == null) _project.SelectedIndex = -1;
-                Text = _projectId == null ? "営業案件（新規）" : "営業案件：" + ((_project.SelectedItem as SalesProject)?.Name ?? "");
+                Text = _projectId == null ? "営業案件（新規）" : "営業案件：" + ((_project.SelectedItem as ProjectTree.Node)?.Project.Name ?? "");
             }
             finally
             {
                 _binding = false;
+            }
+        }
+
+        private CustomerFilter? Filter => _customer.SelectedItem as CustomerFilter is { All: false } f ? f : null;
+
+        // 案件の得意先に絞り込みを合わせる（未設定の案件なら「得意先未設定」）。
+        private void FollowCustomerOf(SalesProject project) => BindCustomers(project.CustomerId, !project.CustomerId.HasValue);
+
+        private void BindCustomers(long? select, bool selectUnset = false)
+        {
+            var wasBinding = _binding;
+            _binding = true;
+            try
+            {
+                var keep = select.HasValue ? select : (_customer.SelectedItem as CustomerFilter)?.Id;
+                var keepUnset = selectUnset || (!select.HasValue && (_customer.SelectedItem as CustomerFilter)?.Unset == true);
+                var items = new List<CustomerFilter> { CustomerFilter.Everyone() };
+                items.AddRange(_services.Db.ListCustomers().Select(c => new CustomerFilter(c.Id, c.Name + "（案件 " + c.ProjectCount + "）")));
+                items.Add(CustomerFilter.NotSet());
+                _customer.DataSource = items;
+                _customer.DisplayMember = nameof(CustomerFilter.Name);
+                _customer.SelectedItem = keepUnset ? items.Last() : items.FirstOrDefault(i => !i.All && !i.Unset && i.Id == keep) ?? items[0];
+            }
+            finally
+            {
+                _binding = wasBinding;
             }
         }
 
@@ -208,8 +250,9 @@ namespace AnkenDesk.App
             switch (tab)
             {
                 case ProjectTab.Overview:
-                    var overview = new SalesProjectsForm(_services, id, true);
+                    var overview = new SalesProjectsForm(_services, id, true, Filter?.Id);
                     overview.ProjectSaved += OnProjectSaved;
+                    overview.OpenProjectRequested += other => SwitchTo(other, ProjectTab.Overview);
                     return overview;
                 case ProjectTab.Progress:
                     return new ProjectProgressForm(_services, id);
@@ -233,6 +276,9 @@ namespace AnkenDesk.App
         {
             var created = _projectId != id;
             _projectId = id;
+            BindCustomers(null); // 件数と、得意先を変えたときの絞り込みを合わせる
+            var saved = _services.Db.GetSalesProject(id);
+            if (saved != null && Filter != null && !Filter.Matches(saved)) FollowCustomerOf(saved);
             BindProjects();
             if (!created) return;
             foreach (var tab in _views.Keys.Where(t => t != ProjectTab.Overview).ToList())
@@ -271,6 +317,32 @@ namespace AnkenDesk.App
 
             _views.Clear();
             foreach (var page in _pages.Values) page.Controls.Clear();
+        }
+
+        /// <summary>上の欄の得意先の絞り込み。「すべて」「得意先未設定」と、各得意先。</summary>
+        private sealed class CustomerFilter
+        {
+            public CustomerFilter(long? id, string name, bool all = false, bool unset = false)
+            {
+                Id = id;
+                Name = name;
+                All = all;
+                Unset = unset;
+            }
+
+            public long? Id { get; }
+
+            public string Name { get; }
+
+            public bool All { get; }
+
+            public bool Unset { get; }
+
+            public static CustomerFilter Everyone() => new CustomerFilter(null, "すべての得意先", all: true);
+
+            public static CustomerFilter NotSet() => new CustomerFilter(null, "（" + ProjectTree.NoCustomer + "）", unset: true);
+
+            public bool Matches(SalesProject p) => All || (Unset ? !p.CustomerId.HasValue : p.CustomerId == Id);
         }
     }
 }

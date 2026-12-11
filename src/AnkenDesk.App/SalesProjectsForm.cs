@@ -21,6 +21,18 @@ namespace AnkenDesk.App
             AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             AutoGenerateColumns = false, RowHeadersVisible = false };
         private readonly ComboBox _unassigned = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Label" };
+        private readonly ComboBox _customer = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = nameof(CustomerChoice.Name) };
+        private readonly Label _customerNote = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
+        private readonly Label _parent = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
+        private readonly DateTimePicker _due = new DateTimePicker { Width = 200, MinimumSize = new Size(200, 0), Anchor = AnchorStyles.Left, Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy/MM/dd", ShowCheckBox = true, Checked = false };
+        private readonly DataGridView _parts = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            AutoGenerateColumns = false, RowHeadersVisible = false };
+        private readonly TextBox _partNumber = new TextBox { Dock = DockStyle.Fill, MaxLength = 100 };
+        private readonly TextBox _partName = new TextBox { Dock = DockStyle.Fill, MaxLength = 200 };
+        private readonly ListBox _children = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, FormattingEnabled = true };
+        private readonly TabControl _lowerTabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(14, 6) };
+        private readonly long? _defaultCustomer;
         private SalesProject? _active;
         private bool _dirty;
         private bool _loading;
@@ -35,16 +47,24 @@ namespace AnkenDesk.App
         /// projectIdがnullなら新規として開く。
         /// </summary>
         public SalesProjectsForm(AppServices services, Guid? projectId, bool singleProject)
+            : this(services, projectId, singleProject, null)
+        {
+        }
+
+        /// <summary>defaultCustomerIdは、新規のときに最初から選んでおく得意先（案件画面で得意先を絞り込んでいるとき）。</summary>
+        public SalesProjectsForm(AppServices services, Guid? projectId, bool singleProject, long? defaultCustomerId)
         {
             _services = services;
+            _defaultCustomer = defaultCustomerId;
             UiStyle.Apply(this);
             Text = "営業案件（親）";
             ClientSize = new Size(1000, 760);
             _projects.FormattingEnabled = true;
             _projects.Format += (s, e) =>
             {
-                if (e.ListItem is SalesProject project)
-                    e.Value = (project.IsClosed ? "【完了】" : "【進行中】") + project.Name + " / " + project.Kind + " / " + project.QuoteCount + "件";
+                if (e.ListItem is ProjectTree.Node node)
+                    e.Value = node.Indent + (node.Project.IsClosed ? "【完了】" : "【進行中】") + node.Project.Name + " / " + node.Project.Kind + " / " + node.Project.QuoteCount + "件"
+                        + (node.Depth == 0 ? " / " + ProjectTree.CustomerLabel(node.Project) : "");
             };
             // 種類は登録制（schema 12）。DBの一覧を候補に出す。一覧に無い種類も入力できる（従来どおり）。
             _kind.Items.AddRange(_services.Db.ListProjectKinds().Cast<object>().ToArray());
@@ -65,7 +85,7 @@ namespace AnkenDesk.App
             selectionActions.Height = 140;
             var open = Button("選択した案件を開く", () =>
             {
-                var project = _projects.SelectedItem as SalesProject;
+                var project = (_projects.SelectedItem as ProjectTree.Node)?.Project;
                 if (project != null && ConfirmDiscard()) LoadProject(_services.Db.GetSalesProject(project.Id));
             }, 185);
             selectionActions.Controls.Add(open);
@@ -98,26 +118,41 @@ namespace AnkenDesk.App
             }, 115));
             upper.Controls.Add(selection, 0, 0);
 
-            var editor = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 5 };
-            editor.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 75));
+            var editor = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 8 };
+            editor.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
             editor.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
             editor.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
             editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
             editor.Controls.Add(Caption("案件名"), 0, 0); editor.Controls.Add(_name, 1, 0);
-            editor.Controls.Add(Caption("種別"), 0, 1); editor.Controls.Add(_kind, 1, 1);
-            editor.Controls.Add(Caption("目的・メモ"), 0, 2); editor.Controls.Add(_purpose, 1, 2);
-            editor.Controls.Add(_closed, 1, 3);
+            var customerRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = new Padding(0) };
+            customerRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            customerRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            customerRow.Controls.Add(_customer, 0, 0); customerRow.Controls.Add(_customerNote, 1, 0);
+            editor.Controls.Add(Caption("得意先"), 0, 1); editor.Controls.Add(customerRow, 1, 1);
+            editor.Controls.Add(Caption("親の案件"), 0, 2); editor.Controls.Add(_parent, 1, 2);
+            var kindRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = new Padding(0) };
+            kindRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            kindRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+            kindRow.Controls.Add(_kind, 0, 0);
+            kindRow.Controls.Add(Button("種類の登録…", EditKinds, 160), 1, 0);
+            editor.Controls.Add(Caption("種別"), 0, 3); editor.Controls.Add(kindRow, 1, 3);
+            editor.Controls.Add(Caption("期限"), 0, 4); editor.Controls.Add(_due, 1, 4);
+            editor.Controls.Add(Caption("目的・メモ"), 0, 5); editor.Controls.Add(_purpose, 1, 5);
+            editor.Controls.Add(_closed, 1, 6);
             var save = UiStyle.CreateButton("保存", true, 120);
             save.Click += (s, e) => Run(SaveProject);
-            editor.Controls.Add(save, 1, 4);
+            editor.Controls.Add(save, 1, 7);
             upper.Controls.Add(editor, 1, 0);
             root.Controls.Add(upper, 0, 1);
             root.Controls.Add(_current, 0, 2);
 
-            var lower = new Panel { Dock = DockStyle.Fill };
+            var lower = new TabPage("見積のある品番") { BackColor = UiStyle.Background };
             foreach (var column in new[] { new[] { "ClientName", "得意先・種別" }, new[] { "PartNumber", "品番" }, new[] { "PartName", "品名" }, new[] { "Status", "見積状態" } })
                 _quotes.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = column[0], HeaderText = column[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
             lower.Controls.Add(_quotes);
@@ -133,12 +168,17 @@ namespace AnkenDesk.App
             quoteActions.Controls.Add(Button("関連を解除", UnlinkSelected, 140));
             quoteActions.Controls.Add(Button("読み直す", () => { if (ConfirmDiscard()) { ReloadList(_active?.Id); LoadProject(_active == null ? null : _services.Db.GetSalesProject(_active.Id)); } }, 140));
             lower.Controls.Add(quoteActions);
-            root.Controls.Add(lower, 0, 3);
+            _lowerTabs.TabPages.Add(lower);
+            _lowerTabs.TabPages.Add(BuildPartsPage());
+            _lowerTabs.TabPages.Add(BuildChildrenPage());
+            root.Controls.Add(_lowerTabs, 0, 3);
             Controls.Add(root);
             _name.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _kind.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _purpose.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _closed.CheckedChanged += (s, e) => { if (!_loading) _dirty = true; };
+            _customer.SelectedIndexChanged += (s, e) => { if (!_loading) _dirty = true; };
+            _due.ValueChanged += (s, e) => { if (!_loading) _dirty = true; };
             if (singleProject)
             {
                 selection.Visible = false;
@@ -152,6 +192,12 @@ namespace AnkenDesk.App
 
         /// <summary>保存した（新規作成を含む）営業案件のID。案件画面が表示を合わせるのに使う。</summary>
         public event Action<Guid>? ProjectSaved;
+
+        /// <summary>
+        /// 親の案件・子の案件を開くとき。案件画面はこれで表示する案件を切り替える。
+        /// 受け手が無い（単独の画面）ときは、この画面で開く。
+        /// </summary>
+        public event Action<Guid>? OpenProjectRequested;
 
         void IProjectScopedView.LockProject()
         {
@@ -168,11 +214,15 @@ namespace AnkenDesk.App
 
         private void SaveProject()
         {
+            var customer = (_customer.SelectedItem as CustomerChoice)?.Id;
+            DateTime? due = _due.Checked ? _due.Value.Date : (DateTime?)null;
             if (_active == null)
-                _active = _services.Db.AddSalesProject(_name.Text, _kind.Text, _purpose.Text, DateTimeOffset.Now);
+                _active = _services.Db.AddSalesProject(_name.Text, _kind.Text, _purpose.Text, customer, null, due, DateTimeOffset.Now);
             else
             {
-                _services.Db.UpdateSalesProject(_active.Id, _active.Revision, _name.Text, _kind.Text, _purpose.Text, _closed.Checked, DateTimeOffset.Now);
+                // 子の案件の得意先は親に合わせる（画面では変えられない）ので、今の得意先のまま保存する
+                if (_active.ParentId.HasValue) customer = _active.CustomerId;
+                _services.Db.UpdateSalesProject(_active.Id, _active.Revision, _name.Text, _kind.Text, _purpose.Text, _closed.Checked, customer, due, DateTimeOffset.Now);
                 _active = _services.Db.GetSalesProject(_active.Id);
             }
             ReloadList(_active!.Id);
@@ -182,9 +232,9 @@ namespace AnkenDesk.App
 
         private void ReloadList(Guid? selected)
         {
-            var projects = new List<SalesProject>(_services.Db.ListSalesProjects());
+            var projects = ProjectTree.Order(_services.Db.ListSalesProjects());
             _projects.DataSource = projects;
-            if (selected.HasValue) _projects.SelectedItem = projects.FirstOrDefault(p => p.Id == selected.Value);
+            if (selected.HasValue) _projects.SelectedItem = projects.FirstOrDefault(p => p.Project.Id == selected.Value);
         }
 
         private void LoadProject(SalesProject? project)
@@ -196,6 +246,14 @@ namespace AnkenDesk.App
             _purpose.Text = project?.Purpose ?? "";
             _closed.Checked = project?.IsClosed ?? false;
             _closed.Enabled = project != null;
+            BindCustomers(project == null ? _defaultCustomer : project.CustomerId);
+            var isChild = project?.ParentId.HasValue == true;
+            _customer.Enabled = !isChild;
+            _customerNote.Text = isChild ? "（親の案件に合わせる）" : project != null && project.ChildCount > 0 ? "（中の案件にも同じ得意先が付く）" : "";
+            var parent = isChild ? _services.Db.GetSalesProject(project!.ParentId!.Value) : null;
+            _parent.Text = isChild ? (parent?.Name ?? "（見つかりません）") : "なし（得意先の直下）";
+            _due.Checked = project?.DueDate.HasValue == true;
+            _due.Value = project?.DueDate ?? DateTime.Today;
             _loading = false;
             _dirty = false;
             RefreshQuotes();
@@ -208,7 +266,11 @@ namespace AnkenDesk.App
             _unassigned.DataSource = _services.Db.ListAnkens().Where(a => !links.ContainsKey(a.Id)).Select(a => new QuoteChoice(a)).ToList();
             _unassigned.Enabled = _active != null;
             _current.Text = _active == null ? "新規営業案件：先に名前を入力して保存する。" :
-                "表示中：" + _active.Name + (_active.IsClosed ? "　【完了】" : "　【進行中】") + "　関連する品番別見積：" + _quotes.Rows.Count + "件";
+                "表示中：" + _active.Name + (_active.IsClosed ? "　【完了】" : "　【進行中】") + "　得意先：" + ProjectTree.CustomerLabel(_active)
+                + (_active.DueDate.HasValue ? "　期限：" + _active.DueDate.Value.ToString("yyyy/MM/dd") : "")
+                + "　見積のある品番：" + _quotes.Rows.Count + "件";
+            RefreshParts();
+            RefreshChildren();
         }
 
         private void LinkSelected()
@@ -261,6 +323,160 @@ namespace AnkenDesk.App
         private AnkenRecord SelectedQuote() => _quotes.CurrentRow?.DataBoundItem as AnkenRecord
             ?? throw new InvalidOperationException("関連する品番別見積を一覧から選んでください。");
 
+        private void BindCustomers(long? selected)
+        {
+            var choices = new List<CustomerChoice> { new CustomerChoice(null, "（未設定）") };
+            choices.AddRange(_services.Db.ListCustomers().Select(c => new CustomerChoice(c.Id, c.Name)));
+            _customer.DataSource = choices;
+            _customer.DisplayMember = nameof(CustomerChoice.Name);
+            _customer.SelectedItem = choices.FirstOrDefault(c => c.Id == selected) ?? choices[0];
+        }
+
+        private void EditKinds()
+        {
+            using (var kinds = new ProjectKindsForm(_services))
+            {
+                kinds.ShowDialog(this);
+            }
+
+            var text = _kind.Text;
+            var wasLoading = _loading;
+            _loading = true;
+            _kind.Items.Clear();
+            _kind.Items.AddRange(_services.Db.ListProjectKinds().Cast<object>().ToArray());
+            _kind.Text = text;
+            _loading = wasLoading;
+            if (_active != null && !_dirty)
+            {
+                // 種類の名前を変えると、案件の種別もそろう。保存していない入力が無ければ読み直す
+                LoadProject(_services.Db.GetSalesProject(_active.Id));
+            }
+        }
+
+        // ---- 品番だけ（見積なし） ----
+
+        private TabPage BuildPartsPage()
+        {
+            var page = new TabPage("品番だけ（見積なし）") { BackColor = UiStyle.Background };
+            _parts.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProjectPart.PartNumber), HeaderText = "品番", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
+            _parts.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProjectPart.PartName), HeaderText = "品名", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
+            page.Controls.Add(_parts);
+            var input = new TableLayoutPanel { Dock = DockStyle.Top, Height = 50, ColumnCount = 5 };
+            input.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50));
+            input.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
+            input.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50));
+            input.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60));
+            input.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+            input.Controls.Add(Caption("品番"), 0, 0); input.Controls.Add(_partNumber, 1, 0);
+            input.Controls.Add(Caption("品名"), 2, 0); input.Controls.Add(_partName, 3, 0);
+            input.Controls.Add(Button("品番を追加", AddPart, 140), 4, 0);
+            page.Controls.Add(input);
+            var help = new Label { Dock = DockStyle.Top, Height = 30, Text = "見積の無い品番を、この案件に置きます（品質・納期の相談など）。同じ品番を、ほかの案件にも置けます。" };
+            page.Controls.Add(help);
+            var actions = Actions();
+            actions.Height = 56;
+            actions.Controls.Add(Button("選んだ品番を外す", RemovePart, 180));
+            page.Controls.Add(actions);
+            return page;
+        }
+
+        private void RefreshParts()
+        {
+            _parts.DataSource = _active == null ? new List<ProjectPart>() : new List<ProjectPart>(_services.Db.ListProjectParts(_active.Id));
+            _partNumber.Enabled = _partName.Enabled = _active != null;
+        }
+
+        private void AddPart()
+        {
+            if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+            _services.Db.AddProjectPart(_active.Id, _partNumber.Text, _partName.Text, DateTimeOffset.Now);
+            _partNumber.Text = "";
+            _partName.Text = "";
+            RefreshParts();
+        }
+
+        private void RemovePart()
+        {
+            if (_active == null) return;
+            var part = _parts.CurrentRow?.DataBoundItem as ProjectPart
+                ?? throw new InvalidOperationException("外す品番を一覧から選んでください。");
+            if (MessageBox.Show(this, "品番「" + part.PartNumber + "」をこの案件から外します。見積やファイルには影響しません。よろしいですか？", Text,
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            if (!_services.Db.RemoveProjectPart(part.Id))
+                throw new InvalidOperationException("その品番は既に外されています。読み直してください。");
+            RefreshParts();
+        }
+
+        // ---- この案件の中の案件 ----
+
+        private TabPage BuildChildrenPage()
+        {
+            var page = new TabPage("この案件の中の案件") { BackColor = UiStyle.Background };
+            _children.Format += (s, e) =>
+            {
+                if (e.ListItem is SalesProject child)
+                    e.Value = (child.IsClosed ? "【完了】" : "【進行中】") + child.Name + " / " + child.Kind
+                        + (child.DueDate.HasValue ? " / 期限 " + child.DueDate.Value.ToString("yyyy/MM/dd") : "")
+                        + (child.ChildCount > 0 ? " / 中の案件 " + child.ChildCount + "件" : "");
+            };
+            _children.DoubleClick += (s, e) => Run(OpenChild);
+            page.Controls.Add(_children);
+            var help = new Label { Dock = DockStyle.Top, Height = 30, Text = "案件を進める中で出てきた別の課題を、この案件の中に案件として置きます。得意先は、この案件と同じになります。" };
+            page.Controls.Add(help);
+            var actions = Actions();
+            actions.Height = 56;
+            actions.Controls.Add(Button("この案件の中に案件を追加…", AddChild, 260));
+            actions.Controls.Add(Button("選んだ案件を開く", OpenChild, 180));
+            actions.Controls.Add(Button("親の案件を開く", OpenParent, 170));
+            page.Controls.Add(actions);
+            return page;
+        }
+
+        private void RefreshChildren()
+        {
+            _children.DataSource = _active == null ? new List<SalesProject>() : new List<SalesProject>(_services.Db.ListChildProjects(_active.Id));
+        }
+
+        private void AddChild()
+        {
+            if (_active == null || _dirty)
+                throw new InvalidOperationException("先に営業案件の内容を「保存」してください。");
+            using (var dialog = new ChildProjectDialog(_services, _active))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            }
+
+            ReloadList(_active.Id);
+            LoadProject(_services.Db.GetSalesProject(_active.Id));
+            _lowerTabs.SelectedIndex = 2;
+        }
+
+        private void OpenChild()
+        {
+            var child = _children.SelectedItem as SalesProject
+                ?? throw new InvalidOperationException("開く案件を一覧から選んでください。");
+            OpenOther(child.Id);
+        }
+
+        private void OpenParent()
+        {
+            if (_active?.ParentId == null) throw new InvalidOperationException("この案件は、一番上の案件です（親の案件はありません）。");
+            OpenOther(_active.ParentId.Value);
+        }
+
+        private void OpenOther(Guid id)
+        {
+            if (OpenProjectRequested != null)
+            {
+                OpenProjectRequested(id); // 案件画面が、保存していない入力を確かめてから切り替える
+                return;
+            }
+
+            if (!ConfirmDiscard()) return;
+            ReloadList(id);
+            LoadProject(_services.Db.GetSalesProject(id));
+        }
+
         private bool ConfirmDiscard() => !_dirty || MessageBox.Show(this, "保存していない編集内容を破棄して進みますか？", Text,
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
@@ -280,6 +496,13 @@ namespace AnkenDesk.App
 
         private static FlowLayoutPanel Actions() => new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 96, AutoScroll = true };
         private static Label Caption(string text) => new Label { Text = text, Dock = DockStyle.Fill };
+
+        private sealed class CustomerChoice
+        {
+            public CustomerChoice(long? id, string name) { Id = id; Name = name; }
+            public long? Id { get; }
+            public string Name { get; }
+        }
 
         private sealed class QuoteChoice
         {
