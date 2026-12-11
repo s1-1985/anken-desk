@@ -1,6 +1,6 @@
 # 既存実装と確定仕様の差分
 
-**最新・23/06の一部（2026-12-11、Claude）:** 資料保管庫のローカル本文検索で、Word・Excel・PowerPoint（2007以降の形式）の本文を読む。Shift-JISのテキストも読む。PDF・旧形式・OCR・EUC-JP・自然言語AI検索は後続。[OFFICE_TEXT_SEARCH.md](OFFICE_TEXT_SEARCH.md)。
+**最新・23/06の一部（2026-12-11、Claude）:** 資料保管庫のローカル本文検索で、Word・Excel・PowerPoint（2007以降の形式）、Shift-JISのテキスト、文字を持つPDFの本文を読む。暗号化PDF・旧形式・OCR・EUC-JP・抽出結果の保存・自然言語AI検索は後続。[OFFICE_TEXT_SEARCH.md](OFFICE_TEXT_SEARCH.md)。
 
 **最新・11/17/23/32の一部:** 記憶のファイル根拠を受領ID単位で一覧化し、過去/現在の関連と原本を検証して保存場所へ戻れる。本文から推測せず、取得元ファイルは開かない。新規取込/関連付け/記憶選択の補助と本文解析は後続。[MEMORY_DOCUMENT_EVIDENCE.md](MEMORY_DOCUMENT_EVIDENCE.md)。
 

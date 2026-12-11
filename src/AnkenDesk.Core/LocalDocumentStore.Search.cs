@@ -24,8 +24,8 @@ namespace AnkenDesk.Core
         private static readonly string[] TextExtensions = { ".txt", ".md", ".csv", ".log", ".eml" };
 
         /// <summary>
-        /// ローカル本文検索。テキスト（UTF-8・BOM付きUTF-16・Shift-JIS）と、Word・Excel・PowerPoint（2007以降の形式）の本文を読む。
-        /// PDF・旧Office形式・パスワード付き文書はファイル名だけで照合する。AI・外部送信は行わない。
+        /// ローカル本文検索。テキスト（UTF-8・BOM付きUTF-16・Shift-JIS）、Word・Excel・PowerPoint（2007以降の形式）、PDF（文字を持つもの）の本文を読む。
+        /// 旧Office形式・パスワード付き文書・暗号化PDF・拡張子だけPDFのファイルはファイル名だけで照合する。画像だけのPDFは文字を持たないので本文では当たらない。AI・外部送信・OCRは行わない。
         /// </summary>
         public DocumentTextSearchResult SearchText(string query, int maxHits = 200, int maxChars = 131072)
         {
@@ -45,6 +45,7 @@ namespace AnkenDesk.Core
                         var extension = Path.GetExtension(receipt.OriginalName).ToLowerInvariant();
                         var isText = TextExtensions.Contains(extension);
                         var isOffice = OfficeTextExtractor.IsSupported(extension);
+                        var isPdf = extension == ".pdf";
                         if (isText && receipt.Size <= 1048576)
                         {
                             if (!bodies.TryGetValue("text:" + receipt.Hash, out text))
@@ -72,7 +73,22 @@ namespace AnkenDesk.Core
                             if (extracted.Unreadable) result.FilenameOnly++; // パスワード付き等。壊れてはいないので、エラーにはしない
                             text = extracted.Text;
                         }
-                        else { result.FilenameOnly++; if (receipt.Size > (isOffice ? OfficeTextExtractor.MaxFileBytes : 1048576)) result.Limited++; }
+                        else if (isPdf && receipt.Size <= PdfTextExtractor.MaxFileBytes)
+                        {
+                            var key = "pdf:" + receipt.Hash;
+                            if (!office.TryGetValue(key, out var extracted))
+                            {
+                                VerifyObject(receipt);
+                                using (var stream = new FileStream(_files.PathOf(ObjectPath(receipt)), FileMode.Open, FileAccess.Read, FileShare.Read))
+                                    extracted = PdfTextExtractor.Extract(stream, maxChars);
+                                office.Add(key, extracted);
+                            }
+                            if (extracted.Limited) result.Limited++;
+                            // 暗号化・PDFでない中身・文字を持たない（スキャン画像だけ等）PDFは、本文を検索できていないのでファイル名のみに数える。エラーにはしない
+                            if (extracted.Unreadable || string.IsNullOrWhiteSpace(extracted.Text)) result.FilenameOnly++;
+                            text = extracted.Text;
+                        }
+                        else { result.FilenameOnly++; if (receipt.Size > (isOffice ? OfficeTextExtractor.MaxFileBytes : isPdf ? PdfTextExtractor.MaxFileBytes : 1048576)) result.Limited++; }
                         var combined = receipt.OriginalName + "\n" + text;
                         if (!words.All(w => combined.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
                         var at = combined.IndexOf(words[0], StringComparison.OrdinalIgnoreCase);

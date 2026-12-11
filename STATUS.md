@@ -3,6 +3,12 @@
 最終更新: 2026-12-11（日本時間）。仕様の正本: [DECISIONS.md](DECISIONS.md)。進捗の入口は本書。過去の経緯はHANDOFF.mdを維持する。
 
 
+## PDFの本文検索（2026-12-11、Claude、PR #56）
+
+資料保管庫のローカル本文検索で、PDFの中の文字を読めるようにした。日本語のPDF（ToUnicode・Shift-JIS系CMap）、圧縮された構造（PDF 1.5以降）、Flate/LZW/ASCII85などの符号化に対応する。Word由来のPDFに多い康煕部首（「⾒」など）は通常の漢字に直して照合する。暗号化PDF・スキャン画像だけのPDF・中身がPDFでないファイルは「本文対象外」に数える。外部ライブラリ・パッケージは追加していない。画面・DB・保存形式は変えていない。[仕様・制限・検証](OFFICE_TEXT_SEARCH.md)の「PDF」節
+
+テンプレート参照だけ外した診断用コピーで、変更前571件中558成功から、変更後596件中583成功へ。失敗は同じテンプレート関連13件。既存571件の成否は全件一致。Windows（.NET Framework 4.8）での実行と、実際の業務PDF（Word・Acrobat・複合機・CAD）での抽出は未確認。
+
 ## 共同開発の開始とOffice文書の本文検索（2026-12-11、Claude）
 
 ClaudeとChatGPTの並行開発を始めた。着手・引き継ぎの手順は[COLLABORATION.md](COLLABORATION.md)。開いているPRを着手中の宣言とみなす。
