@@ -309,6 +309,59 @@ namespace AnkenDesk.Core.Tests
         }
 
         [Fact]
+        public void New_client_can_join_a_chosen_company_instead_of_the_name_rule()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var a = db.AddCustomer("ダミーA社");
+                var client = db.AddClient("ダミーA社 試作", a.Id); // 半角空白でも、選んだ会社に入る
+                Assert.Equal(a.Id, client.CustomerId);
+                Assert.Equal(a.Id, db.ListClients().Single().CustomerId);
+                Assert.Single(db.ListCustomers()); // 名前から会社を作らない
+                Assert.Throws<InvalidOperationException>(() => db.AddClient("ダミーB社　量産", 9999));
+                Assert.Single(db.ListClients()); // 無効な会社なら登録しない
+            }
+        }
+
+        [Fact]
+        public void Merging_companies_moves_clients_and_project_trees_and_deletes_the_source()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var right = db.AddClient("ダミーA社　試作");
+                var split = db.AddClient("ダミーA社 量産"); // 半角空白のため、別の会社として作られた
+                Assert.NotEqual(right.CustomerId, split.CustomerId);
+                var into = right.CustomerId!.Value; var from = split.CustomerId!.Value;
+                var other = db.AddClient("ダミーB社　試作").CustomerId!.Value;
+
+                var parent = db.AddSalesProject("ダミー親", "見積依頼", "", from, null, null, Now);
+                var child = db.AddSalesProject("ダミー子", "価格", "", null, parent.Id, null, Now);
+                db.LinkQuoteToProject(child.Id, Quote(db, split.Id, "M-1"), Now);
+                var untouched = db.AddSalesProject("ダミー別", "納期", "", other, null, null, Now);
+
+                db.MergeCustomer(from, into, Now);
+
+                Assert.DoesNotContain(db.ListCustomers(), c => c.Id == from);
+                Assert.Equal(into, db.ListClients().Single(c => c.Id == split.Id).CustomerId);
+                Assert.Equal("ダミーA社 量産", db.ListClients().Single(c => c.Id == split.Id).Name); // 名前・フォルダは変えない
+                Assert.Equal(into, db.GetSalesProject(parent.Id)!.CustomerId);
+                Assert.Equal(into, db.GetSalesProject(child.Id)!.CustomerId);
+                Assert.Equal(parent.Revision + 1, db.GetSalesProject(parent.Id)!.Revision); // 開いている画面の古い版での上書きを防ぐ
+                Assert.Single(db.ListProjectQuotes(child.Id)); // 関連付けはそのまま
+                Assert.Equal(other, db.GetSalesProject(untouched.Id)!.CustomerId);
+                var merged = db.ListCustomers().Single(c => c.Id == into);
+                Assert.Equal(2, merged.ClientCount);
+                Assert.Equal(2, merged.ProjectCount);
+
+                Assert.Throws<InvalidOperationException>(() => db.MergeCustomer(into, into, Now));
+                Assert.Throws<InvalidOperationException>(() => db.MergeCustomer(from, into, Now)); // 削除済み
+                Assert.Equal(2, db.ListCustomers().Count);
+            }
+        }
+
+        [Fact]
         public void Workspace_backup_made_at_schema_11_restores_and_upgrades_on_first_open()
         {
             using (var t = new TempDir())
