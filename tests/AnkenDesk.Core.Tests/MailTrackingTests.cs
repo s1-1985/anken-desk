@@ -9,6 +9,14 @@ namespace AnkenDesk.Core.Tests
 {
     public sealed class MailTrackingTests
     {
+        // schema 12で足した表・列を外し、sales_projectをschema 10の形に作り直す（外部キー付きの列はDROP COLUMNできないため）。
+        private const string V12TablesRemoved = "PRAGMA foreign_keys=OFF; DROP TABLE project_part; DROP TABLE project_kind; DROP INDEX idx_sales_project_parent; "
+            + "CREATE TABLE sales_project_v10 (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, purpose TEXT NOT NULL, "
+            + "is_closed INTEGER NOT NULL DEFAULT 0 CHECK (is_closed IN (0,1)), revision INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); "
+            + "INSERT INTO sales_project_v10 SELECT id,name,kind,purpose,is_closed,revision,created_at,updated_at FROM sales_project; "
+            + "DROP TABLE sales_project; ALTER TABLE sales_project_v10 RENAME TO sales_project; "
+            + "DROP TABLE customer; ALTER TABLE client DROP COLUMN customer_id; ";
+
         private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
         private static InboundMail Mail(string id = "<dummy-1>")
         {
@@ -296,7 +304,7 @@ namespace AnkenDesk.Core.Tests
                     projectId = db.AddSalesProject("ダミー親案件", "技術", "", Now).Id; db.LinkQuoteToProject(projectId, quoteId, Now);
                 }
                 using (var conn = new SqliteConnection("Data Source=" + path))
-                { conn.Open(); using (var cmd = conn.CreateCommand()) { cmd.CommandText = "DROP TABLE mail_scan_cursor; DROP TABLE tracked_mail_part; DROP TABLE tracked_mail; DROP TABLE mail_watch; PRAGMA user_version=10"; cmd.ExecuteNonQuery(); } }
+                { conn.Open(); using (var cmd = conn.CreateCommand()) { cmd.CommandText = "DROP TABLE mail_scan_cursor; DROP TABLE tracked_mail_part; DROP TABLE tracked_mail; DROP TABLE mail_watch; " + V12TablesRemoved + "PRAGMA user_version=10"; cmd.ExecuteNonQuery(); } }
                 using (var db = new AnkenDb(path))
                 {
                     Assert.Equal(1, db.GetSalesProject(projectId)!.QuoteCount); Assert.Equal(quoteId, db.ListAnkens().Single().Id); Assert.Empty(db.ListMailWatches());
