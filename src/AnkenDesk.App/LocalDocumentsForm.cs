@@ -46,7 +46,7 @@ namespace AnkenDesk.App
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
             var drop = new Label { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle,
-                Text = "ここへファイルをドロップ、または「ファイルを取り込む」で原本をコピーする。\r\n同じ内容は原本を共用し、受領履歴は別に残す。元ファイルは変更しない。メールは「営業案件のメール追跡」でも取り込める。" };
+                Text = "ここへファイルをドロップ、または「ファイルを取り込む」で原本をコピーする。\r\n同じ内容は原本を共用し、受領履歴は別に残す。元ファイルは変更しない。メールは案件画面の「メール」タブでも取り込める。" };
             layout.Controls.Add(drop, 0, 0);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
             actions.Controls.Add(Button("ファイルを取り込む", Browse, 190));

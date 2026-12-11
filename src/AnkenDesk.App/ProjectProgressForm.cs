@@ -154,7 +154,7 @@ namespace AnkenDesk.App
                 new[] { d.ClientName, d.PartNumber, d.Quote.PartName, d.SupplierName, d.Supplier?.ShortName ?? "", d.Response, d.QuoteStatus }
                     .Any(v => v.IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0))).ToList() ?? new List<ProjectSupplierProgress>();
             _grid.DataSource = rows;
-            _summary.Text = p == null ? "表示する親案件がない。先に「営業案件（親）」で登録・見積との関連付けを行う。" :
+            _summary.Text = p == null ? "表示する親案件がない。先に左メニュー「営業案件」で登録・見積との関連付けを行う。" :
                 p.Project.Name + (p.Project.IsClosed ? " 【完了・催促対象外】" : " 【進行中】") + "　集計基準: " + p.AsOf.ToString("yyyy/MM/dd")
                 + "\r\n品番 " + p.QuoteCount + "件 / 調達先未登録 " + p.WithoutSupplier + "件 / 客先提出済み（状態記録） " + p.Submitted + "件"
                 + "\r\n品番×調達先: 回答受領 " + p.Answered + " / 辞退 " + p.Declined + " / 未回答 " + p.Pending + "（うち依頼日未記録 " + p.Unsent + "）"

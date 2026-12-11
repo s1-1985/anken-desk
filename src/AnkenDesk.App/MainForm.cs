@@ -37,7 +37,6 @@ namespace AnkenDesk.App
         private Button? _navMailImport;
         private Button? _navDocuments;
         private Button? _navTodo;
-        private Button? _navManualAi;
         private Control? _current;
         private Button? _currentNav;
         private bool _closingEmbedded;
@@ -437,7 +436,8 @@ namespace AnkenDesk.App
 
         private Control BuildNav()
         {
-            var nav = new Panel { Dock = DockStyle.Left, Width = 250, BackColor = Color.White, Padding = new Padding(12), AutoScroll = true };
+            // 左メニューの幅。最長の「見積書メールを品番へ取り込む」（太字の選択時）が1行に収まるように、250から290へ広げた（2026-12-11）。
+            var nav = new Panel { Dock = DockStyle.Left, Width = 290, BackColor = Color.White, Padding = new Padding(12), AutoScroll = true };
 
             var brand = new Label
             {
@@ -459,22 +459,19 @@ namespace AnkenDesk.App
             {
                 Section("案件"),
                 (_navHome = ViewNavButton("ホーム（要対応）", true, () => ShowHomeView())),
+                (_navSalesProjects = ViewNavForm("営業案件", () => new ProjectHubForm(_services, LatestOpenProjectId()))),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
-                ViewNavForm("ファイル管理（二重Explorer）", () => new WorkspaceExplorerForm(_services)),
-                (_navSalesProjects = ViewNavForm("営業案件（親）", () => new ProjectHubForm(_services, LatestOpenProjectId()))),
-                ViewNavForm("営業案件の進捗・催促", () => new ProjectProgressForm(_services)),
-                ViewNavForm("案件別の相談準備", () => new ProjectConsultationForm(_services)),
-                ViewNavForm("案件の相談履歴", () => new ProjectConsultationHistoryForm(_services)),
-                (_navDocuments = ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services))),
-                (_navTodo = ViewNavForm("既存ToDoとの連携", () => new ExistingTodoForm(_services))),
-                ViewNavForm("案件記憶・判断履歴", () => new ProjectMemoryForm(_services)),
-                ViewNavForm("資料の分類ルール", () => new ClassificationRulesForm(_services)),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),
+                Section("資料"),
+                (_navDocuments = ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services))),
+                ViewNavForm("ファイル管理（二重Explorer）", () => new WorkspaceExplorerForm(_services)),
                 Section("メール"),
-                ViewNavForm("営業案件のメール追跡", () => new MailTrackingForm(_services)),
-                ViewNavForm("受信メールの自動仕分け", () => new TriageForm(_services)),
-                (_navMailImport = ViewNavForm("受信メールから取り込む", () => new ImportMailForm(_services, null))),
+                (_navMailImport = ViewNavForm("見積書メールを品番へ取り込む", () => new ImportMailForm(_services, null))),
+                ViewNavForm("受信メールを品番へ仕分け", () => new TriageForm(_services)),
+                Section("ToDo・AI"),
+                (_navTodo = ViewNavForm("既存ToDoとの連携", () => new ExistingTodoForm(_services))),
+                ViewNavForm("AI相談（手動連携）", () => new ManualAiForm()),
                 Section("集計・出力"),
                 ViewNavForm("勝敗・粗利の集計", () => new ResultStatsForm(_services)),
                 NavButton("一覧をExcelに書き出す", false, () => ExportList()),
@@ -483,8 +480,7 @@ namespace AnkenDesk.App
                 ViewNavForm("調達先マスター", () => new SuppliersForm(_services)),
                 ViewNavForm("得意先・種別", () => new ClientsForm(_services)),
                 ViewNavForm("見積依頼書の既定値", () => new ItemDefaultsForm(_services)),
-                Section("AI相談"),
-                (_navManualAi = ViewNavForm("AI相談（手動連携）", () => new ManualAiForm())),
+                ViewNavForm("資料の分類ルール", () => new ClassificationRulesForm(_services)),
                 Section("設定"),
                 NavButton("Outlookの接続を確認", false, () => CheckOutlook()),
                 ViewNavForm("データ一式の控え・復元", () => new WorkspaceBackupForm(_services)),
@@ -589,8 +585,10 @@ namespace AnkenDesk.App
 
         private Control BuildHomeActions()
         {
-            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
-            foreach (var width in new[] { 26, 24, 23, 27 })
+            // 2026-12-11：左メニューと同じ画面を開くだけだった「既存ToDoとの連携」「AI相談（手動連携）」は外した（Yasu承認）。
+            // ドロップを受け付けるのはこの2つだけなので、広く取る。
+            var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+            foreach (var width in new[] { 50, 50 })
                 actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, width));
 
             var mail = UiStyle.CreateButton("メール取込・ドロップ", false, 1);
@@ -620,12 +618,7 @@ namespace AnkenDesk.App
                     }));
                 }
             };
-            var todo = UiStyle.CreateButton("既存ToDoとの連携", false, 1);
-            todo.Click += (s, e) => OpenTodo(null);
-            var ai = UiStyle.CreateButton("AI相談（手動連携）", false, 1);
-            ai.Click += (s, e) => OpenEmbedded(new ManualAiForm(), _navManualAi);
-
-            foreach (var button in new[] { mail, documents, todo, ai })
+            foreach (var button in new[] { mail, documents })
             {
                 button.Dock = DockStyle.Fill;
                 actions.Controls.Add(button);
