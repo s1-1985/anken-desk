@@ -99,7 +99,13 @@ namespace AnkenDesk.Core
             return null;
         }
 
-        public Client AddClient(string name)
+        public Client AddClient(string name) => AddClient(name, null);
+
+        /// <summary>
+        /// 得意先・種別を登録する。customerIdを指定すると、その得意先（会社）に属させる。
+        /// 省略すると、名前の全角空白より前から得意先を決める（無ければ作る）。
+        /// </summary>
+        public Client AddClient(string name, long? customerId)
         {
             var n = CheckClientName(name);
             using (var conn = Open())
@@ -111,8 +117,23 @@ namespace AnkenDesk.Core
                 cmd.Parameters.AddWithValue("$name", n);
                 try
                 {
-                    // 属する得意先（会社）は、名前の全角空白より前から決める（無ければ作る）。画面で付け替えられる。
-                    var customer = EnsureCustomerFor(conn, tx, n);
+                    // 属する得意先（会社）は、指定が無ければ名前の全角空白より前から決める（無ければ作る）。画面で付け替えられる。
+                    long customer;
+                    if (customerId.HasValue)
+                    {
+                        using (var check = conn.CreateCommand())
+                        {
+                            check.Transaction = tx;
+                            check.CommandText = "SELECT COUNT(*) FROM customer WHERE id=$u";
+                            check.Parameters.AddWithValue("$u", customerId.Value);
+                            if (Count(check) != 1) throw new InvalidOperationException("得意先が見つかりません。");
+                        }
+                        customer = customerId.Value;
+                    }
+                    else
+                    {
+                        customer = EnsureCustomerFor(conn, tx, n);
+                    }
                     cmd.Parameters.AddWithValue("$customer", customer);
                     var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
                     tx.Commit();
