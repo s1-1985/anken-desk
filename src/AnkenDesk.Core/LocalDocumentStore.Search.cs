@@ -21,7 +21,12 @@ namespace AnkenDesk.Core
     }
     public sealed partial class LocalDocumentStore
     {
-        /// <summary>UTF-8/BOM付きUTF-16のローカル検索。PDF/Office解析・AI・外部送信は行わない。</summary>
+        private static readonly string[] TextExtensions = { ".txt", ".md", ".csv", ".log", ".eml" };
+
+        /// <summary>
+        /// ローカル本文検索。テキスト（UTF-8/BOM付きUTF-16）と、Word・Excel・PowerPoint（2007以降の形式）の本文を読む。
+        /// PDF・旧Office形式・パスワード付き文書はファイル名だけで照合する。AI・外部送信は行わない。
+        /// </summary>
         public DocumentTextSearchResult SearchText(string query, int maxHits = 200, int maxChars = 131072)
         {
             var words = (query ?? "").Split(new[] { ' ', '　', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries);
@@ -31,15 +36,18 @@ namespace AnkenDesk.Core
             {
                 var result = new DocumentTextSearchResult();
                 var bodies = new Dictionary<string, string>();
+                var office = new Dictionary<string, OfficeTextResult>();
                 foreach (var receipt in ReadReceipts())
                 {
                     try
                     {
                         var text = "";
                         var extension = Path.GetExtension(receipt.OriginalName).ToLowerInvariant();
-                        if (new[] { ".txt", ".md", ".csv", ".log", ".eml" }.Contains(extension) && receipt.Size <= 1048576)
+                        var isText = TextExtensions.Contains(extension);
+                        var isOffice = OfficeTextExtractor.IsSupported(extension);
+                        if (isText && receipt.Size <= 1048576)
                         {
-                            if (!bodies.TryGetValue(receipt.Hash, out text))
+                            if (!bodies.TryGetValue("text:" + receipt.Hash, out text))
                             {
                                 VerifyObject(receipt);
                                 using (var reader = new StreamReader(_files.PathOf(ObjectPath(receipt)), new UTF8Encoding(false, true), true))
@@ -49,10 +57,24 @@ namespace AnkenDesk.Core
                                     text = new string(chars, 0, Math.Min(count, maxChars));
                                     if (text.IndexOf('\0') >= 0) throw new InvalidDataException("テキストとして扱えない内容です。");
                                 }
-                                bodies.Add(receipt.Hash, text);
+                                bodies.Add("text:" + receipt.Hash, text);
                             }
                         }
-                        else { result.FilenameOnly++; if (receipt.Size > 1048576) result.Limited++; }
+                        else if (isOffice && receipt.Size <= OfficeTextExtractor.MaxFileBytes)
+                        {
+                            var key = extension + ":" + receipt.Hash;
+                            if (!office.TryGetValue(key, out var extracted))
+                            {
+                                VerifyObject(receipt);
+                                using (var stream = new FileStream(_files.PathOf(ObjectPath(receipt)), FileMode.Open, FileAccess.Read, FileShare.Read))
+                                    extracted = OfficeTextExtractor.Extract(stream, extension, maxChars);
+                                office.Add(key, extracted);
+                            }
+                            if (extracted.Limited) result.Limited++;
+                            if (extracted.Unreadable) result.FilenameOnly++; // パスワード付き等。壊れてはいないので、エラーにはしない
+                            text = extracted.Text;
+                        }
+                        else { result.FilenameOnly++; if (receipt.Size > (isOffice ? OfficeTextExtractor.MaxFileBytes : 1048576)) result.Limited++; }
                         var combined = receipt.OriginalName + "\n" + text;
                         if (!words.All(w => combined.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
                         var at = combined.IndexOf(words[0], StringComparison.OrdinalIgnoreCase);

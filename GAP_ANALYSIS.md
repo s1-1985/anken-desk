@@ -1,5 +1,7 @@
 # 既存実装と確定仕様の差分
 
+**最新・23/06の一部（2026-12-11、Claude）:** 資料保管庫のローカル本文検索で、Word・Excel・PowerPoint（2007以降の形式）の本文を読む。PDF・旧形式・OCR・Shift-JIS・自然言語AI検索は後続。[OFFICE_TEXT_SEARCH.md](OFFICE_TEXT_SEARCH.md)。
+
 **最新・11/17/23/32の一部:** 記憶のファイル根拠を受領ID単位で一覧化し、過去/現在の関連と原本を検証して保存場所へ戻れる。本文から推測せず、取得元ファイルは開かない。新規取込/関連付け/記憶選択の補助と本文解析は後続。[MEMORY_DOCUMENT_EVIDENCE.md](MEMORY_DOCUMENT_EVIDENCE.md)。
 
 **最新・10/11/23/32の一部:** 相談判断由来の記憶から、元相談と当時/最新判断を検証して直接確認できる。読取専用で、出典の非推測・古い版/改変拒否・保存先ガードを追加。通常記憶の出典統合と独立資料の登録補助は後続。[MEMORY_EVIDENCE_NAVIGATION.md](MEMORY_EVIDENCE_NAVIGATION.md)。
