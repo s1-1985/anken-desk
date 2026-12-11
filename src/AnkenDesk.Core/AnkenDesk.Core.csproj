@@ -14,6 +14,8 @@
     <PackageReference Include="ClosedXML" Version="0.104.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <PackageReference Include="System.Memory" Version="4.5.5" />
+    <!-- Shift-JIS（932）のテキストを検索で読むため。.NET Framework 4.8は標準で持つが、netstandard2.0の参照とnet8.0のテストで要る。 -->
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>

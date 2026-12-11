@@ -1,4 +1,4 @@
-# Office文書の本文検索
+# Office文書とShift-JISテキストの本文検索
 
 2026-12-11、Claude。上位仕様：[DECISIONS.md](DECISIONS.md)の23（通常・全文検索はローカル）、06（資料分類）。対象は資料保管庫のローカル本文検索（「資料・未分類」画面の「ローカル本文検索」）。保管庫の形式は[LOCAL_DOCUMENT_STORAGE.md](LOCAL_DOCUMENT_STORAGE.md)、検索の既存仕様は[MAIL_TRACKING.md](MAIL_TRACKING.md#検索の対象と上限)。
 
@@ -13,6 +13,17 @@
 | PowerPoint | .pptx .pptm | 各スライドの文字（番号順）、発表者ノート |
 
 マクロ付き形式（.docm/.xlsm/.pptm）も、中のXMLを読むだけで、マクロは実行しない。
+
+## Shift-JISのテキスト（2026-12-11追加、Yasu承認のパッケージ追加）
+
+日本語版Windowsで作ったCSV・テキスト（Shift-JIS、Windowsの932）も本文を検索する。従来は文字化けを避けるためエラーとして表示していた。
+
+- 判別の順番：BOM（UTF-8・UTF-16）→ BOMなしUTF-8 → Shift-JIS。どれも不正なバイトを許さずに試す。UTF-8として正しく読めるものは、UTF-8として扱う。
+- どれでも読めないバイト列は、従来どおりそのファイルだけエラーにする。推測で文字を置き換えない。
+- 対象は従来と同じ拡張子（.txt .md .csv .log .eml）、1ファイル1MiB以下。
+- 実装：`src/AnkenDesk.Core/TextFileDecoder.cs`。Shift-JISのため、Coreに `System.Text.Encoding.CodePages` 8.0.0 を追加した。
+- **配布物への影響**：publishフォルダに `System.Text.Encoding.CodePages.dll` が増える。依存の都合で、`AnkenDesk.exe.config` の `System.Runtime.CompilerServices.Unsafe` の版の読み替えが 4.0.6.0 から 6.0.0.0 になる（ビルドが自動で書く）。会社PCへは、publishフォルダの中身を一式入れ替える。exeだけ差し替えると起動しない可能性がある（推論）。
+- EUC-JP、BOMなしUTF-16、メール（.eml）のMIME・ISO-2022-JPの解読は対象外。
 
 ## 対象外（従来どおりファイル名だけで照合）
 
@@ -46,7 +57,18 @@ Linux、.NET SDK 8.0.428。見積依頼書テンプレートを持たない環�
 
 既存542件の成否は全件一致。追加22件はすべて成功。追加テストの内容：対応拡張子、Wordの本文・表・ヘッダー/フッター・タブ・隣接した文字列・削除履歴の除外、ClosedXMLで作ったExcel（数値・数式・シート名・10枚以上のシート順）、ふりがな・真偽値・エラー値の除外と直接入力の文字、PowerPointのスライド順とノート、パスワード付き、壊れたZIP・本体欠落・DTD（XXE）、文字数上限、展開量上限（約70MiBに展開される1MiB未満のZIP）、巨大な1文字列、保管庫検索での照合・件数・エラー・原本不変。
 
+### Shift-JIS追加の検証
+
+| 対象 | ビルド | Coreテスト |
+|---|---|---|
+| 変更前（Office検索まで、PR #54の`ccr-071dea41-g33upq`） | 成功（既存警告5件） | 564件中551成功・13失敗・0スキップ |
+| 変更後 | 成功（既存警告5件、新規なし） | 571件中558成功・13失敗・0スキップ |
+
+既存564件の成否は全件一致。追加7件（Shift-JISの半角カナ・機種依存文字、UTF-8の優先、BOM 3種、不正なバイトの拒否、空、大きさの上限、保管庫検索）はすべて成功。アプリの出力に`System.Text.Encoding.CodePages.dll`が1つ増え、binding redirectが上のとおり更新されることを、net48のビルド出力で確認した。
+
 ## 未検証
+
+- 会社PC（.NET Framework 4.8）で、パッケージ追加後のexeが起動し、Shift-JISのCSVが検索できること。
 
 - Windows（.NET Framework 4.8）上での実行。抽出はnetstandard2.0のCoreで動き、テストはnet8.0で実行した。.NET FrameworkのZIP実装は、Deflate64など一部の圧縮方式に対応しない。その場合はそのファイルだけエラーとして表示する。
 - 実際の業務文書（大きなExcel、図形の多いPowerPoint）での速度。検索のたびに文書を読み直す（結果の保存はしない）。遅い場合は、ハッシュ単位の抽出結果の保存を検討する。
