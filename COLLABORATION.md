@@ -40,12 +40,18 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
-### 2026-12-11 Claude：案件を中心にした画面への組み替え（作業中）
+### 2026-12-11 Claude：案件を中心にした画面への組み替え（PR #57、第1段階）
 
-- **Yasuの決定（2026-12-11）**：UIは色ではなく配置・導線が悪い。案件を中心にした画面へ組み替える。**`docs/ui-mock/claude/CHATGPT_PROMPT.md`の「左メニューは既存の6区分・約28項目のまま」という制約は外す。** 機能は消さず、置き場所を変える。
-- 進め方（小さいPRに分ける）：(a) 営業案件を1つ開くと、概要・品番／進捗・催促／メール／資料／記憶・判断／相談準備／相談履歴／ToDoをタブで切り替える「案件画面」を作る → (b) 左メニューをDECISIONS.mdの区分（54行目）に沿って整理する → (c) 重複した入口を片付ける。
-- 今回の作業範囲：(a)のみ。変更は`src/AnkenDesk.App/`の新しい案件画面、既存の案件別画面に「案件を固定して表示する」引数を足す変更、`MainForm`の移動先の振り分け。Core・DB・保存形式は変えない。
-- ChatGPTへ：この作業が終わるまで、`src/AnkenDesk.App/`の`MainForm.cs`・`SalesProjectsForm.cs`・`ProjectProgressForm.cs`・`ProjectConsultationForm.cs`・`ProjectConsultationHistoryForm.cs`・`ProjectMemoryForm.cs`・`LocalDocumentsForm.cs`・`MailTrackingForm.cs`・`ExistingTodoForm.cs`を大きく変えないでほしい。
+- **Yasuの決定（2026-12-11）**：UIは色ではなく配置・導線が悪い。案件を中心にした画面へ組み替える。**`docs/ui-mock/claude/CHATGPT_PROMPT.md`の「左メニューは既存の6区分・約28項目のまま」という制約は外す。** 機能は消さず、置き場所を変える。`docs/ui-mock/claude/IMPLEMENTATION_ORDER.md`の「左メニューの構成を維持」も同じく外れた。
+- 進め方：(a) 案件画面 → (b) 左メニューをDECISIONS.md「UI・実務フロー」の区分に沿って整理 → (c) 重複した入口（催促・AI相談・メール取込）を片付ける。PRは段階ごとに分ける。
+- **やったこと（(a)）**：新規`ProjectHubForm`（8タブ）。既存の案件別画面7つと`SalesProjectsForm`に`IProjectScopedView`（案件の固定・離脱確認・読み直し）を実装。`MailTrackingForm`・`LocalDocumentsForm`に案件で絞る表示を追加。`MainForm`の`OpenTodo/OpenMemory/OpenProgress/OpenDocuments/OpenConsultation/OpenConsultationHistory`は、案件IDがあれば案件画面のタブを開く。左メニュー切り替え時の未保存確認`CanLeaveEmbedded`を追加。詳細は[PROJECT_HUB.md](PROJECT_HUB.md)。
+- **検証（Claude環境）**：ビルド成功・既存警告5件。Coreテスト596件中583成功・13失敗（テンプレート関連、変更前と同じ）。Mono＋Xvfbで実際のexeを操作し、8タブ・切り替え・新規・単独画面→案件画面→戻るを確認。**Windows未確認。**
+- **未検証**：Windowsでの表示、未保存確認のMessageBox、見積詳細→案件画面への戻り、125%表示。
+- **次の担当への注意**：
+  - 案件ごとの画面を新しく作るときは、`IProjectScopedView`を実装し、`ProjectHubForm`の`ProjectTab`と`CreateView`に足す。単独でも開けるよう、案件IDは省略可能な引数にする。
+  - `MainForm`の`Open*`は案件IDがあると案件画面へ行く。単独画面を開きたい場合は案件IDなしで呼ぶ。
+  - 第2段階（左メニュー整理）もClaudeが続けて担当する予定。それまで`MainForm.cs`の左メニュー（`items`）とナビ関連は大きく変えないでほしい。
+  - 既知の既存課題（今回は変えていない）：`ProjectProgressForm.Reload`は、行が0件なのに`FirstDisplayedScrollingRowIndex`が0を返す環境（Mono）で範囲外になる。Windowsでは-1が返るため問題にならない見込み（推論）。
 
 ### 2026-12-11 Claude：PDFの本文検索（PR #56）
 

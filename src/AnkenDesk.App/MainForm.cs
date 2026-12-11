@@ -216,6 +216,21 @@ namespace AnkenDesk.App
             ShowView(view, nav);
         }
 
+        // 左のメニューで別の画面へ移ると、開いていた画面は片づける（保存していない入力も消える）。
+        // 案件画面と、案件ごとの画面に保存していない入力があれば、先に確かめる。いま見ている画面から順に聞く。
+        private bool CanLeaveEmbedded()
+        {
+            foreach (var view in _embedded.OrderBy(f => f == _current ? 0 : 1).ToList())
+            {
+                if (view.IsDisposed) continue;
+                var ok = view is ProjectHubForm hub ? hub.ConfirmLeave()
+                    : !(view is IProjectScopedView scoped) || scoped.ConfirmLeave();
+                if (!ok) return false;
+            }
+
+            return true;
+        }
+
         private void DiscardEmbedded()
         {
             _closingEmbedded = true;
@@ -283,6 +298,39 @@ namespace AnkenDesk.App
             {
                 progress.RefreshProgress(_returnProgressProjectId);
             }
+            else if (_current is ProjectHubForm hub)
+            {
+                hub.RefreshActive();
+            }
+        }
+
+        // 左のメニューから案件画面を開くときに最初に表示する案件：進行中で、最近更新したもの。無ければ新規。
+        private Guid? LatestOpenProjectId() => _services.Db.ListSalesProjects().FirstOrDefault(p => !p.IsClosed)?.Id;
+
+        /// <summary>
+        /// 営業案件ごとの画面（進捗・記憶・資料・相談・ToDoなど）は、案件画面のタブとして開く。
+        /// いま案件画面を見ていればタブを切り替え、案件画面から開いた見積から来たなら、その案件画面へ戻る。
+        /// </summary>
+        private void OpenProjectHub(Guid projectId, ProjectTab tab)
+        {
+            if (_current is ProjectHubForm current)
+            {
+                if (current.ProjectId == projectId) current.ShowTab(tab);
+                else current.BeginInvoke(new Action(() => current.SwitchTo(projectId, tab))); // 押したボタンの画面を、その処理中に片づけない
+                return;
+            }
+
+            if (_current is AnkenDetailForm detail && _returnStack.Count > 0
+                && _returnStack.Peek().Item1 is ProjectHubForm back && back.ProjectId == projectId
+                && !back.IsDisposed && _body.Controls.Contains(back))
+            {
+                back.ShowTab(tab);
+                detail.Close(); // 閉じると、ひとつ前（この案件画面）へ戻り、表示を読み直す
+                return;
+            }
+
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(new ProjectHubForm(_services, projectId, tab), _navSalesProjects);
         }
 
         /// <summary>案件画面を、本体の中に開く。閉じる（戻る）と、いま見ていた画面に戻る。</summary>
@@ -298,24 +346,48 @@ namespace AnkenDesk.App
 
         private void OpenTodo(Guid? projectId)
         {
+            if (projectId.HasValue)
+            {
+                OpenProjectHub(projectId.Value, ProjectTab.Todo);
+                return;
+            }
+
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(new ExistingTodoForm(_services, projectId), _navTodo);
         }
 
         private void OpenMemory(Guid? projectId)
         {
+            if (projectId.HasValue)
+            {
+                OpenProjectHub(projectId.Value, ProjectTab.Memory);
+                return;
+            }
+
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(new ProjectMemoryForm(_services, projectId), _currentNav);
         }
 
         private void OpenConsultationHistory(Guid? projectId)
         {
+            if (projectId.HasValue)
+            {
+                OpenProjectHub(projectId.Value, ProjectTab.ConsultationHistory);
+                return;
+            }
+
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(new ProjectConsultationHistoryForm(_services, projectId), _currentNav);
         }
 
         private void OpenConsultation(Guid? projectId)
         {
+            if (projectId.HasValue)
+            {
+                OpenProjectHub(projectId.Value, ProjectTab.Consultation);
+                return;
+            }
+
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(new ProjectConsultationForm(_services, projectId), _currentNav);
         }
@@ -339,12 +411,24 @@ namespace AnkenDesk.App
                 return;
             }
 
+            if (projectId.HasValue)
+            {
+                OpenProjectHub(projectId.Value, ProjectTab.Progress);
+                return;
+            }
+
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(new ProjectProgressForm(_services, projectId), _currentNav);
         }
 
         private void OpenDocuments(Guid? projectId)
         {
+            if (projectId.HasValue)
+            {
+                OpenProjectHub(projectId.Value, ProjectTab.Documents);
+                return;
+            }
+
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(new LocalDocumentsForm(_services, projectId), _navDocuments);
         }
@@ -377,7 +461,7 @@ namespace AnkenDesk.App
                 (_navHome = ViewNavButton("ホーム（要対応）", true, () => ShowHomeView())),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
                 ViewNavForm("ファイル管理（二重Explorer）", () => new WorkspaceExplorerForm(_services)),
-                (_navSalesProjects = ViewNavForm("営業案件（親）", () => new SalesProjectsForm(_services))),
+                (_navSalesProjects = ViewNavForm("営業案件（親）", () => new ProjectHubForm(_services, LatestOpenProjectId()))),
                 ViewNavForm("営業案件の進捗・催促", () => new ProjectProgressForm(_services)),
                 ViewNavForm("案件別の相談準備", () => new ProjectConsultationForm(_services)),
                 ViewNavForm("案件の相談履歴", () => new ProjectConsultationHistoryForm(_services)),
@@ -424,7 +508,10 @@ namespace AnkenDesk.App
         private Button ViewNavButton(string text, bool selected, Action show)
         {
             var b = NavButton(text, selected, null);
-            b.Click += (s, e) => show();
+            b.Click += (s, e) =>
+            {
+                if (CanLeaveEmbedded()) show();
+            };
             _viewNavs.Add(b);
             return b;
         }
@@ -1059,10 +1146,17 @@ namespace AnkenDesk.App
                     register.ShowDialog(this);
                 Reload();
             }
-            else if (choice == DialogResult.No && !(_current is SalesProjectsForm))
+            else if (choice == DialogResult.No)
             {
+                // 親案件は、案件画面の「概要・品番」で新規に作る
+                if (_current is ProjectHubForm hub)
+                {
+                    hub.SwitchTo(null, ProjectTab.Overview);
+                    return;
+                }
+
                 if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
-                AttachEmbedded(new SalesProjectsForm(_services), _navSalesProjects);
+                AttachEmbedded(new ProjectHubForm(_services, null), _navSalesProjects);
             }
         }
 

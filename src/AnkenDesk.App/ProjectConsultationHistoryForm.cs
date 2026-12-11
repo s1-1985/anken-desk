@@ -8,7 +8,7 @@ using AnkenDesk.Core;
 
 namespace AnkenDesk.App
 {
-    internal sealed class ProjectConsultationHistoryForm : Form
+    internal sealed class ProjectConsultationHistoryForm : Form, IProjectScopedView
     {
         private readonly AppServices _services;
         private readonly ComboBox _project = new ComboBox { Width = 330, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name" };
@@ -49,6 +49,12 @@ namespace AnkenDesk.App
             _grid.SelectionChanged += (s, e) => { if (!_loading) Run(ShowRecord); };
             Run(Reload);
         }
+        void IProjectScopedView.LockProject() { _project.Enabled = false; _project.Visible = false; } // 案件は案件画面の上の欄で選ぶ
+
+        bool IProjectScopedView.ConfirmLeave() => true; // 採否・下書きは別の確認画面で保存する
+
+        void IProjectScopedView.RefreshView() => Run(Reload);
+
         private Guid RequireProject()
         {
             var id = (_project.SelectedItem as SalesProject)?.Id;

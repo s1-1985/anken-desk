@@ -9,7 +9,7 @@ using AnkenDesk.Core;
 
 namespace AnkenDesk.App
 {
-    internal sealed class ExistingTodoForm : Form
+    internal sealed class ExistingTodoForm : Form, IProjectScopedView
     {
         private readonly AppServices _services;
         private readonly TextBox _url = new TextBox { Width = 470, MaxLength = 2048 };
@@ -76,6 +76,16 @@ namespace AnkenDesk.App
             };
             _status.Text = "案件の検索キーはToDoのメモへ貼り付ける。ToDoの検索欄でそのキーを検索すると同じ案件のタスクを探せる。\r\n見つからないときは、ToDo側のラベル絞り込み・完了表示も確認してください。";
         }
+        void IProjectScopedView.LockProject() => _project.Enabled = false;
+
+        bool IProjectScopedView.ConfirmLeave() => _memoCopied || !HasUserText(Project()) || MessageBox.Show(this, "転記用の文面はこの画面には保存されません。破棄して進みますか？", Text,
+            MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+
+        void IProjectScopedView.RefreshView()
+        {
+            // 入力中の転記文を消さないよう、自動では読み直さない
+        }
+
         private static string SuggestedTitle(SalesProject? project) => project == null ? "" : project.Name + " / 対応";
         private bool HasUserText(SalesProject? project) => _notes.Text.Length > 0 || (_title.Text.Length > 0 && _title.Text != SuggestedTitle(project));
         private SalesProject? Project() => (_project.SelectedItem as ProjectChoice)?.Project;
