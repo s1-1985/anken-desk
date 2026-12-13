@@ -10,8 +10,9 @@ Yasuが以前作った見積比較アプリ EstiCompare（`s1-1985/EstiCompare`�
 
 | 段階 | 内容 | 状態 |
 |---|---|---|
-| 1 | Core：計算・自動補正・新旧比較の指標と表・転記・逆算・複数Lot/複数品番の操作・JSON | このPR |
-| 2 | 保存（シナリオ）と、新旧比較の画面（2列の内訳、指標、構成バー、利益ゲージ、対照表、印刷・Excel） | 未着手 |
+| 1 | Core：計算・自動補正・新旧比較の指標と表・転記・逆算・複数Lot/複数品番の操作・JSON | PR #69（マージ済み） |
+| 2a | 保存（DB schema 14の `cost_scenario` 表）とExcel出力（Core） | このPR |
+| 2b | 新旧比較の画面（2列の内訳、指標、構成バー、利益ゲージ、対照表、印刷）と保存一覧の画面 | 未着手 |
 | 3 | 複数Lot・複数品番の画面、機能間の取込、シナリオのライブラリ | 未着手 |
 
 ## 移植の対応表（段階1）
@@ -27,6 +28,21 @@ Yasuが以前作った見積比較アプリ EstiCompare（`s1-1985/EstiCompare`�
 | ExcelGrid のスライド転記・全内訳の転記・工程の転記・工程の追加・実態加工費からの逆算（AIを使わない部分） | `CostComparison.SlideFromOld`・`CopyFullColumn`・`CopyProcesses`・`AddProcess`・`InferBreakdownFromCost` |
 | CompareResults の対照表・交渉用メールの下書き（定型文） | `CostComparison.DiffTable`・`DraftNegotiationMail` |
 | （保存形式） | `CostJson`（Lot別単価は `{"1":{...}}`） |
+
+## 保存（段階2a）
+
+- EstiCompareはクラウド（Firestore）に保存していた。このアプリでは業務DBの `cost_scenario` 表に保存する（DBの版を13から14へ上げる。移行の前にDBの控えを自動で作る）。
+- 列：`id`（GUID）、`kind`（compare／multilot／batch）、`name`、`notes`、`part_number`（一覧・検索用。中身から決める）、`project_id`（営業案件、任意）、`anken_id`（見積、任意）、`data`（EstiCompareの Scenario と同じ項目名のJSON。AIの結果は持たない）、`revision`、`created_at`、`updated_at`。
+- 上書き・削除は `revision` で、他の画面での更新と衝突しないか確かめる。種類は保存後に変えられない。
+- 種類ごとの必須：新旧比較は旧と新の両方、複数Lotはベースと1〜20件のLot、複数品番は1〜10件の品番（EstiCompareの上限と同じ）。
+- JSONが壊れた保存データは、一覧に「開けない」ものとして残し、削除はできる。
+- 控え（データ一式の控え・復元）は版11〜14を受け付ける。
+
+## Excel出力（段階2a）
+
+- EstiCompareの「Excel出力」と同じ4シート（新旧見積書・旧単価明細・新単価明細・新旧比較サマリー）、同じ列と行。金額は小数2桁。
+- 保存名は、このアプリの決まり（YYYYMMDD＋全角空白＋内容）に合わせて `YYYYMMDD　品番　新旧見積比較.xlsx`。元は `品番_新旧見積比較_YYYYMMDD.xlsx`。
+- 工程の加工費は、元の `processCosts[番号−1]` ではなく行の位置で引く（対照表と同じ理由）。
 
 ## 移植で決めたこと・元と違う点
 

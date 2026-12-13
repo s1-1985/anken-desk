@@ -40,6 +40,16 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：EstiCompareの移植 第2段階a（保存とExcel出力）
+
+- **Yasuの指示（2026-12-14）**：「その調子で第2段階も進めて」。
+- **やったこと**：DB schema 14（`cost_scenario` 表）、`AnkenDb.ListCostScenarios`・`GetCostScenario`・`AddCostScenario`・`UpdateCostScenario`・`DeleteCostScenario`、`CostScenario`・`CostScenarioData`（EstiCompareの Scenario と同じ項目名のJSON）、`CostEstimateExcel`（4シート）。控え・復元は版11〜14。
+- **変えていないもの**：App、既存の表。
+- **検証（Claude環境）**：Coreテスト654件中641成功・13失敗（テンプレート関連、mainと同じ）。新規6件成功。既存テストで「現在の版」を確かめる6か所の期待値を13→14に更新（ProjectClosureTests・ProjectHierarchyTests・WorkspaceBackupTests）。
+- **次の担当への注意**：
+  - 古い版を再現するテストを書くときは、版14で足した `cost_scenario` 表も外す（移行は `IF NOT EXISTS` なので残っていても通る）。
+  - 新旧比較の画面（第2段階b）はClaudeが続けて担当する。
+
 ### 2026-12-13 Claude：EstiCompare（見積比較）の移植 第1段階（Core）
 
 - **Yasuの指示（2026-12-13）**：EstiCompareの機能を移植する。AIは載せない。AI以外は「100％移植」。客提示用と実態の二本立て・提示原価の逆算・自動補正も含めて移植するのは、Yasuの判断で確定済み。削ったり別の形に変えたりしない。
