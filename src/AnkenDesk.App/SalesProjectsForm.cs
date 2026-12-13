@@ -37,6 +37,14 @@ namespace AnkenDesk.App
         private readonly TextBox _partNumber = new TextBox { Dock = DockStyle.Fill, MaxLength = 100 };
         private readonly TextBox _partName = new TextBox { Dock = DockStyle.Fill, MaxLength = 200 };
         private readonly ListBox _children = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, FormattingEnabled = true };
+        // 過去の理由・教訓（同じ得意先・種類、DECISIONS.md 14 の再利用）
+        private readonly DataGridView _lessons = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, RowHeadersVisible = false };
+        private TabPage? _lessonsPage;
+        private TabPage? _eventsPage;
+        private IReadOnlyList<SalesProject> _lessonProjects = new List<SalesProject>();
+        private IReadOnlyList<ProjectEvent> _lessonEvents = new List<ProjectEvent>();
+        private IReadOnlyList<ProjectLesson> _shownLessons = new List<ProjectLesson>();
         private readonly TabControl _lowerTabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(14, 6) };
         private readonly long? _defaultCustomer;
         private SalesProject? _active;
@@ -183,13 +191,14 @@ namespace AnkenDesk.App
             _lowerTabs.TabPages.Add(lower);
             _lowerTabs.TabPages.Add(BuildPartsPage());
             _lowerTabs.TabPages.Add(BuildChildrenPage());
-            _lowerTabs.TabPages.Add(BuildEventsPage());
+            _lowerTabs.TabPages.Add(_eventsPage = BuildEventsPage());
+            _lowerTabs.TabPages.Add(_lessonsPage = BuildLessonsPage());
             root.Controls.Add(_lowerTabs, 0, 3);
             Controls.Add(root);
             _name.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
-            _kind.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
+            _kind.TextChanged += (s, e) => { if (!_loading) { _dirty = true; ShowLessons(); } };
             _purpose.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
-            _customer.SelectedIndexChanged += (s, e) => { if (!_loading) _dirty = true; };
+            _customer.SelectedIndexChanged += (s, e) => { if (!_loading) { _dirty = true; ShowLessons(); } };
             _due.ValueChanged += (s, e) => { if (!_loading) _dirty = true; };
             if (singleProject)
             {
@@ -286,6 +295,7 @@ namespace AnkenDesk.App
             RefreshParts();
             RefreshChildren();
             RefreshEvents();
+            RefreshLessons();
         }
 
         private void LinkSelected()
@@ -461,7 +471,7 @@ namespace AnkenDesk.App
 
             ReloadList(project.Id);
             LoadProject(_services.Db.GetSalesProject(project.Id));
-            _lowerTabs.SelectedIndex = _lowerTabs.TabPages.Count - 1; // 記録した履歴を見せる
+            if (_eventsPage != null) _lowerTabs.SelectedTab = _eventsPage; // 記録した履歴を見せる
             ProjectSaved?.Invoke(project.Id);
         }
 
@@ -511,6 +521,76 @@ namespace AnkenDesk.App
                 _events.Rows.Add(e.At.LocalDateTime.ToString("yyyy/MM/dd HH:mm"), e.ActionText, e.OutcomeText, e.Reason, e.Lesson);
             }
         }
+
+        // ---- 過去の教訓（同じ得意先・種類） ----
+
+        private TabPage BuildLessonsPage()
+        {
+            var page = new TabPage("過去の教訓") { BackColor = UiStyle.Background };
+            _lessons.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            _lessons.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+            _lessons.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "一致", Width = 130 });
+            _lessons.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "完了日", Width = 100 });
+            _lessons.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "案件", Width = 200 });
+            _lessons.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "得意先", Width = 120 });
+            _lessons.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "種類", Width = 100 });
+            _lessons.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "結果", Width = 110 });
+            _lessons.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "理由", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 120 });
+            _lessons.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "教訓", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 120 });
+            _lessons.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) Run(ShowLessonText); };
+            page.Controls.Add(_lessons);
+            page.Controls.Add(new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 30,
+                Text = "この案件と同じ得意先（会社）か同じ種類の、完了した案件の理由・教訓です（一致の強い順、新しい順）。行をダブルクリックで全文。",
+            });
+            var actions = Actions();
+            actions.Height = 56;
+            actions.Controls.Add(Button("全文を見る", ShowLessonText, 140));
+            actions.Controls.Add(Button("その案件を開く", OpenLessonProject, 170));
+            page.Controls.Add(actions);
+            return page;
+        }
+
+        // DBから読み直す。得意先・種類の欄を変えたときは、読み直さずに照合だけやり直す（ShowLessons）。
+        private void RefreshLessons()
+        {
+            _lessonProjects = _services.Db.ListSalesProjects();
+            _lessonEvents = _services.Db.ListAllProjectEvents();
+            ShowLessons();
+        }
+
+        // 照合は、画面の得意先・種類の欄（保存前の値を含む）で行う。新しく作る案件でも、選んだ時点で見られる。
+        private void ShowLessons()
+        {
+            var customer = (_customer.SelectedItem as CustomerChoice)?.Id;
+            _shownLessons = ProjectLessons.Related(_active?.Id, customer, _kind.Text, _lessonProjects, _lessonEvents);
+            _lessons.Rows.Clear();
+            foreach (var l in _shownLessons)
+            {
+                _lessons.Rows.Add(l.Match, l.At.LocalDateTime.ToString("yyyy/MM/dd"), l.Path, l.CustomerLabel, l.Kind, l.Outcome, l.Reason, l.Lesson);
+            }
+
+            if (_lessonsPage != null) _lessonsPage.Text = _shownLessons.Count > 0 ? "過去の教訓（" + _shownLessons.Count + "件）" : "過去の教訓";
+        }
+
+        private ProjectLesson SelectedLesson()
+        {
+            var index = _lessons.CurrentRow?.Index ?? -1;
+            if (index < 0 || index >= _shownLessons.Count) throw new InvalidOperationException("一覧から教訓を選んでください。");
+            return _shownLessons[index];
+        }
+
+        private void ShowLessonText()
+        {
+            var l = SelectedLesson();
+            MessageBox.Show(this, l.Path + "（" + l.CustomerLabel + "・" + l.Kind + "）\r\n" + l.Match + "　完了日：" + l.At.LocalDateTime.ToString("yyyy/MM/dd")
+                + "\r\n結果：" + l.Outcome + "\r\n\r\n理由：\r\n" + l.Reason + "\r\n\r\n教訓：\r\n" + l.Lesson,
+                "過去の教訓", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void OpenLessonProject() => OpenOther(SelectedLesson().ProjectId);
 
         // ---- この案件の中の案件 ----
 
