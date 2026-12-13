@@ -173,8 +173,12 @@ namespace AnkenDesk.Core
             var checkedKind = ProjectText(kind, 100, false);
             var checkedPurpose = ProjectText(purpose, 8000, false);
             using (var conn = Open())
+            using (var tx = conn.BeginTransaction(deferred: false))
             using (var cmd = conn.CreateCommand())
             {
+                cmd.Transaction = tx;
+                var wasClosed = ReadClosed(cmd, id);
+                cmd.Parameters.Clear();
                 cmd.CommandText = "UPDATE sales_project SET name=$n,kind=$k,purpose=$p,is_closed=$closed,updated_at=$at,revision=revision+1 WHERE id=$id AND revision=$rev";
                 cmd.Parameters.AddWithValue("$id", id.ToString("N"));
                 cmd.Parameters.AddWithValue("$rev", expectedRevision);
@@ -185,6 +189,9 @@ namespace AnkenDesk.Core
                 cmd.Parameters.AddWithValue("$at", now.ToString("O", CultureInfo.InvariantCulture));
                 if (cmd.ExecuteNonQuery() != 1)
                     throw new InvalidOperationException("営業案件が他の画面で更新されたか、見つかりません。読み直してから変更してください。");
+                // 完了・再開を切り替えたら、結果の記録なしとして履歴に残す
+                if (wasClosed.HasValue && wasClosed.Value != isClosed) InsertProjectEvent(cmd, id, isClosed, "", "", "", now);
+                tx.Commit();
             }
         }
 
@@ -204,15 +211,17 @@ namespace AnkenDesk.Core
             using (var cmd = conn.CreateCommand())
             {
                 cmd.Transaction = tx;
-                cmd.CommandText = "SELECT parent_id, customer_id FROM sales_project WHERE id=$id";
+                cmd.CommandText = "SELECT parent_id, customer_id, is_closed FROM sales_project WHERE id=$id";
                 cmd.Parameters.AddWithValue("$id", id.ToString("N"));
                 bool isChild;
                 long? current;
+                bool wasClosed;
                 using (var reader = cmd.ExecuteReader())
                 {
                     if (!reader.Read()) throw new InvalidOperationException("営業案件が他の画面で更新されたか、見つかりません。読み直してから変更してください。");
                     isChild = !reader.IsDBNull(0);
                     current = reader.IsDBNull(1) ? (long?)null : reader.GetInt64(1);
+                    wasClosed = reader.GetInt64(2) == 1;
                 }
 
                 var changed = current != customerId;
@@ -237,6 +246,7 @@ namespace AnkenDesk.Core
                 if (cmd.ExecuteNonQuery() != 1)
                     throw new InvalidOperationException("営業案件が他の画面で更新されたか、見つかりません。読み直してから変更してください。");
                 if (changed) SetSubtreeCustomer(cmd, tree.Where(t => t != id), customerId);
+                if (wasClosed != isClosed) InsertProjectEvent(cmd, id, isClosed, "", "", "", now);
                 tx.Commit();
             }
         }

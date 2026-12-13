@@ -15,7 +15,12 @@ namespace AnkenDesk.App
         private readonly TextBox _name = new TextBox { Dock = DockStyle.Fill, MaxLength = 200 };
         private readonly ComboBox _kind = new ComboBox { Dock = DockStyle.Fill, MaxLength = 100 };
         private readonly TextBox _purpose = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical, MaxLength = 8000 };
-        private readonly CheckBox _closed = new CheckBox { Text = "完了（外せば再開。子の見積状態は変更しない）", AutoSize = true };
+        // 完了・再開は、結果・理由・教訓を記録するダイアログで行う（DECISIONS.md 14）。保存の対象にはしない。
+        private readonly Label _state = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+        private readonly Button _closeOrReopen = UiStyle.CreateButton("完了にする…", false, 170);
+        private readonly DataGridView _events = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            AutoGenerateColumns = false, RowHeadersVisible = false, AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells };
         private readonly Label _current = new Label { Dock = DockStyle.Fill };
         private readonly DataGridView _quotes = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
             AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
@@ -144,10 +149,14 @@ namespace AnkenDesk.App
             editor.Controls.Add(Caption("種別"), 0, 3); editor.Controls.Add(kindRow, 1, 3);
             editor.Controls.Add(Caption("期限"), 0, 4); editor.Controls.Add(_due, 1, 4);
             editor.Controls.Add(Caption("目的・メモ"), 0, 5); editor.Controls.Add(_purpose, 1, 5);
-            editor.Controls.Add(_closed, 1, 6);
+            editor.Controls.Add(Caption("状態"), 0, 6); editor.Controls.Add(_state, 1, 6);
             var save = UiStyle.CreateButton("保存", true, 120);
             save.Click += (s, e) => Run(SaveProject);
-            editor.Controls.Add(save, 1, 7);
+            _closeOrReopen.Click += (s, e) => Run(CloseOrReopen);
+            var saveRow = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(0), WrapContents = false };
+            saveRow.Controls.Add(save);
+            saveRow.Controls.Add(_closeOrReopen);
+            editor.Controls.Add(saveRow, 1, 7);
             upper.Controls.Add(editor, 1, 0);
             root.Controls.Add(upper, 0, 1);
             root.Controls.Add(_current, 0, 2);
@@ -171,12 +180,12 @@ namespace AnkenDesk.App
             _lowerTabs.TabPages.Add(lower);
             _lowerTabs.TabPages.Add(BuildPartsPage());
             _lowerTabs.TabPages.Add(BuildChildrenPage());
+            _lowerTabs.TabPages.Add(BuildEventsPage());
             root.Controls.Add(_lowerTabs, 0, 3);
             Controls.Add(root);
             _name.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _kind.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _purpose.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
-            _closed.CheckedChanged += (s, e) => { if (!_loading) _dirty = true; };
             _customer.SelectedIndexChanged += (s, e) => { if (!_loading) _dirty = true; };
             _due.ValueChanged += (s, e) => { if (!_loading) _dirty = true; };
             if (singleProject)
@@ -222,7 +231,7 @@ namespace AnkenDesk.App
             {
                 // 子の案件の得意先は親に合わせる（画面では変えられない）ので、今の得意先のまま保存する
                 if (_active.ParentId.HasValue) customer = _active.CustomerId;
-                _services.Db.UpdateSalesProject(_active.Id, _active.Revision, _name.Text, _kind.Text, _purpose.Text, _closed.Checked, customer, due, DateTimeOffset.Now);
+                _services.Db.UpdateSalesProject(_active.Id, _active.Revision, _name.Text, _kind.Text, _purpose.Text, _active.IsClosed, customer, due, DateTimeOffset.Now);
                 _active = _services.Db.GetSalesProject(_active.Id);
             }
             ReloadList(_active!.Id);
@@ -244,8 +253,7 @@ namespace AnkenDesk.App
             _name.Text = project?.Name ?? "";
             _kind.Text = project?.Kind ?? "";
             _purpose.Text = project?.Purpose ?? "";
-            _closed.Checked = project?.IsClosed ?? false;
-            _closed.Enabled = project != null;
+            ShowState(project);
             BindCustomers(project == null ? _defaultCustomer : project.CustomerId);
             var isChild = project?.ParentId.HasValue == true;
             _customer.Enabled = !isChild;
@@ -274,6 +282,7 @@ namespace AnkenDesk.App
                 + "　見積のある品番：" + _quotes.Rows.Count + "件";
             RefreshParts();
             RefreshChildren();
+            RefreshEvents();
         }
 
         private void LinkSelected()
@@ -411,6 +420,74 @@ namespace AnkenDesk.App
             if (!_services.Db.RemoveProjectPart(part.Id))
                 throw new InvalidOperationException("その品番は既に外されています。読み直してください。");
             RefreshParts();
+        }
+
+        // ---- 完了・再開 ----
+
+        private void ShowState(SalesProject? project)
+        {
+            _closeOrReopen.Enabled = project != null;
+            _closeOrReopen.Text = project?.IsClosed == true ? "再開する…" : "完了にする…";
+            if (project == null)
+            {
+                _state.Text = "新規（保存すると進行中）";
+                return;
+            }
+
+            if (!project.IsClosed)
+            {
+                _state.Text = "【進行中】";
+                return;
+            }
+
+            var last = _services.Db.ListProjectEvents(project.Id).FirstOrDefault(e => e.IsClose);
+            _state.Text = "【完了】" + (last == null ? "" : last.OutcomeText + "（" + last.At.LocalDateTime.ToString("yyyy/MM/dd") + "）");
+        }
+
+        private void CloseOrReopen()
+        {
+            if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+            if (HasPendingInput) throw new InvalidOperationException("保存していない編集内容があります。先に「保存」するか、読み直してください。");
+            var project = _services.Db.GetSalesProject(_active.Id) ?? throw new InvalidOperationException("営業案件が見つかりません。");
+            var openChildren = _services.Db.ListChildProjects(project.Id).Count(c => !c.IsClosed);
+            using (var dialog = new ProjectClosureDialog(_services, project, openChildren))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            }
+
+            ReloadList(project.Id);
+            LoadProject(_services.Db.GetSalesProject(project.Id));
+            _lowerTabs.SelectedIndex = _lowerTabs.TabPages.Count - 1; // 記録した履歴を見せる
+            ProjectSaved?.Invoke(project.Id);
+        }
+
+        private TabPage BuildEventsPage()
+        {
+            var page = new TabPage("完了・再開の履歴") { BackColor = UiStyle.Background };
+            _events.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            _events.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "日時", Width = 150 });
+            _events.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "操作", Width = 70 });
+            _events.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "結果", Width = 150 });
+            _events.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "理由", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 120 });
+            _events.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "教訓", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 120 });
+            page.Controls.Add(_events);
+            page.Controls.Add(new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 30,
+                Text = "完了・再開のたびに1件ずつ残ります（新しい順）。記録は消しません。完了・再開は「保存」の横のボタンで行います。",
+            });
+            return page;
+        }
+
+        private void RefreshEvents()
+        {
+            _events.Rows.Clear();
+            if (_active == null) return;
+            foreach (var e in _services.Db.ListProjectEvents(_active.Id))
+            {
+                _events.Rows.Add(e.At.LocalDateTime.ToString("yyyy/MM/dd HH:mm"), e.ActionText, e.OutcomeText, e.Reason, e.Lesson);
+            }
         }
 
         // ---- この案件の中の案件 ----
