@@ -133,6 +133,59 @@ namespace AnkenDesk.Core.Tests
             }
         }
 
+        [Fact]
+        public void Outcome_stats_count_closed_projects_by_customer_and_kind_and_filter_by_close_date()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var a = db.AddClient("ダミーA社　試作");
+                var b = db.AddClient("ダミーB社　量産");
+                SalesProject Close(string name, string kind, long? customer, Guid? parent, string outcome, DateTimeOffset at)
+                {
+                    var p = db.AddSalesProject(name, kind, "", customer, parent, null, Now);
+                    db.CloseSalesProject(p.Id, p.Revision, outcome, "理由:" + name, "教訓:" + name, at);
+                    return p;
+                }
+
+                var top = Close("ダミー親", "見積依頼", a.CustomerId, null, ProjectOutcomes.Achieved, Now);
+                Close("ダミー子", "価格", null, top.Id, ProjectOutcomes.NotAchieved, Now.AddDays(-1));
+                Close("ダミーB", "見積依頼", b.CustomerId, null, ProjectOutcomes.NotAchieved, Now.AddDays(-400));
+                Close("ダミー見送り", "納期", a.CustomerId, null, ProjectOutcomes.Dropped, Now.AddDays(-2));
+                db.AddSalesProject("ダミー進行中", "見積依頼", "", a.CustomerId, null, null, Now); // 進行中は数えない
+                var reopened = Close("ダミー再開", "見積依頼", a.CustomerId, null, ProjectOutcomes.Achieved, Now.AddDays(-3));
+                var r = db.GetSalesProject(reopened.Id)!;
+                db.ReopenSalesProject(r.Id, r.Revision, "", Now); // 再開したら数えない
+                var old = db.AddSalesProject("ダミー記録なし", "その他", "", null, null, null, Now);
+                db.UpdateSalesProject(old.Id, old.Revision, old.Name, old.Kind, "", true, Now.AddHours(-1)); // 結果を記録せずに完了
+
+                var all = ProjectOutcomeStats.Compute(db.ListSalesProjects(), db.ListAllProjectEvents(), null, null);
+                Assert.Equal(5, all.Overall.Total);
+                Assert.Equal(1, all.Overall.Achieved);
+                Assert.Equal(2, all.Overall.NotAchieved);
+                Assert.Equal(1, all.Overall.Dropped);
+                Assert.Equal(1, all.Overall.NoRecord);
+                Assert.Equal(33.3m, all.Overall.AchievedRate); // 1 ÷（1＋2）
+                var companyA = all.ByCustomer.Single(x => x.Label == "ダミーA社");
+                Assert.Equal(3, companyA.Total); // 中の案件も親と同じ得意先で数える
+                Assert.Equal(50.0m, companyA.AchievedRate);
+                Assert.Equal(1, all.ByCustomer.Single(x => x.Label == "得意先未設定").NoRecord);
+                Assert.Equal(2, all.ByKind.Single(x => x.Label == "見積依頼").Total);
+                Assert.Null(all.ByKind.Single(x => x.Label == "納期").AchievedRate); // 成立・不成立が無ければ率は出さない
+
+                var child = all.Closed.Single(c => c.Path == "ダミー親 ＞ ダミー子");
+                Assert.Equal("理由:ダミー子", child.Reason);
+                Assert.Equal("教訓:ダミー子", child.Lesson);
+                Assert.Equal(ProjectOutcomes.NotAchieved, child.Outcome);
+                Assert.Equal(new[] { "ダミー親", "ダミー記録なし", "ダミー親 ＞ ダミー子", "ダミー見送り", "ダミーB" },
+                    all.Closed.Select(c => c.Path).ToArray()); // 完了日の新しい順（記録なしの完了も日付はある）
+
+                var recent = ProjectOutcomeStats.Compute(db.ListSalesProjects(), db.ListAllProjectEvents(), Now.Date.AddDays(-30), Now.Date);
+                Assert.Equal(4, recent.Overall.Total); // 400日前のダミーBは外れる
+                Assert.DoesNotContain(recent.Closed, c => c.Project.Name == "ダミーB");
+            }
+        }
+
         private static void Execute(string path, string sql)
         {
             using (var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))

@@ -1,6 +1,6 @@
 # 既存実装と確定仕様の差分
 
-**最新・14の一部（2026-12-13、Claude）:** 営業案件の完了・再開の履歴と、結果（固定の4択）・理由・教訓の記録を実装（schema 13）。集計・要約・再利用は後続。[PROJECT_CLOSURE.md](PROJECT_CLOSURE.md)。
+**最新・14の一部（2026-12-13、Claude）:** 営業案件の完了・再開の履歴と、結果（固定の4択）・理由・教訓の記録を実装（schema 13）。結果の得意先別・種類別の集計と、理由・教訓の一覧も追加。要約・AIによる再利用は後続。[PROJECT_CLOSURE.md](PROJECT_CLOSURE.md)。
 
 **最新・23/06の一部（2026-12-11、Claude）:** 資料保管庫のローカル本文検索で、Word・Excel・PowerPoint（2007以降の形式）、Shift-JISのテキスト、文字を持つPDFの本文を読む。暗号化PDF・旧形式・OCR・EUC-JP・抽出結果の保存・自然言語AI検索は後続。[OFFICE_TEXT_SEARCH.md](OFFICE_TEXT_SEARCH.md)。
 
