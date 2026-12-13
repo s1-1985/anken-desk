@@ -19,6 +19,8 @@ namespace AnkenDesk.App
             AllowUserToAddRows = false, AllowUserToDeleteRows = false, MultiSelect = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect, RowHeadersVisible = false };
         private IReadOnlyList<ProjectProgress> _snapshot = new List<ProjectProgress>();
+        // 得意先・親子の情報（進捗の集計には入っていないので、営業案件の一覧から引く）。
+        private Dictionary<Guid, SalesProject> _hierarchy = new Dictionary<Guid, SalesProject>();
         private bool _loading;
         private ProjectProgress? Current => (_projects.SelectedItem as ProjectChoice)?.Progress;
 
@@ -31,7 +33,7 @@ namespace AnkenDesk.App
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1, RowCount = 5 };
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 55));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100)); // 集計3行＋得意先・親子の1行
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
             root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "親案件ごとに、品番×調達先の依頼・回答・客先提出を確認する。\r\n記録済みの状態を表示する。メール受信や単価入力から回答・客先提出を推定しない。親未関連の見積は従来のホームで確認する。" }, 0, 0);
@@ -97,13 +99,15 @@ namespace AnkenDesk.App
             var selected = RowKey(_grid.CurrentRow);
             var column = _grid.CurrentCell?.ColumnIndex ?? 0;
             var firstIndex = _grid.FirstDisplayedScrollingRowIndex;
-            var first = firstIndex >= 0 ? RowKey(_grid.Rows[firstIndex]) : null;
+            // 行が無いのに0を返す実装がある（Monoで確認）ため、行数でも確かめる。
+            var first = firstIndex >= 0 && firstIndex < _grid.Rows.Count ? RowKey(_grid.Rows[firstIndex]) : null;
             var horizontalOffset = _grid.HorizontalScrollingOffset;
 
             // 読取失敗時に古い画面からの操作を続けない。
             _snapshot = new List<ProjectProgress>();
             BindProjects(null);
             _snapshot = _services.Db.ListProjectProgress(DateTime.Today);
+            _hierarchy = _services.Db.ListSalesProjects().ToDictionary(p => p.Id);
             if (id.HasValue && _snapshot.Any(p => p.Project.Id == id && p.Project.IsClosed)) _closed.Checked = true;
             BindProjects(id);
 
@@ -139,7 +143,12 @@ namespace AnkenDesk.App
         private void BindProjects(Guid? id)
         {
             _loading = true;
-            var choices = _snapshot.Where(p => _closed.Checked || !p.Project.IsClosed).Select(p => new ProjectChoice(p)).ToList();
+            // 得意先（会社）→案件→中の案件の順に並べる。一覧に無い案件（直後に作られた等）は最後に足す。
+            var visible = _snapshot.Where(p => _closed.Checked || !p.Project.IsClosed).ToDictionary(p => p.Project.Id);
+            var choices = ProjectTree.Order(visible.Keys.Where(_hierarchy.ContainsKey).Select(k => _hierarchy[k]))
+                .Select(n => new ProjectChoice(visible[n.Project.Id], n))
+                .Concat(visible.Values.Where(p => !_hierarchy.ContainsKey(p.Project.Id)).Select(p => new ProjectChoice(p, null)))
+                .ToList();
             _projects.DataSource = choices;
             if (id.HasValue) _projects.SelectedItem = choices.FirstOrDefault(p => p.Progress.Project.Id == id.Value);
             _loading = false;
@@ -158,7 +167,27 @@ namespace AnkenDesk.App
                 p.Project.Name + (p.Project.IsClosed ? " 【完了・催促対象外】" : " 【進行中】") + "　集計基準: " + p.AsOf.ToString("yyyy/MM/dd")
                 + "\r\n品番 " + p.QuoteCount + "件 / 調達先未登録 " + p.WithoutSupplier + "件 / 客先提出済み（状態記録） " + p.Submitted + "件"
                 + "\r\n品番×調達先: 回答受領 " + p.Answered + " / 辞退 " + p.Declined + " / 未回答 " + p.Pending + "（うち依頼日未記録 " + p.Unsent + "）"
-                + " / 催促候補 " + p.ReminderPairs + " / 回答期限超過の要対応品番 " + p.OverdueQuotes + "件　表示 " + rows.Count + "行";
+                + " / 催促候補 " + p.ReminderPairs + " / 回答期限超過の要対応品番 " + p.OverdueQuotes + "件　表示 " + rows.Count + "行"
+                + HierarchyLine(p.Project.Id);
+        }
+
+        // 得意先と親子の位置。中の案件の品番は合算しない（催促の対象を取り違えないため）。
+        private string HierarchyLine(Guid id)
+        {
+            if (!_hierarchy.TryGetValue(id, out var project)) return "";
+            var children = _hierarchy.Values.Count(c => c.ParentId == id);
+            var line = "\r\n得意先: " + ProjectTree.CustomerLabel(project);
+            if (project.ParentId.HasValue)
+            {
+                line += " / 親の案件: " + ProjectPaths.PathOf(project.ParentId.Value, _hierarchy);
+            }
+
+            if (children > 0)
+            {
+                line += " / 中の案件 " + children + "件（その品番は、それぞれの案件を選ぶと表示）";
+            }
+
+            return line;
         }
 
         private void OpenReminders()
@@ -192,9 +221,12 @@ namespace AnkenDesk.App
         }
         private sealed class ProjectChoice
         {
+            private readonly ProjectTree.Node? _node;
             public ProjectProgress Progress { get; }
-            public string Name => (Progress.Project.IsClosed ? "【完了】" : "") + Progress.Project.Name + " / " + Progress.Project.Kind;
-            public ProjectChoice(ProjectProgress progress) { Progress = progress; }
+            // 一番上の案件には得意先を添え、中の案件は字下げする。
+            public string Name => (_node == null ? "" : _node.Depth == 0 ? "〔" + ProjectTree.CustomerLabel(_node.Project) + "〕" : _node.Indent)
+                + (Progress.Project.IsClosed ? "【完了】" : "") + Progress.Project.Name + " / " + Progress.Project.Kind;
+            public ProjectChoice(ProjectProgress progress, ProjectTree.Node? node) { Progress = progress; _node = node; }
         }
     }
 }

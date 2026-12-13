@@ -228,6 +228,10 @@ namespace AnkenDesk.Core
 
         /// <summary>タブの絞り込みと、検索（品番・日付・調達先など）。検索は、空白で区切った語がすべて含まれる行だけ残す。</summary>
         public static IReadOnlyList<HomeRow> Filter(IEnumerable<HomeRow> rows, HomeFilter filter, string? query)
+            => Filter(rows, filter, query, null);
+
+        /// <summary>extraFieldsは、検索の対象に足す項目（得意先（会社）・営業案件の名前など）。</summary>
+        public static IReadOnlyList<HomeRow> Filter(IEnumerable<HomeRow> rows, HomeFilter filter, string? query, Func<HomeRow, IEnumerable<string>>? extraFields)
         {
             IEnumerable<HomeRow> result = rows;
             if (filter == HomeFilter.NeedsAction)
@@ -255,11 +259,14 @@ namespace AnkenDesk.Core
                 // すべて
             }
 
-            return result.Where(r => Matches(r, query)).ToList();
+            return result.Where(r => Matches(r, query, extraFields?.Invoke(r))).ToList();
         }
 
         /// <summary>検索語（空白は半角でも全角でもよい）がすべて、品番・品名・備考・得意先・調達先・依頼日のどれかに含まれるか。</summary>
-        public static bool Matches(HomeRow row, string? query)
+        public static bool Matches(HomeRow row, string? query) => Matches(row, query, null);
+
+        /// <summary>extraは、検索の対象に足す項目。</summary>
+        public static bool Matches(HomeRow row, string? query, IEnumerable<string>? extra)
         {
             var tokens = (query ?? "").Split(new[] { ' ', '　' }, StringSplitOptions.RemoveEmptyEntries);
             if (tokens.Length == 0)
@@ -276,6 +283,7 @@ namespace AnkenDesk.Core
                 a.RequestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             };
             fields.AddRange(row.SupplierNames);
+            if (extra != null) fields.AddRange(extra.Where(f => !string.IsNullOrEmpty(f)));
 
             return tokens.All(t => fields.Any(f => f.IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0));
         }

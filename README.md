@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** 案件一覧に「得意先（会社）」「営業案件」の列と会社の絞り込み、ホームの案件の欄に営業案件の名前、進捗画面に得意先→案件→中の案件の並びを足した。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。
+
 **最新:** 案件画面で、得意先の絞り込み、得意先→案件→中の案件の並び、期限、種類の登録、見積の無い品番、中の案件の追加ができるようにした。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。
 
 **最新:** 「得意先・種別」の画面を、得意先（会社）を軸にした画面にした。会社名の直し・会社のまとめ・得意先・種別の付け替え・得意先が未設定の案件の設定ができる。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。

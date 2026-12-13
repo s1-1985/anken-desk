@@ -57,6 +57,7 @@ namespace AnkenDesk.App
 
         private HomeFilter _filter = HomeFilter.NeedsAction;
         private IReadOnlyList<HomeRow> _allRows = new List<HomeRow>();
+        private HierarchyLabels? _labels;
 
         public MainForm(AppServices services)
         {
@@ -646,7 +647,7 @@ namespace AnkenDesk.App
             register.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             register.Click += (s, e) => StartRegistration();
 
-            var caption = new Label { Text = "検索（品番・日付・調達先）　Ctrl+F", Width = 320, Height = 22, Top = 0, ForeColor = Color.FromArgb(90, 96, 100) };
+            var caption = new Label { Text = "検索（品番・得意先・案件など）　Ctrl+F", AutoEllipsis = true, Width = 320, Height = 22, Top = 0, ForeColor = Color.FromArgb(90, 96, 100) };
             caption.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _search.Width = 320;
             _search.Top = 26;
@@ -839,6 +840,7 @@ namespace AnkenDesk.App
         {
             var today = DateTime.Today;
             _allRows = Home.Build(_services.Db.ListAnkens(), _services.Db.ListAllAnkenSuppliers(), today);
+            _labels = HierarchyLabels.Load(_services.Db);
             var summary = Home.Summarize(_allRows);
 
             _subtitle.Text = today.ToString("yyyy年M月d日", CultureInfo.GetCultureInfo("ja-JP")) + "（" + DayName(today) + "）";
@@ -860,12 +862,18 @@ namespace AnkenDesk.App
                 _navRemind.Font = new Font("BIZ UDPGothic", 11F, n > 0 ? FontStyle.Bold : FontStyle.Regular);
             }
 
-            var rows = Home.Filter(_allRows, _filter, _search.Text);
+            var rows = FilteredRows();
             _grid.Rows.Clear();
             foreach (var r in rows)
             {
                 var a = r.Anken;
                 var title = Home.Title(a) + (string.IsNullOrWhiteSpace(a.PartName) ? "" : "\r\n" + a.PartName);
+                var project = _labels!.Project(a.Id);
+                if (project.Length > 0)
+                {
+                    title += "\r\n営業案件：" + project;
+                }
+
                 var progress = r.ProgressText();
                 var idx = _grid.Rows.Add(
                     Home.StatusMark(r) + r.StatusText,
@@ -889,6 +897,13 @@ namespace AnkenDesk.App
                 : (_search.Text.Trim().Length > 0 ? "検索に合う案件がありません。" : "この一覧に出す案件はありません。");
 
             _workspace.Text = "案件フォルダを作る場所:\r\n" + _services.WorkspaceRoot + (_services.IsDefaultWorkspace ? "（検証用のフォルダ）" : "");
+        }
+
+        // 今の絞り込みと検索に合う行。検索は、品番などに加えて得意先（会社）と営業案件の名前も見る。
+        private IReadOnlyList<HomeRow> FilteredRows()
+        {
+            var labels = _labels ?? (_labels = HierarchyLabels.Load(_services.Db));
+            return Home.Filter(_allRows, _filter, _search.Text, r => new[] { labels.Company(r.Anken.ClientId), labels.Project(r.Anken.Id) });
         }
 
         private static void Tab(Button b, string text, bool selected)
@@ -1072,7 +1087,7 @@ namespace AnkenDesk.App
         // 今の絞り込み結果を、Excelに書き出す。保存先は、保存画面で選ぶ。
         private void ExportList()
         {
-            var rows = Home.Filter(_allRows, _filter, _search.Text);
+            var rows = FilteredRows();
             if (rows.Count == 0)
             {
                 MessageBox.Show(this, "書き出す案件がありません。", "一覧をExcelに書き出す", MessageBoxButtons.OK, MessageBoxIcon.Information);
