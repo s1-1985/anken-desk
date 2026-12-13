@@ -18,6 +18,7 @@ namespace AnkenDesk.App
         // 完了・再開は、結果・理由・教訓を記録するダイアログで行う（DECISIONS.md 14）。保存の対象にはしない。
         private readonly Label _state = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         private readonly Button _closeOrReopen = UiStyle.CreateButton("完了にする…", false, 170);
+        private readonly Button _pin = UiStyle.CreateButton("☆ ホームに固定", false, 190);
         private readonly DataGridView _events = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
             AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             AutoGenerateColumns = false, RowHeadersVisible = false, AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells };
@@ -156,6 +157,8 @@ namespace AnkenDesk.App
             var saveRow = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(0), WrapContents = false };
             saveRow.Controls.Add(save);
             saveRow.Controls.Add(_closeOrReopen);
+            _pin.Click += (s, e) => Run(TogglePin);
+            saveRow.Controls.Add(_pin);
             editor.Controls.Add(saveRow, 1, 7);
             upper.Controls.Add(editor, 1, 0);
             root.Controls.Add(upper, 0, 1);
@@ -428,6 +431,7 @@ namespace AnkenDesk.App
         {
             _closeOrReopen.Enabled = project != null;
             _closeOrReopen.Text = project?.IsClosed == true ? "再開する…" : "完了にする…";
+            ShowPin(project);
             if (project == null)
             {
                 _state.Text = "新規（保存すると進行中）";
@@ -459,6 +463,24 @@ namespace AnkenDesk.App
             LoadProject(_services.Db.GetSalesProject(project.Id));
             _lowerTabs.SelectedIndex = _lowerTabs.TabPages.Count - 1; // 記録した履歴を見せる
             ProjectSaved?.Invoke(project.Id);
+        }
+
+        // ---- ホームに固定（DECISIONS.md 28） ----
+
+        // 固定は表示の好みなので、保存ボタンを待たずにすぐ反映する。☆／★の記号と文字で状態を示す。
+        private void ShowPin(SalesProject? project)
+        {
+            _pin.Enabled = project != null;
+            var pinned = project != null && _services.Db.IsProjectPinned(project.Id);
+            _pin.Text = pinned ? "★ ホームの固定を外す" : "☆ ホームに固定";
+        }
+
+        private void TogglePin()
+        {
+            if (_active == null) throw new InvalidOperationException("先に営業案件を保存して開いてください。");
+            var pinned = _services.Db.IsProjectPinned(_active.Id);
+            _services.Db.SetProjectPinned(_active.Id, !pinned);
+            ShowPin(_active);
         }
 
         private TabPage BuildEventsPage()
