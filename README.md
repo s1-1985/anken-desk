@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** 「勝敗・粗利の集計」に、営業案件の結果（得意先別・種類別）と理由・教訓の一覧を足した。Windows実機は未確認。[PROJECT_CLOSURE.md](PROJECT_CLOSURE.md)参照。
+
 **最新:** 営業案件の完了で、結果・理由・教訓を記録し、完了・再開の履歴を残すようにした（DB schema 13）。Windows実機は未確認。[PROJECT_CLOSURE.md](PROJECT_CLOSURE.md)参照。
 
 **最新:** ホームに、期限を過ぎた・3日以内に期限が来る営業案件の件数を出し、一覧から案件画面を開けるようにした。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。

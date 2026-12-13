@@ -25,14 +25,20 @@ namespace AnkenDesk.Core
             => ChangeClosed(id, expectedRevision, false, "", ProjectText(reason, 8000, false), "", now);
 
         /// <summary>営業案件の完了・再開の記録（新しい順）。</summary>
-        public IReadOnlyList<ProjectEvent> ListProjectEvents(Guid projectId)
+        public IReadOnlyList<ProjectEvent> ListProjectEvents(Guid projectId) => ReadProjectEvents(projectId);
+
+        /// <summary>全案件の完了・再開の記録（新しい順）。結果の集計に使う。</summary>
+        public IReadOnlyList<ProjectEvent> ListAllProjectEvents() => ReadProjectEvents(null);
+
+        private IReadOnlyList<ProjectEvent> ReadProjectEvents(Guid? projectId)
         {
             var result = new List<ProjectEvent>();
             using (var conn = Open())
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = "SELECT id,project_id,action,outcome,reason,lesson,at FROM sales_project_event WHERE project_id=$p ORDER BY id DESC";
-                cmd.Parameters.AddWithValue("$p", projectId.ToString("N"));
+                cmd.CommandText = "SELECT id,project_id,action,outcome,reason,lesson,at FROM sales_project_event"
+                    + (projectId.HasValue ? " WHERE project_id=$p" : "") + " ORDER BY id DESC";
+                if (projectId.HasValue) cmd.Parameters.AddWithValue("$p", projectId.Value.ToString("N"));
                 using (var reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())

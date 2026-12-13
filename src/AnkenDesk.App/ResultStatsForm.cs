@@ -7,7 +7,10 @@ using AnkenDesk.Core;
 
 namespace AnkenDesk.App
 {
-    /// <summary>勝敗・粗利の集計（得意先別・調達先別・月別・失注理由）。依頼日が期間内の案件を数える。</summary>
+    /// <summary>
+    /// 勝敗・粗利の集計（得意先別・調達先別・月別・失注理由）。依頼日が期間内の案件を数える。
+    /// 営業案件の結果（得意先別・種類別）と理由・教訓の一覧も出す。こちらは完了日が期間内の営業案件を数える。
+    /// </summary>
     internal sealed class ResultStatsForm : Form
     {
         private readonly AppServices _services;
@@ -18,6 +21,11 @@ namespace AnkenDesk.App
         private readonly ListView _supplier = NewRows("調達先（受注で選んだ先）");
         private readonly ListView _month = NewRows("依頼月");
         private readonly ListView _reasons = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true };
+        private readonly ListView _projectCustomer = NewOutcomeRows("得意先（会社）");
+        private readonly ListView _projectKind = NewOutcomeRows("種類");
+        private readonly ListView _lessons = new ListView { View = View.Details, FullRowSelect = true, GridLines = true, ShowItemToolTips = true };
+        private readonly Label _projectOverall = new Label { Dock = DockStyle.Top, Height = 52 };
+        private int _firstProjectTab = int.MaxValue;
 
         public ResultStatsForm(AppServices services)
         {
@@ -27,7 +35,10 @@ namespace AnkenDesk.App
             ClientSize = new Size(1040, 640);
 
             Controls.Add(new Label { Text = "勝敗・粗利の集計", Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold), Left = 16, Top = 10, Width = 500, Height = 40 });
-            Controls.Add(new Label { Text = "期間（依頼日）", Left = 16, Top = 62, Width = 120, Height = 28 });
+            // 品番の見積のタブは依頼日、営業案件のタブは完了日で期間を絞る。見出しを、選んでいるタブに合わせる。
+            var periodCaption = new Label { Text = "期間（依頼日）", Left = 16, Top = 62, Width = 120, Height = 28 };
+            Controls.Add(periodCaption);
+            _tabs.SelectedIndexChanged += (s, e) => periodCaption.Text = _tabs.SelectedIndex >= _firstProjectTab ? "期間（完了日）" : "期間（依頼日）";
             _period.SetBounds(140, 58, 220, 32);
             _period.Items.AddRange(new object[] { "すべて", "今年", "昨年", "直近12か月" });
             _period.SelectedIndex = 0;
@@ -49,6 +60,25 @@ namespace AnkenDesk.App
             AddTab("調達先別", _supplier);
             AddTab("月別", _month);
             AddTab("失注・保留の理由", _reasons);
+            _lessons.Columns.Add("完了日", 100);
+            _lessons.Columns.Add("得意先", 130);
+            _lessons.Columns.Add("案件", 230);
+            _lessons.Columns.Add("種類", 90);
+            _lessons.Columns.Add("結果", 110);
+            _lessons.Columns.Add("理由", 250);
+            _lessons.Columns.Add("教訓", 250);
+            _firstProjectTab = _tabs.TabPages.Count;
+            AddProjectTab("営業案件の結果（得意先別）", _projectCustomer, true);
+            AddProjectTab("営業案件の結果（種類別）", _projectKind, false);
+            AddProjectTab("営業案件の理由・教訓", _lessons, false);
+            _lessons.DoubleClick += (s, e) =>
+            {
+                if (_lessons.SelectedItems.Count == 1 && _lessons.SelectedItems[0].Tag is ClosedProject c)
+                {
+                    MessageBox.Show(this, c.Path + "（" + c.CustomerLabel + "）\r\n結果：" + c.Outcome + "\r\n\r\n理由：\r\n" + c.Reason + "\r\n\r\n教訓：\r\n" + c.Lesson,
+                        "営業案件の理由・教訓", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            };
             _tabs.SetBounds(16, 190, 1008, 380);
             _tabs.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
             Controls.Add(_tabs);
@@ -69,6 +99,84 @@ namespace AnkenDesk.App
             page.Controls.Add(c);
             _tabs.TabPages.Add(page);
         }
+
+        // 営業案件のタブ。上に注記（期間は完了日で絞ること）を付ける。
+        private void AddProjectTab(string title, ListView list, bool withOverall)
+        {
+            var page = new TabPage(title);
+            list.Dock = DockStyle.Fill;
+            page.Controls.Add(list);
+            page.Controls.Add(new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 26,
+                ForeColor = Color.FromArgb(90, 96, 100),
+                Text = "完了している営業案件を、完了日（最後に完了にした日）で期間を絞って数えます。成立率 = 成立 ÷（成立＋不成立）。" + (list == _lessons ? "ダブルクリックで全文。" : ""),
+            });
+            if (withOverall)
+            {
+                _projectOverall.Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold);
+                page.Controls.Add(_projectOverall);
+            }
+
+            _tabs.TabPages.Add(page);
+        }
+
+        private static ListView NewOutcomeRows(string first)
+        {
+            var l = new ListView { View = View.Details, FullRowSelect = true, GridLines = true };
+            l.Columns.Add(first, 260);
+            l.Columns.Add(ProjectOutcomes.Achieved, 80);
+            l.Columns.Add(ProjectOutcomes.NotAchieved, 80);
+            l.Columns.Add(ProjectOutcomes.Dropped, 110);
+            l.Columns.Add(ProjectOutcomes.Other, 80);
+            l.Columns.Add(ProjectOutcomeStats.NoRecord, 130);
+            l.Columns.Add("成立率", 100);
+            return l;
+        }
+
+        private static void FillOutcomes(ListView l, IReadOnlyList<ProjectOutcomeRow> rows)
+        {
+            l.Items.Clear();
+            foreach (var r in rows)
+            {
+                var item = new ListViewItem(r.Label);
+                foreach (var n in new[] { r.Achieved, r.NotAchieved, r.Dropped, r.Other, r.NoRecord })
+                {
+                    item.SubItems.Add(n.ToString(CultureInfo.InvariantCulture));
+                }
+
+                item.SubItems.Add(Pct(r.AchievedRate));
+                l.Items.Add(item);
+            }
+        }
+
+        private void ReloadProjects(DateTime? from, DateTime? to)
+        {
+            var report = ProjectOutcomeStats.Compute(_services.Db.ListSalesProjects(), _services.Db.ListAllProjectEvents(), from, to);
+            var o = report.Overall;
+            _projectOverall.Text = "完了した営業案件 " + o.Total + "件：成立 " + o.Achieved + "　不成立 " + o.NotAchieved + "　見送り・中止 " + o.Dropped
+                + "　その他 " + o.Other + "　記録なし " + o.NoRecord + "\r\n成立率 " + Pct(o.AchievedRate);
+            FillOutcomes(_projectCustomer, report.ByCustomer);
+            FillOutcomes(_projectKind, report.ByKind);
+            _lessons.Items.Clear();
+            foreach (var c in report.Closed)
+            {
+                var item = new ListViewItem(c.ClosedAt.HasValue ? c.ClosedAt.Value.LocalDateTime.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture) : "（不明）");
+                item.SubItems.Add(c.CustomerLabel);
+                item.SubItems.Add(c.Path);
+                item.SubItems.Add(c.Project.Kind);
+                item.SubItems.Add(c.Outcome);
+                item.SubItems.Add(OneLine(c.Reason));
+                item.SubItems.Add(OneLine(c.Lesson));
+                item.ToolTipText = "理由：" + c.Reason + "\r\n教訓：" + c.Lesson;
+                item.Tag = c;
+                _lessons.Items.Add(item);
+            }
+        }
+
+        // 一覧の1行に収めるため、改行を空白にする（全文はツールチップで見る）。
+        private static string OneLine(string text) => text.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
 
         private static ListView NewRows(string first)
         {
@@ -128,6 +236,8 @@ namespace AnkenDesk.App
                 item.SubItems.Add(kv.Value.ToString(CultureInfo.InvariantCulture) + "件");
                 _reasons.Items.Add(item);
             }
+
+            ReloadProjects(from, to);
         }
     }
 }
