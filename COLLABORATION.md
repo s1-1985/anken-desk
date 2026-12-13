@@ -40,6 +40,18 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-13 Claude：ホームに固定した案件と、未分類の資料の件数
+
+- **Yasuの指示（2026-12-13）**：「実装をどんどん進めていこう」。DECISIONS.md 28（ホームのダッシュボード）のうち、固定案件と未分類。
+- **やったこと**：Coreに`AnkenDb.ListPinnedProjects`・`IsProjectPinned`・`SetProjectPinned`（上限8件）、`LocalDocumentStore.OpenExisting`・`CountUnassigned`。Appの`SalesProjectsForm`に「☆ ホームに固定／★ ホームの固定を外す」、`MainForm`に「★ 固定した案件」の帯と、資料ボタンの未分類の件数。
+- **変えていないもの**：DBの版（schema 13のまま。固定は`settings`表のキー`home:pinned_projects`）、資料の保管庫の形式、左メニュー。
+- **検証（Claude環境）**：Coreテスト627件中614成功・13失敗（テンプレート関連、変更前と同じ）。新規4件成功、既存623件の成否は全件一致。Mono上で固定ボタンを確認。ホームの帯は未確認。Windows実機は未確認。
+- **次の担当への注意**：
+  - `MainForm`の本体は7行になった（見出し・タイル・案件の期限の帯・固定した案件の帯・タブ・一覧・下段のボタン）。帯の行は該当が無いと高さ0。
+  - `Reload(bool dashboard = true)`：検索欄の入力では`false`で呼び、固定と未分類の件数を読み直さない（保管庫の読み取りを打鍵ごとにしないため）。
+  - 固定の上限8件は仕様に無い、Claudeの判断。変えるなら`AnkenDb.MaxPinnedProjects`とHOME_DASHBOARD.md。
+  - DECISIONS 28の残り（新着・ToDo・カスタマイズ）は未着手。ToDoは正本が既存のToDoアプリなので、何を出すかYasuに確認してから。
+
 ### 2026-12-13 Claude：営業案件の結果の集計と、理由・教訓の一覧
 
 - **Yasuの指示（2026-12-13）**：「実装をどんどん進めていこう」。PR #64の記録を使う次の段階。

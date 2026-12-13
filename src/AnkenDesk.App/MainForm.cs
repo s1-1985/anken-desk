@@ -29,6 +29,12 @@ namespace AnkenDesk.App
         private readonly Label _projectDueText = new Label();
         private RowStyle? _projectDueRow;
         private IReadOnlyList<ProjectDeadline> _deadlines = new List<ProjectDeadline>();
+        // ホームに固定した営業案件（固定が無いときは隠す）と、未分類の資料の件数（DECISIONS.md 28）
+        private readonly Panel _pinned = new Panel();
+        private readonly FlowLayoutPanel _pinnedButtons = new FlowLayoutPanel();
+        private RowStyle? _pinnedRow;
+        private Button? _homeDocuments;
+        private readonly ToolTip _pinnedTips = new ToolTip();
         private readonly Button _tabNeeds = new Button();
         private readonly Button _tabAll = new Button();
         private readonly Button _tabAnswered = new Button();
@@ -141,9 +147,10 @@ namespace AnkenDesk.App
             {
                 _hoverTimer.Stop();
                 _hover.Dispose();
+                _pinnedTips.Dispose();
             };
 
-            _search.TextChanged += (s, e) => Reload();
+            _search.TextChanged += (s, e) => Reload(false); // 打つたびに資料の保管庫まで読まない
             Activated += (s, e) =>
             {
                 Reload();
@@ -574,20 +581,23 @@ namespace AnkenDesk.App
         {
             var main = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 16, 24, 16) };
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7 };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
             _projectDueRow = new RowStyle(SizeType.Absolute, 0);
             layout.RowStyles.Add(_projectDueRow);
+            _pinnedRow = new RowStyle(SizeType.Absolute, 0);
+            layout.RowStyles.Add(_pinnedRow);
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
             layout.Controls.Add(BuildHeader(), 0, 0);
             layout.Controls.Add(BuildTiles(), 0, 1);
             layout.Controls.Add(BuildProjectDue(), 0, 2);
-            layout.Controls.Add(BuildTabs(), 0, 3);
-            layout.Controls.Add(BuildGrid(), 0, 4);
-            layout.Controls.Add(BuildHomeActions(), 0, 5);
+            layout.Controls.Add(BuildPinned(), 0, 3);
+            layout.Controls.Add(BuildTabs(), 0, 4);
+            layout.Controls.Add(BuildGrid(), 0, 5);
+            layout.Controls.Add(BuildHomeActions(), 0, 6);
             main.Controls.Add(layout);
             return main;
         }
@@ -611,6 +621,7 @@ namespace AnkenDesk.App
             };
 
             var documents = UiStyle.CreateButton("資料取込・ドロップ", false, 1);
+            _homeDocuments = documents;
             documents.Click += (s, e) => OpenDocuments(null);
             documents.AllowDrop = true;
             documents.DragEnter += (s, e) => e.Effect = e.Data?.GetDataPresent(DataFormats.FileDrop) == true
@@ -723,6 +734,92 @@ namespace AnkenDesk.App
             if (soon > 0) parts.Add("○ " + ProjectDeadlines.SoonDays + "日以内に期限の営業案件 " + soon + "件");
             _projectDueText.Text = string.Join("　／　", parts);
             _projectDueText.ForeColor = overdue > 0 ? UiStyle.Danger : UiStyle.Text;
+        }
+
+        // 固定した案件の帯。ボタンの高さは44px。横に並べ、はみ出す分は横スクロールで見せる（最大8件）。
+        private const int PinnedHeight = 74;
+
+        private Control BuildPinned()
+        {
+            _pinned.Dock = DockStyle.Fill;
+            _pinned.Margin = new Padding(0, 0, 8, 6);
+            _pinned.Visible = false;
+            var caption = new Label
+            {
+                Text = "★ 固定した案件",
+                Dock = DockStyle.Left,
+                Width = 140,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold),
+            };
+            _pinnedButtons.Dock = DockStyle.Fill;
+            _pinnedButtons.WrapContents = false;
+            _pinnedButtons.AutoScroll = true;
+            _pinnedButtons.Padding = new Padding(0, 2, 0, 0);
+            _pinned.Controls.Add(_pinnedButtons);
+            _pinned.Controls.Add(caption);
+            return _pinned;
+        }
+
+        private void ReloadPinned()
+        {
+            IReadOnlyList<SalesProject> pinned;
+            IReadOnlyList<SalesProject> all;
+            try
+            {
+                pinned = _services.Db.ListPinnedProjects();
+                all = pinned.Count == 0 ? (IReadOnlyList<SalesProject>)Array.Empty<SalesProject>() : _services.Db.ListSalesProjects();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is Microsoft.Data.Sqlite.SqliteException)
+            {
+                pinned = Array.Empty<SalesProject>();
+                all = pinned;
+            }
+
+            _pinnedButtons.SuspendLayout();
+            foreach (Control old in _pinnedButtons.Controls.Cast<Control>().ToList())
+            {
+                _pinnedButtons.Controls.Remove(old);
+                old.Dispose();
+            }
+
+            var byId = all.ToDictionary(p => p.Id);
+            foreach (var project in pinned)
+            {
+                var path = ProjectPaths.PathOf(project.Id, byId);
+                var text = (project.IsClosed ? "【完了】" : "") + path;
+                var button = UiStyle.CreateButton(text, false, 230);
+                button.Height = 44;
+                button.AutoEllipsis = true;
+                button.Margin = new Padding(0, 0, 8, 0);
+                _pinnedTips.SetToolTip(button, (string.IsNullOrEmpty(project.CustomerName) ? "" : project.CustomerName + " ＞ ") + path);
+                var id = project.Id;
+                button.Click += (s, e) => OpenProjectHub(id, ProjectTab.Overview);
+                _pinnedButtons.Controls.Add(button);
+            }
+
+            _pinnedButtons.ResumeLayout();
+            _pinned.Visible = pinned.Count > 0;
+            if (_pinnedRow != null) _pinnedRow.Height = pinned.Count > 0 ? PinnedHeight : 0;
+        }
+
+        // 「資料・未分類」の未分類の件数を、ホームの資料ボタンに添える。保管庫がまだ無ければ件数を出さない（作りもしない）。
+        private void ReloadUnassignedDocuments()
+        {
+            if (_homeDocuments == null) return;
+            int? count = null;
+            try
+            {
+                var store = LocalDocumentStore.OpenExisting(Path.Combine(_services.WorkspaceRoot, "_案件デスク資料"));
+                count = store?.CountUnassigned();
+            }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException
+                || ex is System.Runtime.Serialization.SerializationException || ex is ArgumentException || ex is NotSupportedException)
+            {
+                count = null; // 件数が出せなくても、ホームは開く。資料画面を開けば理由が分かる。
+            }
+
+            _homeDocuments.Text = count.HasValue && count.Value > 0 ? "資料取込・ドロップ（未分類 " + count.Value + "件）" : "資料取込・ドロップ";
         }
 
         private Control BuildTiles()
@@ -891,7 +988,7 @@ namespace AnkenDesk.App
 
         // ---- 表示 ----
 
-        private void Reload()
+        private void Reload(bool dashboard = true)
         {
             var today = DateTime.Today;
             _allRows = Home.Build(_services.Db.ListAnkens(), _services.Db.ListAllAnkenSuppliers(), today);
@@ -904,6 +1001,11 @@ namespace AnkenDesk.App
             _tileSoon.Text = summary.Within3Days + " 件";
             _tileWaiting.Text = summary.Waiting + " 件";
             ReloadProjectDue(today);
+            if (dashboard)
+            {
+                ReloadPinned();
+                ReloadUnassignedDocuments();
+            }
 
             Tab(_tabNeeds, "要対応 " + Home.Filter(_allRows, HomeFilter.NeedsAction, null).Count, _filter == HomeFilter.NeedsAction);
             Tab(_tabAll, "すべて " + _allRows.Count, _filter == HomeFilter.All);
