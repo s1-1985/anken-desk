@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 13;
+        private const int SchemaVersion = 14;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -600,6 +600,20 @@ namespace AnkenDesk.Core
                         + "outcome TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', lesson TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)");
                     Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_sales_project_event_project ON sales_project_event(project_id)");
                     Exec(conn, tx, "PRAGMA user_version = 13");
+                }
+
+                if (version < 14)
+                {
+                    // EstiCompareから移植した原価内訳の保存（COST_ESTIMATE.md）。中身はEstiCompareと同じ項目名のJSON。
+                    // 古い版を再現する検証でこの表を残したままでも移行できるよう、IF NOT EXISTSにする。
+                    Exec(conn, tx, "CREATE TABLE IF NOT EXISTS cost_scenario (id TEXT PRIMARY KEY, "
+                        + "kind TEXT NOT NULL CHECK (kind IN ('compare','multilot','batch')), name TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '', "
+                        + "part_number TEXT NOT NULL DEFAULT '', project_id TEXT REFERENCES sales_project(id), anken_id INTEGER REFERENCES anken(id), "
+                        + "data TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_cost_scenario_kind ON cost_scenario(kind, updated_at)");
+                    Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_cost_scenario_project ON cost_scenario(project_id)");
+                    Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_cost_scenario_anken ON cost_scenario(anken_id)");
+                    Exec(conn, tx, "PRAGMA user_version = 14");
                 }
                 tx.Commit();
             }

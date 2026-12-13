@@ -236,7 +236,8 @@ namespace AnkenDesk.App
             {
                 if (view.IsDisposed) continue;
                 var ok = view is ProjectHubForm hub ? hub.ConfirmLeave()
-                    : !(view is IProjectScopedView scoped) || scoped.ConfirmLeave();
+                    : view is IProjectScopedView scoped ? scoped.ConfirmLeave()
+                    : !(view is ILeaveConfirm guard) || guard.ConfirmLeave();
                 if (!ok) return false;
             }
 
@@ -475,6 +476,7 @@ namespace AnkenDesk.App
                 (_navSalesProjects = ViewNavForm("営業案件", () => new ProjectHubForm(_services, LatestOpenProjectId()))),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
+                ViewNavForm("見積の新旧比較（原価内訳）", () => new CostCompareForm(_services)),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),
                 Section("資料"),
                 (_navDocuments = ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services))),
