@@ -32,10 +32,10 @@ namespace AnkenDesk.App
         {
             _services = services;
             UiStyle.Apply(this);
-            Text = "受信メールの自動仕分け";
+            Text = "受信メールを品番へ仕分け";
             ClientSize = new Size(1280, 780);
 
-            Controls.Add(new Label { Text = "受信メールの自動仕分け", Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold), Left = 16, Top = 10, Width = 600, Height = 40 });
+            Controls.Add(new Label { Text = "受信メールを品番へ仕分け", Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold), Left = 16, Top = 10, Width = 600, Height = 40 });
             Controls.Add(new Label
             {
                 Text = "受信箱の最近のメールを、案件・調達先に振り分けます。「会話」（こちらから送った依頼・催促メールへの返信とその後のやり取り。件名に品番がなくても、添付がなくても出ます）と、「確実」（品番が件名にあり、差出人がその案件の調達先）は最初からチェック済み。「要確認」（品番だけ合う）は人が確かめてからチェックします。\r\n取り込み済みのメールは出ません。受信箱は読むだけで、メールは動かしません。見積書の添付がない返信は、回答受領日を入れず、メールの記録（.msgとメモ）だけにします。",
@@ -77,12 +77,12 @@ namespace AnkenDesk.App
                     return;
                 }
 
-                // 調達先が分からないメールは、まとめては取り込めない（案件画面か「受信メールから取り込む」で個別に）。
+                // 調達先が分からないメールは、まとめては取り込めない（案件画面か「見積書メールを品番へ取り込む」で個別に）。
                 if (e.NewValue == CheckState.Checked && _plan[e.Index].Candidate.Supplier == null)
                 {
                     e.NewValue = CheckState.Unchecked;
-                    MessageBox.Show(this, "このメールは、調達先が分からないので、まとめては取り込めません。\r\n左のメニュー「受信メールから取り込む」で、調達先を選んで取り込んでください。",
-                        "受信メールの自動仕分け", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(this, "このメールは、調達先が分からないので、まとめては取り込めません。\r\n左のメニュー「見積書メールを品番へ取り込む」で、調達先を選んで取り込んでください。",
+                        "受信メールを品番へ仕分け", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
 
                 BeginInvoke((Action)UpdateButton);
@@ -140,7 +140,7 @@ namespace AnkenDesk.App
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(this, "受信箱を読み込めませんでした。\r\n\r\n" + ex.Message, "受信メールの自動仕分け", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "受信箱を読み込めませんでした。\r\n\r\n" + ex.Message, "受信メールを品番へ仕分け", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -262,7 +262,7 @@ namespace AnkenDesk.App
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(this, "取り込めませんでした。\r\n\r\n" + ex.Message, "受信メールの自動仕分け", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "取り込めませんでした。\r\n\r\n" + ex.Message, "受信メールを品番へ仕分け", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 

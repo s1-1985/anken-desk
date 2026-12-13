@@ -46,7 +46,7 @@ namespace AnkenDesk.App
         {
             (ProjectTab.Overview, "概要・品番"),
             (ProjectTab.Progress, "進捗・催促"),
-            (ProjectTab.Mail, "メール"),
+            (ProjectTab.Mail, "メール（会話の保全）"),
             (ProjectTab.Documents, "資料"),
             (ProjectTab.Memory, "記憶・判断"),
             (ProjectTab.Consultation, "相談準備"),
