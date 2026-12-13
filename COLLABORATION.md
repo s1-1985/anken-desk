@@ -40,6 +40,17 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：EstiCompareの移植 第2段階b（新旧比較の画面）
+
+- **Yasuの指示（2026-12-14）**：「その調子で第2段階も進めて」。
+- **やったこと**：`CostCompareForm`（新旧比較の画面）、`CostSidePanel`（片側の列）、`CostScenarioLibraryForm`（保存一覧）、`CostEstimatePrinter`（印刷）、`CostUi`（数値の入力・構成バー・利益ゲージ）。左メニュー「案件」に1項目。`MainForm.CanLeaveEmbedded` が新しい `ILeaveConfirm` も確かめるようにした。
+- **変えていないもの**：Core、DB、既存の画面の動き。
+- **検証（Claude環境）**：Coreテスト654件中641成功・13失敗（テンプレート関連）。第2段階aと成否は全件一致。Monoで画面を動かして確かめた（Windows実機は未確認）。
+- **次の担当への注意**：
+  - このPRは第2段階a（PR #70）の上に積んである。#70を先にマージする。
+  - 原価の計算は画面に書かず、Coreの `CostCalculator`・`CostReconcile`・`CostComparison` を呼ぶ。EstiCompareと結果を揃えるため、丸めを画面側で足さない。
+  - 複数Lot・複数品番の画面（第3段階）はClaudeが続けて担当する。保存一覧の `CostScenarioLibraryForm` は種類を引数で受け取る作り。
+
 ### 2026-12-14 Claude：EstiCompareの移植 第2段階a（保存とExcel出力）
 
 - **Yasuの指示（2026-12-14）**：「その調子で第2段階も進めて」。
