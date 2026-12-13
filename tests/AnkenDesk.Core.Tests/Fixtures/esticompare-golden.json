@@ -1,0 +1,4782 @@
+{
+ "cases": [
+  {
+   "name": "mixed-markup",
+   "input": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 190
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 4500,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 180,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 3000,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.25,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 95,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "calc": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     28,
+     42,
+     21.6,
+     6,
+     1.25,
+     0
+    ],
+    "totalProcessCost": 98.85,
+    "primeCost": 134.65,
+    "sgaCost": 23.762,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 31.262,
+    "grandTotalUnitPrice": 165.912,
+    "actualNetMaterialCost": 32.2,
+    "actualProcessCosts": [
+     24.267,
+     39.115,
+     18,
+     5,
+     1.25,
+     0
+    ],
+    "actualTotalProcessCost": 87.632,
+    "actualPrimeCost": 119.832,
+    "actualShippingCost": 7.5,
+    "actualTotalCost": 127.332,
+    "requiredSellingPrice": 159.165,
+    "minRequiredSellingPrice": 144.696,
+    "suggestedPurchasePriceForClient": 131.541,
+    "makeupGapAmount": 4.209,
+    "actualMarkupTotalAllocated": 14.818,
+    "auditVariance": 21.216,
+    "adjustedSellingPrice": 144.696,
+    "actualProfitRate": 12,
+    "priceVarianceFromTarget": 21.216,
+    "actualProfitAmount": 17.363
+   },
+   "reconcileOld": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 190
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 2100,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 1800,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 60.83,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 1013.89,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0.51,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 95,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 17.44,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "reconcileNew": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 190
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 4400,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 3800,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 127.86,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 2130.94,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.07,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 145,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 18.2,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "part": {
+    "estimate": {
+     "partNumber": "DUMMY-001",
+     "partName": "ダミー部品",
+     "baseLotSize": 500,
+     "lotUnit": "個",
+     "finishedWeightG": 120,
+     "date": "2026-01-01",
+     "material": {
+      "materialName": "SPCC",
+      "inputWeightG": 180,
+      "basePricePerKg": 210,
+      "scrapWeightG": 50,
+      "scrapPricePerKg": 40,
+      "actualBasePricePerKg": 190
+     },
+     "processes": [
+      {
+       "index": 1,
+       "processName": "プレス",
+       "workContent": "",
+       "hourlyRate": 2300,
+       "totalHours": 1.5,
+       "yieldPerHour": 600,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualHourlyRate": 5200
+      },
+      {
+       "index": 2,
+       "processName": "溶接",
+       "workContent": "",
+       "hourlyRate": 1800,
+       "totalHours": 0.5,
+       "yieldPerHour": 120,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualYieldPerHour": 130
+      },
+      {
+       "index": 3,
+       "processName": "めっき",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 70.24,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "kg",
+       "actualKgPrice": 150
+      },
+      {
+       "index": 4,
+       "processName": "検査",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "lump",
+       "lumpSumPrice": 1170.71,
+       "actualLumpSumPrice": 2500
+      },
+      {
+       "index": 5,
+       "processName": "梱包",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0.49,
+       "calcMode": "direct"
+      },
+      {
+       "index": 6,
+       "processName": "",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0
+      }
+     ],
+     "logistics": {
+      "qtyPerBox": 200,
+      "freightPerBox": 1500,
+      "originPrefecture": "",
+      "destinationPrefecture": ""
+     },
+     "adjustments": {
+      "targetProfitRate": 20,
+      "minProfitRate": 12,
+      "targetProfitMarginOff": 10,
+      "targetUnitPrice": 95,
+      "actualPurchasePrice": 0,
+      "sgaRatePercent": 14.75,
+      "sgaCalcMode": "markup",
+      "sgaFixedAdjustment": 0,
+      "otherAdjustment": 0,
+      "toolingCost": 0
+     }
+    },
+    "residual": 0
+   }
+  },
+  {
+   "name": "mixed-margin-locked",
+   "input": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 7000,
+      "totalHours": 2,
+      "yieldPerHour": 400,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "locked": true
+     },
+     {
+      "index": 2,
+      "processName": "切削",
+      "workContent": "",
+      "hourlyRate": 5000,
+      "totalHours": 1,
+      "yieldPerHour": 40,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualProcessingCostPerUnit": 90
+     },
+     {
+      "index": 3,
+      "processName": "熱処理",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 300,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg"
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "directShippingPerUnit": 2.4
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 240,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 12,
+     "sgaCalcMode": "margin",
+     "sgaFixedAdjustment": 0.5,
+     "otherAdjustment": 1.2,
+     "toolingCost": 0,
+     "maxProfitRate": 20,
+     "targetPriceLocked": true
+    }
+   },
+   "calc": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     45.5,
+     135,
+     36
+    ],
+    "totalProcessCost": 216.5,
+    "primeCost": 252.3,
+    "sgaCost": 30.776,
+    "shippingCostPerUnit": 2.4,
+    "totalOtherExpenses": 34.376,
+    "grandTotalUnitPrice": 286.676,
+    "actualNetMaterialCost": 35.8,
+    "actualProcessCosts": [
+     45.5,
+     90,
+     36
+    ],
+    "actualTotalProcessCost": 171.5,
+    "actualPrimeCost": 207.3,
+    "actualShippingCost": 2.4,
+    "actualTotalCost": 209.7,
+    "requiredSellingPrice": 262.125,
+    "minRequiredSellingPrice": 238.295,
+    "suggestedPurchasePriceForClient": 218.182,
+    "makeupGapAmount": 8.482,
+    "actualMarkupTotalAllocated": 45,
+    "auditVariance": 46.676,
+    "adjustedSellingPrice": 240,
+    "actualProfitRate": 12.625,
+    "priceVarianceFromTarget": 46.676,
+    "actualProfitAmount": 30.3
+   },
+   "reconcileOld": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 7000,
+      "totalHours": 2,
+      "yieldPerHour": 400,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "locked": true
+     },
+     {
+      "index": 2,
+      "processName": "切削",
+      "workContent": "",
+      "hourlyRate": 3800,
+      "totalHours": 1,
+      "yieldPerHour": 40,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualProcessingCostPerUnit": 90
+     },
+     {
+      "index": 3,
+      "processName": "熱処理",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 226.89,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg"
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "directShippingPerUnit": 2.4
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 240,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 11.73,
+     "sgaCalcMode": "margin",
+     "sgaFixedAdjustment": 0.51,
+     "otherAdjustment": 1.2,
+     "toolingCost": 0,
+     "maxProfitRate": 20,
+     "targetPriceLocked": true
+    }
+   },
+   "reconcileNew": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 7000,
+      "totalHours": 2,
+      "yieldPerHour": 400,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "locked": true
+     },
+     {
+      "index": 2,
+      "processName": "切削",
+      "workContent": "",
+      "hourlyRate": 3800,
+      "totalHours": 1,
+      "yieldPerHour": 40,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualProcessingCostPerUnit": 90
+     },
+     {
+      "index": 3,
+      "processName": "熱処理",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 226.89,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg"
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "directShippingPerUnit": 2.4
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 240,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 11.73,
+     "sgaCalcMode": "margin",
+     "sgaFixedAdjustment": 0.51,
+     "otherAdjustment": 1.2,
+     "toolingCost": 0,
+     "maxProfitRate": 20,
+     "targetPriceLocked": true
+    }
+   },
+   "part": {
+    "estimate": {
+     "partNumber": "DUMMY-001",
+     "partName": "ダミー部品",
+     "baseLotSize": 500,
+     "lotUnit": "個",
+     "finishedWeightG": 120,
+     "date": "2026-01-01",
+     "material": {
+      "materialName": "SPCC",
+      "inputWeightG": 180,
+      "basePricePerKg": 210,
+      "scrapWeightG": 50,
+      "scrapPricePerKg": 40
+     },
+     "processes": [
+      {
+       "index": 1,
+       "processName": "プレス",
+       "workContent": "",
+       "hourlyRate": 5700,
+       "totalHours": 2,
+       "yieldPerHour": 400,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "locked": true
+      },
+      {
+       "index": 2,
+       "processName": "切削",
+       "workContent": "",
+       "hourlyRate": 4000,
+       "totalHours": 1,
+       "yieldPerHour": 40,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualProcessingCostPerUnit": 90
+      },
+      {
+       "index": 3,
+       "processName": "熱処理",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 242.25,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "kg"
+      }
+     ],
+     "logistics": {
+      "qtyPerBox": 200,
+      "freightPerBox": 1500,
+      "originPrefecture": "",
+      "destinationPrefecture": "",
+      "directShippingPerUnit": 2.4
+     },
+     "adjustments": {
+      "targetProfitRate": 20,
+      "minProfitRate": 12,
+      "targetProfitMarginOff": 10,
+      "targetUnitPrice": 240,
+      "actualPurchasePrice": 0,
+      "sgaRatePercent": 12.38,
+      "sgaCalcMode": "margin",
+      "sgaFixedAdjustment": 0.49,
+      "otherAdjustment": 1.2,
+      "toolingCost": 0,
+      "maxProfitRate": 20,
+      "targetPriceLocked": true
+     }
+    },
+    "residual": -0.0020000000000095497
+   }
+  },
+  {
+   "name": "low-target",
+   "input": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 4500,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 180,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 3000,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.25,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 40,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "calc": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     28,
+     42,
+     21.6,
+     6,
+     1.25,
+     0
+    ],
+    "totalProcessCost": 98.85,
+    "primeCost": 134.65,
+    "sgaCost": 23.762,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 31.262,
+    "grandTotalUnitPrice": 165.912,
+    "actualNetMaterialCost": 35.8,
+    "actualProcessCosts": [
+     24.267,
+     39.115,
+     18,
+     5,
+     1.25,
+     0
+    ],
+    "actualTotalProcessCost": 87.632,
+    "actualPrimeCost": 123.432,
+    "actualShippingCost": 7.5,
+    "actualTotalCost": 130.932,
+    "requiredSellingPrice": 163.665,
+    "minRequiredSellingPrice": 148.786,
+    "suggestedPurchasePriceForClient": 135.26,
+    "makeupGapAmount": 4.328,
+    "actualMarkupTotalAllocated": 11.218,
+    "auditVariance": 17.125,
+    "adjustedSellingPrice": 148.786,
+    "actualProfitRate": 12,
+    "priceVarianceFromTarget": 17.125,
+    "actualProfitAmount": 17.854
+   },
+   "reconcileOld": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 1000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 1000,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 15,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 250,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0.13,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 40,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 5,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "reconcileNew": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 4600,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 4000,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 133.22,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 2220.3,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.11,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 149,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 17.92,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0.01,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "part": {
+    "estimate": {
+     "partNumber": "DUMMY-001",
+     "partName": "ダミー部品",
+     "baseLotSize": 500,
+     "lotUnit": "個",
+     "finishedWeightG": 120,
+     "date": "2026-01-01",
+     "material": {
+      "materialName": "SPCC",
+      "inputWeightG": 180,
+      "basePricePerKg": 210,
+      "scrapWeightG": 50,
+      "scrapPricePerKg": 40
+     },
+     "processes": [
+      {
+       "index": 1,
+       "processName": "プレス",
+       "workContent": "",
+       "hourlyRate": 6000,
+       "totalHours": 1.5,
+       "yieldPerHour": 600,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualHourlyRate": 5200
+      },
+      {
+       "index": 2,
+       "processName": "溶接",
+       "workContent": "",
+       "hourlyRate": 4500,
+       "totalHours": 0.5,
+       "yieldPerHour": 120,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualYieldPerHour": 130
+      },
+      {
+       "index": 3,
+       "processName": "めっき",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 180,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "kg",
+       "actualKgPrice": 150
+      },
+      {
+       "index": 4,
+       "processName": "検査",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "lump",
+       "lumpSumPrice": 3000,
+       "actualLumpSumPrice": 2500
+      },
+      {
+       "index": 5,
+       "processName": "梱包",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 1.25,
+       "calcMode": "direct"
+      },
+      {
+       "index": 6,
+       "processName": "",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0
+      }
+     ],
+     "logistics": {
+      "qtyPerBox": 200,
+      "freightPerBox": 1500,
+      "originPrefecture": "",
+      "destinationPrefecture": ""
+     },
+     "adjustments": {
+      "targetProfitRate": 20,
+      "minProfitRate": 12,
+      "targetProfitMarginOff": 10,
+      "targetUnitPrice": 40,
+      "actualPurchasePrice": 0,
+      "sgaRatePercent": 5,
+      "sgaCalcMode": "markup",
+      "sgaFixedAdjustment": 0,
+      "otherAdjustment": 0,
+      "toolingCost": 0
+     }
+    },
+    "residual": 109.237
+   }
+  },
+  {
+   "name": "high-target",
+   "input": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 4500,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 180,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 3000,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.25,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 400,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "calc": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     28,
+     42,
+     21.6,
+     6,
+     1.25,
+     0
+    ],
+    "totalProcessCost": 98.85,
+    "primeCost": 134.65,
+    "sgaCost": 23.762,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 31.262,
+    "grandTotalUnitPrice": 165.912,
+    "actualNetMaterialCost": 35.8,
+    "actualProcessCosts": [
+     24.267,
+     39.115,
+     18,
+     5,
+     1.25,
+     0
+    ],
+    "actualTotalProcessCost": 87.632,
+    "actualPrimeCost": 123.432,
+    "actualShippingCost": 7.5,
+    "actualTotalCost": 130.932,
+    "requiredSellingPrice": 163.665,
+    "minRequiredSellingPrice": 148.786,
+    "suggestedPurchasePriceForClient": 363.636,
+    "makeupGapAmount": 232.704,
+    "actualMarkupTotalAllocated": 11.218,
+    "auditVariance": -234.088,
+    "adjustedSellingPrice": 400,
+    "actualProfitRate": 67.267,
+    "priceVarianceFromTarget": -234.088,
+    "actualProfitAmount": 269.068
+   },
+   "reconcileOld": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 16300,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 14100,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 469.67,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 7827.89,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 3.91,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 400,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 18.63,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": -0.02,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "reconcileNew": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 16300,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 14100,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 469.67,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 7827.89,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 3.91,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 400,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 18.63,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": -0.02,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "part": {
+    "estimate": {
+     "partNumber": "DUMMY-001",
+     "partName": "ダミー部品",
+     "baseLotSize": 500,
+     "lotUnit": "個",
+     "finishedWeightG": 120,
+     "date": "2026-01-01",
+     "material": {
+      "materialName": "SPCC",
+      "inputWeightG": 180,
+      "basePricePerKg": 210,
+      "scrapWeightG": 50,
+      "scrapPricePerKg": 40
+     },
+     "processes": [
+      {
+       "index": 1,
+       "processName": "プレス",
+       "workContent": "",
+       "hourlyRate": 18100,
+       "totalHours": 1.5,
+       "yieldPerHour": 600,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualHourlyRate": 5200
+      },
+      {
+       "index": 2,
+       "processName": "溶接",
+       "workContent": "",
+       "hourlyRate": 13600,
+       "totalHours": 0.5,
+       "yieldPerHour": 120,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualYieldPerHour": 130
+      },
+      {
+       "index": 3,
+       "processName": "めっき",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 542.32,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "kg",
+       "actualKgPrice": 150
+      },
+      {
+       "index": 4,
+       "processName": "検査",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "lump",
+       "lumpSumPrice": 9038.69,
+       "actualLumpSumPrice": 2500
+      },
+      {
+       "index": 5,
+       "processName": "梱包",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 3.77,
+       "calcMode": "direct"
+      },
+      {
+       "index": 6,
+       "processName": "",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0
+      }
+     ],
+     "logistics": {
+      "qtyPerBox": 200,
+      "freightPerBox": 1500,
+      "originPrefecture": "",
+      "destinationPrefecture": ""
+     },
+     "adjustments": {
+      "targetProfitRate": 20,
+      "minProfitRate": 12,
+      "targetProfitMarginOff": 10,
+      "targetUnitPrice": 400,
+      "actualPurchasePrice": 0,
+      "sgaRatePercent": 14.87,
+      "sgaCalcMode": "markup",
+      "sgaFixedAdjustment": 0.01,
+      "otherAdjustment": 0,
+      "toolingCost": 0
+     }
+    },
+    "residual": -0.0009999999999763531
+   }
+  },
+  {
+   "name": "no-target",
+   "input": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 4500,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 180,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 3000,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.25,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 0,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "calc": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     28,
+     42,
+     21.6,
+     6,
+     1.25,
+     0
+    ],
+    "totalProcessCost": 98.85,
+    "primeCost": 134.65,
+    "sgaCost": 0,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 7.5,
+    "grandTotalUnitPrice": 142.15,
+    "actualNetMaterialCost": 35.8,
+    "actualProcessCosts": [
+     24.267,
+     39.115,
+     18,
+     5,
+     1.25,
+     0
+    ],
+    "actualTotalProcessCost": 87.632,
+    "actualPrimeCost": 123.432,
+    "actualShippingCost": 7.5,
+    "actualTotalCost": 130.932,
+    "requiredSellingPrice": 163.665,
+    "minRequiredSellingPrice": 148.786,
+    "suggestedPurchasePriceForClient": 135.26,
+    "makeupGapAmount": 4.328,
+    "actualMarkupTotalAllocated": 11.218,
+    "auditVariance": -6.636,
+    "adjustedSellingPrice": 148.786,
+    "actualProfitRate": 12,
+    "priceVarianceFromTarget": -6.636,
+    "actualProfitAmount": 17.854
+   },
+   "reconcileOld": null,
+   "reconcileNew": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 5300,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 4600,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 153.32,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 2555.41,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.28,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 164,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 18.05,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": -0.01,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "part": {
+    "estimate": {
+     "partNumber": "DUMMY-001",
+     "partName": "ダミー部品",
+     "baseLotSize": 500,
+     "lotUnit": "個",
+     "finishedWeightG": 120,
+     "date": "2026-01-01",
+     "material": {
+      "materialName": "SPCC",
+      "inputWeightG": 180,
+      "basePricePerKg": 210,
+      "scrapWeightG": 50,
+      "scrapPricePerKg": 40
+     },
+     "processes": [
+      {
+       "index": 1,
+       "processName": "プレス",
+       "workContent": "",
+       "hourlyRate": 6000,
+       "totalHours": 1.5,
+       "yieldPerHour": 600,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualHourlyRate": 5200
+      },
+      {
+       "index": 2,
+       "processName": "溶接",
+       "workContent": "",
+       "hourlyRate": 4500,
+       "totalHours": 0.5,
+       "yieldPerHour": 120,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualYieldPerHour": 130
+      },
+      {
+       "index": 3,
+       "processName": "めっき",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 180,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "kg",
+       "actualKgPrice": 150
+      },
+      {
+       "index": 4,
+       "processName": "検査",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "lump",
+       "lumpSumPrice": 3000,
+       "actualLumpSumPrice": 2500
+      },
+      {
+       "index": 5,
+       "processName": "梱包",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 1.25,
+       "calcMode": "direct"
+      },
+      {
+       "index": 6,
+       "processName": "",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0
+      }
+     ],
+     "logistics": {
+      "qtyPerBox": 200,
+      "freightPerBox": 1500,
+      "originPrefecture": "",
+      "destinationPrefecture": ""
+     },
+     "adjustments": {
+      "targetProfitRate": 20,
+      "minProfitRate": 12,
+      "targetProfitMarginOff": 10,
+      "targetUnitPrice": 0,
+      "actualPurchasePrice": 0,
+      "sgaRatePercent": 0,
+      "sgaCalcMode": "markup",
+      "sgaFixedAdjustment": 0,
+      "otherAdjustment": 0,
+      "toolingCost": 0
+     }
+    },
+    "residual": null
+   }
+  },
+  {
+   "name": "below-min",
+   "input": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 260
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 4500,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 180,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 3000,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.25,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 30,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 50,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "calc": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     28,
+     42,
+     21.6,
+     6,
+     1.25,
+     0
+    ],
+    "totalProcessCost": 98.85,
+    "primeCost": 134.65,
+    "sgaCost": 23.762,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 31.262,
+    "grandTotalUnitPrice": 165.912,
+    "actualNetMaterialCost": 44.8,
+    "actualProcessCosts": [
+     24.267,
+     39.115,
+     18,
+     5,
+     1.25,
+     0
+    ],
+    "actualTotalProcessCost": 87.632,
+    "actualPrimeCost": 132.432,
+    "actualShippingCost": 7.5,
+    "actualTotalCost": 139.932,
+    "requiredSellingPrice": 174.915,
+    "minRequiredSellingPrice": 199.903,
+    "suggestedPurchasePriceForClient": 181.73,
+    "makeupGapAmount": 41.798,
+    "actualMarkupTotalAllocated": 2.218,
+    "auditVariance": -33.991,
+    "adjustedSellingPrice": 199.903,
+    "actualProfitRate": 30,
+    "priceVarianceFromTarget": -33.991,
+    "actualProfitAmount": 59.971
+   },
+   "reconcileOld": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 260
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 1000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 1000,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 15,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 250,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0.13,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 30,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 50,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 5,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "reconcileNew": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 260
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 7000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 6000,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 201.58,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 3359.69,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.68,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 30,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 200,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 18.41,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0.01,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "part": {
+    "estimate": {
+     "partNumber": "DUMMY-001",
+     "partName": "ダミー部品",
+     "baseLotSize": 500,
+     "lotUnit": "個",
+     "finishedWeightG": 120,
+     "date": "2026-01-01",
+     "material": {
+      "materialName": "SPCC",
+      "inputWeightG": 180,
+      "basePricePerKg": 210,
+      "scrapWeightG": 50,
+      "scrapPricePerKg": 40,
+      "actualBasePricePerKg": 260
+     },
+     "processes": [
+      {
+       "index": 1,
+       "processName": "プレス",
+       "workContent": "",
+       "hourlyRate": 1000,
+       "totalHours": 1.5,
+       "yieldPerHour": 600,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualHourlyRate": 5200
+      },
+      {
+       "index": 2,
+       "processName": "溶接",
+       "workContent": "",
+       "hourlyRate": 1000,
+       "totalHours": 0.5,
+       "yieldPerHour": 120,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualYieldPerHour": 130
+      },
+      {
+       "index": 3,
+       "processName": "めっき",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 18,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "kg",
+       "actualKgPrice": 150
+      },
+      {
+       "index": 4,
+       "processName": "検査",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "lump",
+       "lumpSumPrice": 300,
+       "actualLumpSumPrice": 2500
+      },
+      {
+       "index": 5,
+       "processName": "梱包",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0.13,
+       "calcMode": "direct"
+      },
+      {
+       "index": 6,
+       "processName": "",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0
+      }
+     ],
+     "logistics": {
+      "qtyPerBox": 200,
+      "freightPerBox": 1500,
+      "originPrefecture": "",
+      "destinationPrefecture": ""
+     },
+     "adjustments": {
+      "targetProfitRate": 20,
+      "minProfitRate": 30,
+      "targetProfitMarginOff": 10,
+      "targetUnitPrice": 50,
+      "actualPurchasePrice": 0,
+      "sgaRatePercent": 5,
+      "sgaCalcMode": "markup",
+      "sgaFixedAdjustment": 0,
+      "otherAdjustment": 0,
+      "toolingCost": 0
+     }
+    },
+    "residual": 12.963000000000001
+   }
+  },
+  {
+   "name": "legacy-flags",
+   "input": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "旋盤",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": true,
+      "directProcessingCost": 12.345
+     },
+     {
+      "index": 2,
+      "processName": "研磨",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 95.5,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     },
+     {
+      "index": 3,
+      "processName": "組立",
+      "workContent": "",
+      "hourlyRate": 3800,
+      "totalHours": 0.25,
+      "yieldPerHour": 75,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 61.7,
+     "actualPurchasePrice": 44.4,
+     "sgaRatePercent": 18,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "calc": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     12.345,
+     11.46,
+     52.567
+    ],
+    "totalProcessCost": 76.372,
+    "primeCost": 112.172,
+    "sgaCost": 24.623,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 32.123,
+    "grandTotalUnitPrice": 144.295,
+    "actualNetMaterialCost": 35.8,
+    "actualProcessCosts": [
+     12.345,
+     11.46,
+     52.567
+    ],
+    "actualTotalProcessCost": 76.372,
+    "actualPrimeCost": 112.172,
+    "actualShippingCost": 7.5,
+    "actualTotalCost": 51.9,
+    "requiredSellingPrice": 64.875,
+    "minRequiredSellingPrice": 58.977,
+    "suggestedPurchasePriceForClient": 56.091,
+    "makeupGapAmount": 4.191,
+    "actualMarkupTotalAllocated": 0,
+    "auditVariance": 82.595,
+    "adjustedSellingPrice": 61.7,
+    "actualProfitRate": 15.883,
+    "priceVarianceFromTarget": 82.595,
+    "actualProfitAmount": 9.8
+   },
+   "reconcileOld": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "旋盤",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": true,
+      "directProcessingCost": 1.4
+     },
+     {
+      "index": 2,
+      "processName": "研磨",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 10.81,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     },
+     {
+      "index": 3,
+      "processName": "組立",
+      "workContent": "",
+      "hourlyRate": 1000,
+      "totalHours": 0.25,
+      "yieldPerHour": 75,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 61.7,
+     "actualPurchasePrice": 44.4,
+     "sgaRatePercent": 5,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": -0.88,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "reconcileNew": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "旋盤",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": true,
+      "directProcessingCost": 1.4
+     },
+     {
+      "index": 2,
+      "processName": "研磨",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 10.81,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     },
+     {
+      "index": 3,
+      "processName": "組立",
+      "workContent": "",
+      "hourlyRate": 1000,
+      "totalHours": 0.25,
+      "yieldPerHour": 75,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 63,
+     "actualPurchasePrice": 44.4,
+     "sgaRatePercent": 5.71,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "part": {
+    "estimate": {
+     "partNumber": "DUMMY-001",
+     "partName": "ダミー部品",
+     "baseLotSize": 500,
+     "lotUnit": "個",
+     "finishedWeightG": 120,
+     "date": "2026-01-01",
+     "material": {
+      "materialName": "SPCC",
+      "inputWeightG": 180,
+      "basePricePerKg": 210,
+      "scrapWeightG": 50,
+      "scrapPricePerKg": 40
+     },
+     "processes": [
+      {
+       "index": 1,
+       "processName": "旋盤",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": true,
+       "directProcessingCost": 1.4
+      },
+      {
+       "index": 2,
+       "processName": "研磨",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 10.81,
+       "isDirectInput": false,
+       "directProcessingCost": 0
+      },
+      {
+       "index": 3,
+       "processName": "組立",
+       "workContent": "",
+       "hourlyRate": 1000,
+       "totalHours": 0.25,
+       "yieldPerHour": 75,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0
+      }
+     ],
+     "logistics": {
+      "qtyPerBox": 200,
+      "freightPerBox": 1500,
+      "originPrefecture": "",
+      "destinationPrefecture": ""
+     },
+     "adjustments": {
+      "targetProfitRate": 20,
+      "minProfitRate": 12,
+      "targetProfitMarginOff": 10,
+      "targetUnitPrice": 61.7,
+      "actualPurchasePrice": 44.4,
+      "sgaRatePercent": 5,
+      "sgaCalcMode": "markup",
+      "sgaFixedAdjustment": -0.88,
+      "otherAdjustment": 0,
+      "toolingCost": 0
+     }
+    },
+    "residual": 0.0049999999999954525
+   }
+  },
+  {
+   "name": "purchase-price",
+   "input": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6000,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 4500,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 180,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 3000,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.25,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1200
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 0,
+     "targetUnitPrice": 88.8,
+     "actualPurchasePrice": 70,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "calc": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     28,
+     42,
+     21.6,
+     6,
+     1.25,
+     0
+    ],
+    "totalProcessCost": 98.85,
+    "primeCost": 134.65,
+    "sgaCost": 23.762,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 31.262,
+    "grandTotalUnitPrice": 165.912,
+    "actualNetMaterialCost": 35.8,
+    "actualProcessCosts": [
+     24.267,
+     39.115,
+     18,
+     5,
+     1.25,
+     0
+    ],
+    "actualTotalProcessCost": 87.632,
+    "actualPrimeCost": 123.432,
+    "actualShippingCost": 6,
+    "actualTotalCost": 76,
+    "requiredSellingPrice": 95,
+    "minRequiredSellingPrice": 86.364,
+    "suggestedPurchasePriceForClient": 88.8,
+    "makeupGapAmount": 12.8,
+    "actualMarkupTotalAllocated": 12.718,
+    "auditVariance": 77.112,
+    "adjustedSellingPrice": 88.8,
+    "actualProfitRate": 14.414,
+    "priceVarianceFromTarget": 77.112,
+    "actualProfitAmount": 12.8
+   },
+   "reconcileOld": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 1800,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 1600,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 52.52,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 875.37,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0.44,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1200
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 0,
+     "targetUnitPrice": 88.8,
+     "actualPurchasePrice": 70,
+     "sgaRatePercent": 16.82,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "reconcileNew": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 1800,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5200
+     },
+     {
+      "index": 2,
+      "processName": "溶接",
+      "workContent": "",
+      "hourlyRate": 1600,
+      "totalHours": 0.5,
+      "yieldPerHour": 120,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualYieldPerHour": 130
+     },
+     {
+      "index": 3,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 52.52,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 150
+     },
+     {
+      "index": 4,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 875.37,
+      "actualLumpSumPrice": 2500
+     },
+     {
+      "index": 5,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0.44,
+      "calcMode": "direct"
+     },
+     {
+      "index": 6,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1200
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 0,
+     "targetUnitPrice": 88.8,
+     "actualPurchasePrice": 70,
+     "sgaRatePercent": 16.82,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "part": {
+    "estimate": {
+     "partNumber": "DUMMY-001",
+     "partName": "ダミー部品",
+     "baseLotSize": 500,
+     "lotUnit": "個",
+     "finishedWeightG": 120,
+     "date": "2026-01-01",
+     "material": {
+      "materialName": "SPCC",
+      "inputWeightG": 180,
+      "basePricePerKg": 210,
+      "scrapWeightG": 50,
+      "scrapPricePerKg": 40
+     },
+     "processes": [
+      {
+       "index": 1,
+       "processName": "プレス",
+       "workContent": "",
+       "hourlyRate": 2000,
+       "totalHours": 1.5,
+       "yieldPerHour": 600,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualHourlyRate": 5200
+      },
+      {
+       "index": 2,
+       "processName": "溶接",
+       "workContent": "",
+       "hourlyRate": 1500,
+       "totalHours": 0.5,
+       "yieldPerHour": 120,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "actualYieldPerHour": 130
+      },
+      {
+       "index": 3,
+       "processName": "めっき",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 60.65,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "kg",
+       "actualKgPrice": 150
+      },
+      {
+       "index": 4,
+       "processName": "検査",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0,
+       "calcMode": "lump",
+       "lumpSumPrice": 1010.77,
+       "actualLumpSumPrice": 2500
+      },
+      {
+       "index": 5,
+       "processName": "梱包",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0.42,
+       "calcMode": "direct"
+      },
+      {
+       "index": 6,
+       "processName": "",
+       "workContent": "",
+       "hourlyRate": 0,
+       "totalHours": 0,
+       "yieldPerHour": 0,
+       "kgPrice": 0,
+       "isDirectInput": false,
+       "directProcessingCost": 0
+      }
+     ],
+     "logistics": {
+      "qtyPerBox": 200,
+      "freightPerBox": 1500,
+      "originPrefecture": "",
+      "destinationPrefecture": "",
+      "actualFreightPerBox": 1200
+     },
+     "adjustments": {
+      "targetProfitRate": 20,
+      "minProfitRate": 12,
+      "targetProfitMarginOff": 0,
+      "targetUnitPrice": 88.8,
+      "actualPurchasePrice": 70,
+      "sgaRatePercent": 15.31,
+      "sgaCalcMode": "markup",
+      "sgaFixedAdjustment": 0,
+      "otherAdjustment": 0,
+      "toolingCost": 0
+     }
+    },
+    "residual": 0
+   }
+  }
+ ],
+ "patterns": [
+  {
+   "input": {
+    "id": "p1",
+    "label": "小ロット",
+    "baseLotSize": 100,
+    "lotUnit": "個",
+    "targetUnitPrice": 120,
+    "sgaRatePercent": 15,
+    "sgaCalcMode": "markup",
+    "sgaFixedAdjustment": 0,
+    "otherAdjustment": 0,
+    "processRates": {
+     "1": {
+      "hourlyRate": 6500
+     },
+     "3": {
+      "kgPrice": 200
+     }
+    }
+   },
+   "merged": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     108.333,
+     60,
+     24,
+     30,
+     1.25,
+     0
+    ],
+    "totalProcessCost": 223.583,
+    "primeCost": 259.383,
+    "sgaCost": 45.774,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 53.274,
+    "grandTotalUnitPrice": 312.657,
+    "actualNetMaterialCost": 32.2,
+    "actualProcessCosts": [
+     86.667,
+     57.115,
+     18,
+     25,
+     1.25,
+     0
+    ],
+    "actualTotalProcessCost": 188.032,
+    "actualPrimeCost": 220.232,
+    "actualShippingCost": 7.5,
+    "actualTotalCost": 227.732,
+    "requiredSellingPrice": 284.665,
+    "minRequiredSellingPrice": 258.786,
+    "suggestedPurchasePriceForClient": 235.26,
+    "makeupGapAmount": 7.528,
+    "actualMarkupTotalAllocated": 39.151,
+    "auditVariance": 53.87,
+    "adjustedSellingPrice": 258.786,
+    "actualProfitRate": 12,
+    "priceVarianceFromTarget": 53.87,
+    "actualProfitAmount": 31.054
+   },
+   "result": {
+    "id": "p1",
+    "label": "小ロット",
+    "baseLotSize": 100,
+    "lotUnit": "個",
+    "targetUnitPrice": 120,
+    "sgaRatePercent": 15.63,
+    "sgaCalcMode": "markup",
+    "sgaFixedAdjustment": 0,
+    "otherAdjustment": 0,
+    "processRates": {
+     "1": {
+      "hourlyRate": 1700
+     },
+     "2": {
+      "hourlyRate": 1200
+     },
+     "3": {
+      "kgPrice": 53.51
+     },
+     "4": {
+      "lumpSumPrice": 802.72
+     },
+     "5": {
+      "directProcessingCost": 0.33
+     }
+    }
+   },
+   "residual": -0.0049999999999954525
+  },
+  {
+   "input": {
+    "id": "p2",
+    "label": "量産",
+    "baseLotSize": 5000,
+    "lotUnit": "個",
+    "targetUnitPrice": 70,
+    "sgaRatePercent": 0,
+    "sgaFixedAdjustment": 0.3,
+    "otherAdjustment": 0.5,
+    "processRates": {},
+    "freightPerBox": 1300,
+    "actualPurchasePrice": 50
+   },
+   "merged": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     11.8,
+     37.95,
+     21.6,
+     0.6,
+     1.25,
+     0
+    ],
+    "totalProcessCost": 73.2,
+    "primeCost": 109,
+    "sgaCost": 0.3,
+    "shippingCostPerUnit": 6.5,
+    "totalOtherExpenses": 7.3,
+    "grandTotalUnitPrice": 116.3,
+    "actualNetMaterialCost": 32.2,
+    "actualProcessCosts": [
+     10.227,
+     35.065,
+     18,
+     0.5,
+     1.25,
+     0
+    ],
+    "actualTotalProcessCost": 65.042,
+    "actualPrimeCost": 97.242,
+    "actualShippingCost": 6.5,
+    "actualTotalCost": 56.5,
+    "requiredSellingPrice": 70.625,
+    "minRequiredSellingPrice": 64.205,
+    "suggestedPurchasePriceForClient": 63.636,
+    "makeupGapAmount": 7.136,
+    "actualMarkupTotalAllocated": 11.758,
+    "auditVariance": 46.3,
+    "adjustedSellingPrice": 70,
+    "actualProfitRate": 19.286,
+    "priceVarianceFromTarget": 46.3,
+    "actualProfitAmount": 13.5
+   },
+   "result": {
+    "id": "p2",
+    "label": "量産",
+    "baseLotSize": 5000,
+    "lotUnit": "個",
+    "targetUnitPrice": 70,
+    "sgaRatePercent": 14.78,
+    "sgaFixedAdjustment": 0.3,
+    "otherAdjustment": 0.5,
+    "processRates": {
+     "1": {
+      "hourlyRate": 1400
+     },
+     "2": {
+      "hourlyRate": 1100
+     },
+     "3": {
+      "kgPrice": 43.02
+     },
+     "4": {
+      "lumpSumPrice": 717.01
+     },
+     "5": {
+      "directProcessingCost": 0.3
+     }
+    },
+    "freightPerBox": 1300,
+    "actualPurchasePrice": 50
+   },
+   "residual": 0.0030000000000001137
+  },
+  {
+   "input": {
+    "id": "p3",
+    "label": "目標なし",
+    "baseLotSize": 1000,
+    "lotUnit": "個",
+    "targetUnitPrice": 0,
+    "sgaRatePercent": 10,
+    "sgaCalcMode": "margin",
+    "sgaFixedAdjustment": 0,
+    "otherAdjustment": 0,
+    "processRates": {
+     "4": {
+      "lumpSumPrice": 2000
+     },
+     "5": {
+      "directProcessingCost": 1
+     }
+    }
+   },
+   "merged": {
+    "rawMaterialCost": 37.8,
+    "scrapValue": 2,
+    "netMaterialCost": 35.8,
+    "processCosts": [
+     19,
+     39.75,
+     21.6,
+     2,
+     1,
+     0
+    ],
+    "totalProcessCost": 83.35,
+    "primeCost": 119.15,
+    "sgaCost": 11.915,
+    "shippingCostPerUnit": 7.5,
+    "totalOtherExpenses": 19.415,
+    "grandTotalUnitPrice": 138.565,
+    "actualNetMaterialCost": 32.2,
+    "actualProcessCosts": [
+     16.467,
+     36.865,
+     18,
+     2.5,
+     1,
+     0
+    ],
+    "actualTotalProcessCost": 74.832,
+    "actualPrimeCost": 107.032,
+    "actualShippingCost": 7.5,
+    "actualTotalCost": 114.532,
+    "requiredSellingPrice": 143.165,
+    "minRequiredSellingPrice": 130.15,
+    "suggestedPurchasePriceForClient": 125.968,
+    "makeupGapAmount": 11.436,
+    "actualMarkupTotalAllocated": 12.118,
+    "auditVariance": 0,
+    "adjustedSellingPrice": 138.565,
+    "actualProfitRate": 17.344,
+    "priceVarianceFromTarget": 0,
+    "actualProfitAmount": 24.033
+   },
+   "result": {
+    "id": "p3",
+    "label": "目標なし",
+    "baseLotSize": 1000,
+    "lotUnit": "個",
+    "targetUnitPrice": 0,
+    "sgaRatePercent": 10,
+    "sgaCalcMode": "margin",
+    "sgaFixedAdjustment": 0,
+    "otherAdjustment": 0,
+    "processRates": {
+     "4": {
+      "lumpSumPrice": 2000
+     },
+     "5": {
+      "directProcessingCost": 1
+     }
+    }
+   },
+   "residual": 0
+  }
+ ],
+ "slides": [
+  {
+   "rate": 5,
+   "old": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 7000,
+      "totalHours": 2,
+      "yieldPerHour": 400,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "locked": true
+     },
+     {
+      "index": 2,
+      "processName": "切削",
+      "workContent": "",
+      "hourlyRate": 5000,
+      "totalHours": 1,
+      "yieldPerHour": 40,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualProcessingCostPerUnit": 90
+     },
+     {
+      "index": 3,
+      "processName": "熱処理",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 300,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg"
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "directShippingPerUnit": 2.4
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 240,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 12,
+     "sgaCalcMode": "margin",
+     "sgaFixedAdjustment": 0.5,
+     "otherAdjustment": 1.2,
+     "toolingCost": 0,
+     "maxProfitRate": 20,
+     "targetPriceLocked": true
+    }
+   },
+   "new": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPHC",
+     "inputWeightG": 999,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "旧工程",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "result": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPHC",
+     "inputWeightG": 999,
+     "basePricePerKg": 220.5,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 7400,
+      "totalHours": 2,
+      "yieldPerHour": 400,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "locked": true
+     },
+     {
+      "index": 2,
+      "processName": "切削",
+      "workContent": "",
+      "hourlyRate": 5300,
+      "totalHours": 1,
+      "yieldPerHour": 40,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualProcessingCostPerUnit": 90
+     },
+     {
+      "index": 3,
+      "processName": "熱処理",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 315,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg"
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1575,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "directShippingPerUnit": 2.4
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   }
+  },
+  {
+   "rate": 5,
+   "old": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 213.37,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 187.65
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6150,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5250
+     },
+     {
+      "index": 2,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 12.345,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 11.1
+     },
+     {
+      "index": 3,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 1234.567,
+      "actualLumpSumPrice": 999
+     },
+     {
+      "index": 4,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.239,
+      "calcMode": "direct",
+      "actualProcessingCostPerUnit": 1.1
+     },
+     {
+      "index": 5,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1499,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1333
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "new": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPHC",
+     "inputWeightG": 999,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "旧工程",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "result": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPHC",
+     "inputWeightG": 999,
+     "basePricePerKg": 224.04,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 197.03
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6500,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5500
+     },
+     {
+      "index": 2,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 12.96,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 11.1
+     },
+     {
+      "index": 3,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 1296.3,
+      "actualLumpSumPrice": 999
+     },
+     {
+      "index": 4,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.3,
+      "calcMode": "direct",
+      "actualProcessingCostPerUnit": 1.1
+     },
+     {
+      "index": 5,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1574,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1400
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   }
+  },
+  {
+   "rate": -3.5,
+   "old": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 213.37,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 187.65
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6150,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5250
+     },
+     {
+      "index": 2,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 12.345,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 11.1
+     },
+     {
+      "index": 3,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 1234.567,
+      "actualLumpSumPrice": 999
+     },
+     {
+      "index": 4,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.239,
+      "calcMode": "direct",
+      "actualProcessingCostPerUnit": 1.1
+     },
+     {
+      "index": 5,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1499,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1333
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "new": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPHC",
+     "inputWeightG": 999,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "旧工程",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "result": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPHC",
+     "inputWeightG": 999,
+     "basePricePerKg": 205.9,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 181.08
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 5900,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5100
+     },
+     {
+      "index": 2,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 11.91,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 11.1
+     },
+     {
+      "index": 3,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 1191.36,
+      "actualLumpSumPrice": 999
+     },
+     {
+      "index": 4,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.2,
+      "calcMode": "direct",
+      "actualProcessingCostPerUnit": 1.1
+     },
+     {
+      "index": 5,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1447,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1286
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   }
+  },
+  {
+   "rate": 12.345,
+   "old": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPCC",
+     "inputWeightG": 180,
+     "basePricePerKg": 213.37,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 187.65
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6150,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5250
+     },
+     {
+      "index": 2,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 12.345,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 11.1
+     },
+     {
+      "index": 3,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 1234.567,
+      "actualLumpSumPrice": 999
+     },
+     {
+      "index": 4,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.239,
+      "calcMode": "direct",
+      "actualProcessingCostPerUnit": 1.1
+     },
+     {
+      "index": 5,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1499,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1333
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "new": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPHC",
+     "inputWeightG": 999,
+     "basePricePerKg": 210,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "旧工程",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1500,
+     "originPrefecture": "",
+     "destinationPrefecture": ""
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   },
+   "result": {
+    "partNumber": "DUMMY-001",
+    "partName": "ダミー部品",
+    "baseLotSize": 500,
+    "lotUnit": "個",
+    "finishedWeightG": 120,
+    "date": "2026-01-01",
+    "material": {
+     "materialName": "SPHC",
+     "inputWeightG": 999,
+     "basePricePerKg": 239.71,
+     "scrapWeightG": 50,
+     "scrapPricePerKg": 40,
+     "actualBasePricePerKg": 210.82
+    },
+    "processes": [
+     {
+      "index": 1,
+      "processName": "プレス",
+      "workContent": "",
+      "hourlyRate": 6900,
+      "totalHours": 1.5,
+      "yieldPerHour": 600,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "actualHourlyRate": 5900
+     },
+     {
+      "index": 2,
+      "processName": "めっき",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 13.87,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "kg",
+      "actualKgPrice": 11.1
+     },
+     {
+      "index": 3,
+      "processName": "検査",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0,
+      "calcMode": "lump",
+      "lumpSumPrice": 1386.97,
+      "actualLumpSumPrice": 999
+     },
+     {
+      "index": 4,
+      "processName": "梱包",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 1.39,
+      "calcMode": "direct",
+      "actualProcessingCostPerUnit": 1.1
+     },
+     {
+      "index": 5,
+      "processName": "",
+      "workContent": "",
+      "hourlyRate": 0,
+      "totalHours": 0,
+      "yieldPerHour": 0,
+      "kgPrice": 0,
+      "isDirectInput": false,
+      "directProcessingCost": 0
+     }
+    ],
+    "logistics": {
+     "qtyPerBox": 200,
+     "freightPerBox": 1684,
+     "originPrefecture": "",
+     "destinationPrefecture": "",
+     "actualFreightPerBox": 1498
+    },
+    "adjustments": {
+     "targetProfitRate": 20,
+     "minProfitRate": 12,
+     "targetProfitMarginOff": 10,
+     "targetUnitPrice": 0,
+     "actualPurchasePrice": 0,
+     "sgaRatePercent": 15,
+     "sgaCalcMode": "markup",
+     "sgaFixedAdjustment": 0,
+     "otherAdjustment": 0,
+     "toolingCost": 0
+    }
+   }
+  }
+ ],
+ "base": {
+  "partNumber": "DUMMY-001",
+  "partName": "ダミー部品",
+  "baseLotSize": 500,
+  "lotUnit": "個",
+  "finishedWeightG": 120,
+  "date": "2026-01-01",
+  "material": {
+   "materialName": "SPCC",
+   "inputWeightG": 180,
+   "basePricePerKg": 210,
+   "scrapWeightG": 50,
+   "scrapPricePerKg": 40,
+   "actualBasePricePerKg": 190
+  },
+  "processes": [
+   {
+    "index": 1,
+    "processName": "プレス",
+    "workContent": "",
+    "hourlyRate": 6000,
+    "totalHours": 1.5,
+    "yieldPerHour": 600,
+    "kgPrice": 0,
+    "isDirectInput": false,
+    "directProcessingCost": 0,
+    "actualHourlyRate": 5200
+   },
+   {
+    "index": 2,
+    "processName": "溶接",
+    "workContent": "",
+    "hourlyRate": 4500,
+    "totalHours": 0.5,
+    "yieldPerHour": 120,
+    "kgPrice": 0,
+    "isDirectInput": false,
+    "directProcessingCost": 0,
+    "actualYieldPerHour": 130
+   },
+   {
+    "index": 3,
+    "processName": "めっき",
+    "workContent": "",
+    "hourlyRate": 0,
+    "totalHours": 0,
+    "yieldPerHour": 0,
+    "kgPrice": 180,
+    "isDirectInput": false,
+    "directProcessingCost": 0,
+    "calcMode": "kg",
+    "actualKgPrice": 150
+   },
+   {
+    "index": 4,
+    "processName": "検査",
+    "workContent": "",
+    "hourlyRate": 0,
+    "totalHours": 0,
+    "yieldPerHour": 0,
+    "kgPrice": 0,
+    "isDirectInput": false,
+    "directProcessingCost": 0,
+    "calcMode": "lump",
+    "lumpSumPrice": 3000,
+    "actualLumpSumPrice": 2500
+   },
+   {
+    "index": 5,
+    "processName": "梱包",
+    "workContent": "",
+    "hourlyRate": 0,
+    "totalHours": 0,
+    "yieldPerHour": 0,
+    "kgPrice": 0,
+    "isDirectInput": false,
+    "directProcessingCost": 1.25,
+    "calcMode": "direct"
+   },
+   {
+    "index": 6,
+    "processName": "",
+    "workContent": "",
+    "hourlyRate": 0,
+    "totalHours": 0,
+    "yieldPerHour": 0,
+    "kgPrice": 0,
+    "isDirectInput": false,
+    "directProcessingCost": 0
+   }
+  ],
+  "logistics": {
+   "qtyPerBox": 200,
+   "freightPerBox": 1500,
+   "originPrefecture": "",
+   "destinationPrefecture": ""
+  },
+  "adjustments": {
+   "targetProfitRate": 20,
+   "minProfitRate": 12,
+   "targetProfitMarginOff": 10,
+   "targetUnitPrice": 95,
+   "actualPurchasePrice": 0,
+   "sgaRatePercent": 15,
+   "sgaCalcMode": "markup",
+   "sgaFixedAdjustment": 0,
+   "otherAdjustment": 0,
+   "toolingCost": 0
+  }
+ }
+}

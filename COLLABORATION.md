@@ -40,6 +40,17 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-13 Claude：EstiCompare（見積比較）の移植 第1段階（Core）
+
+- **Yasuの指示（2026-12-13）**：EstiCompareの機能を移植する。AIは載せない。AI以外は「100％移植」。客提示用と実態の二本立て・提示原価の逆算・自動補正も含めて移植するのは、Yasuの判断で確定済み。削ったり別の形に変えたりしない。
+- **やったこと**：Coreに `CostEstimate`（モデル）・`CostCalculator`（計算）・`CostReconcile`（目標売値への逆算・自動補正・Lot/品番の補正）・`CostComparison`（指標・対照表・転記・逆算・率の連動・交渉メールの定型文）・`CostBatch`／`CostMultiLot`・`CostJson`。対応表は [COST_ESTIMATE.md](COST_ESTIMATE.md)。
+- **変えていないもの**：DB（schema 13）、App、既存の `Margin`・`Pricing`・比較表・`quote_breakdown`。
+- **検証（Claude環境）**：Coreテスト648件中635成功・13失敗（テンプレート関連、mainと同じ）。新規19件成功、既存629件の成否は全件一致。元のTypeScriptを同じダミー入力で動かした結果（`tests/AnkenDesk.Core.Tests/Fixtures/esticompare-golden.json`）と一致。
+- **次の担当への注意**：
+  - 数値はdoubleで、丸めはJavaScriptと同じ（`CostCalculator.JsRound`・`Fixed2`）。`Math.Round`（偶数丸め）に置き換えると元と結果がずれ、基準値のテストが落ちる。
+  - 既存の `QuantityPattern`（見積の数量条件）と名前が衝突しないよう、移植した型は `Cost` で始めた。
+  - 第2段階（保存と新旧比較の画面）はClaudeが続けて担当する。`AnkenDb` の版を上げる可能性がある。
+
 ### 2026-12-13 Claude：完了のダイアログに過去の教訓
 
 - **Yasuの指示（2026-12-13）**：「実装をどんどん進めていこう」。DECISIONS.md 14 の再利用の続き（PR #67の次）。
