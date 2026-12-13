@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** 左メニュー「複数Lot見積（数量別の単価）」を追加した。EstiCompareの複数Lot見積を、AIの相場照合を除いて移植（品番取込・一発整合・保存つき）。Windows実機は未確認。[COST_ESTIMATE.md](COST_ESTIMATE.md)参照。
+
 **最新:** 左メニュー「見積の新旧比較（原価内訳）」を追加した。EstiCompareの新旧見開きの画面を、AIを除いて移植（保存・一覧・Excel・印刷つき）。Windows実機は未確認。[COST_ESTIMATE.md](COST_ESTIMATE.md)参照。
 
 **最新:** EstiCompareから移植した原価内訳を、業務DBに保存できるようにした（DBの版14）。Excel出力も移植。画面は次の段階。[COST_ESTIMATE.md](COST_ESTIMATE.md)参照。

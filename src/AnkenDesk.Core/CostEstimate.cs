@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.Serialization;
 
@@ -275,7 +276,29 @@ namespace AnkenDesk.Core
         [DataMember(Name = "otherAdjustment", Order = 10)] public double OtherAdjustment { get; set; }
 
         /// <summary>工程の番号（1始まり）→ そのLotの単価。</summary>
-        [DataMember(Name = "processRates", Order = 11)] public Dictionary<int, CostPatternRate> ProcessRates { get; set; } = new Dictionary<int, CostPatternRate>();
+        public Dictionary<int, CostPatternRate> ProcessRates { get; set; } = new Dictionary<int, CostPatternRate>();
+
+        /// <summary>
+        /// JSONの "processRates"（{"1":{...}} の形）。保存・読み込みは文字列のキーで行う。
+        /// 数値キーの辞書を直接書き出すと、実行環境によっては例外になるため（Monoで確認）。数字でないキーは読み飛ばす。
+        /// </summary>
+        [DataMember(Name = "processRates", Order = 11)]
+        private Dictionary<string, CostPatternRate> ProcessRatesJson
+        {
+            get => (ProcessRates ?? new Dictionary<int, CostPatternRate>())
+                .Where(kv => kv.Value != null)
+                .ToDictionary(kv => kv.Key.ToString(CultureInfo.InvariantCulture), kv => kv.Value);
+            set
+            {
+                var rates = new Dictionary<int, CostPatternRate>();
+                foreach (var kv in value ?? new Dictionary<string, CostPatternRate>())
+                {
+                    if (kv.Value != null && int.TryParse(kv.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index)) rates[index] = kv.Value;
+                }
+
+                ProcessRates = rates;
+            }
+        }
 
         /// <summary>このLotの1箱の運賃（未設定はベースを流用）。</summary>
         [DataMember(Name = "freightPerBox", Order = 12, EmitDefaultValue = false)] public double? FreightPerBox { get; set; }
