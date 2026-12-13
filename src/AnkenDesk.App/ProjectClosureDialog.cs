@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using AnkenDesk.Core;
 
@@ -18,6 +19,11 @@ namespace AnkenDesk.App
         private readonly List<RadioButton> _outcomes = new List<RadioButton>();
         private readonly TextBox _reason = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical, MaxLength = 8000 };
         private readonly TextBox _lesson = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical, MaxLength = 8000 };
+        // 完了のときの参考：同じ得意先・種類の過去の理由・教訓（DECISIONS.md 14 の再利用）。読むだけ。
+        private readonly DataGridView _pastGrid = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, RowHeadersVisible = false };
+        private readonly TextBox _pastText = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+        private IReadOnlyList<ProjectLesson> _past = new List<ProjectLesson>();
 
         public ProjectClosureDialog(AppServices services, SalesProject project, int openChildren)
         {
@@ -26,8 +32,15 @@ namespace AnkenDesk.App
             _close = !project.IsClosed;
             UiStyle.Apply(this);
             Text = _close ? "案件を完了にする" : "案件を再開する";
-            ClientSize = new Size(720, _close ? 640 : 380);
-            MinimumSize = new Size(560, _close ? 560 : 340);
+            if (_close)
+            {
+                _past = ProjectLessons.Related(project.Id, project.CustomerId, project.Kind,
+                    services.Db.ListSalesProjects(), services.Db.ListAllProjectEvents(), 30);
+            }
+
+            var withPast = _past.Count > 0;
+            ClientSize = new Size(withPast ? 1200 : 720, _close ? 640 : 380);
+            MinimumSize = new Size(withPast ? 900 : 560, _close ? 560 : 340);
             StartPosition = FormStartPosition.CenterParent;
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1 };
@@ -74,8 +87,63 @@ namespace AnkenDesk.App
             buttons.Controls.Add(cancel);
             buttons.Controls.Add(ok);
             AddRow(root, buttons, 60);
-            Controls.Add(root);
+            if (withPast)
+            {
+                // 左に記録の欄、右に参考の過去の教訓。記録の欄は、参考が無いときと同じ幅（720）に固定する。
+                var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+                split.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 720));
+                split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                split.Controls.Add(root, 0, 0);
+                split.Controls.Add(BuildPast(), 1, 0);
+                Controls.Add(split);
+            }
+            else
+            {
+                Controls.Add(root);
+            }
+
             CancelButton = cancel;
+        }
+
+        private Control BuildPast()
+        {
+            var panel = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 16, 16, 16), ColumnCount = 1, RowCount = 3 };
+            panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+            panel.Controls.Add(new Label
+            {
+                Dock = DockStyle.Fill,
+                Text = "参考：同じ得意先・種類の過去の教訓（" + _past.Count + "件）\r\n行を選ぶと、下に全文（読むだけ）",
+            }, 0, 0);
+            _pastGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "一致", Width = 120 });
+            _pastGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "案件", Width = 140 });
+            _pastGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "結果", Width = 80 });
+            _pastGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "教訓", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 100 });
+            foreach (var l in _past)
+            {
+                _pastGrid.Rows.Add(l.Match, l.Path, l.Outcome, l.Lesson.Length > 0 ? l.Lesson : "（教訓なし。理由のみ）");
+            }
+
+            _pastGrid.SelectionChanged += (s, e) => ShowPast();
+            panel.Controls.Add(_pastGrid, 0, 1);
+            panel.Controls.Add(_pastText, 0, 2);
+            ShowPast();
+            return panel;
+        }
+
+        private void ShowPast()
+        {
+            var index = _pastGrid.CurrentRow?.Index ?? 0;
+            if (index < 0 || index >= _past.Count)
+            {
+                _pastText.Text = "";
+                return;
+            }
+
+            var l = _past[index];
+            _pastText.Text = l.Path + "（" + l.CustomerLabel + "・" + l.Kind + "）　" + l.Match + "\r\n完了日：" + l.At.LocalDateTime.ToString("yyyy/MM/dd")
+                + "　結果：" + l.Outcome + "\r\n\r\n理由：\r\n" + l.Reason + "\r\n\r\n教訓：\r\n" + l.Lesson;
         }
 
         private static void AddRow(TableLayoutPanel root, Control control, float height, SizeType type = SizeType.Absolute)

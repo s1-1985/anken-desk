@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** 完了のダイアログに、同じ得意先・種類の過去の教訓を参考として出すようにした。Windows実機は未確認。[PROJECT_CLOSURE.md](PROJECT_CLOSURE.md)参照。
+
 **最新:** 案件画面に、同じ得意先・種類の過去の理由・教訓を並べるタブ「過去の教訓」を足した。Windows実機は未確認。[PROJECT_CLOSURE.md](PROJECT_CLOSURE.md)参照。
 
 **最新:** ホームに、固定した営業案件の帯と、未分類の資料の件数を出すようにした。Windows実機は未確認。[HOME_DASHBOARD.md](HOME_DASHBOARD.md)参照。
