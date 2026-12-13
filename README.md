@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** ホームに、期限を過ぎた・3日以内に期限が来る営業案件の件数を出し、一覧から案件画面を開けるようにした。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。
+
 **最新:** 案件一覧に「得意先（会社）」「営業案件」の列と会社の絞り込み、ホームの案件の欄に営業案件の名前、進捗画面に得意先→案件→中の案件の並びを足した。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。
 
 **最新:** 案件画面で、得意先の絞り込み、得意先→案件→中の案件の並び、期限、種類の登録、見積の無い品番、中の案件の追加ができるようにした。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。

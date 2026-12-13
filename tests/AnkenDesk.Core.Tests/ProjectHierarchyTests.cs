@@ -465,5 +465,30 @@ namespace AnkenDesk.Core.Tests
                 Assert.Single(Home.Filter(rows, HomeFilter.All, "S-1", r => new[] { "", null! })); // 空の項目は無視する
             }
         }
+
+        [Fact]
+        public void Project_deadlines_list_open_projects_due_within_three_days_overdue_first()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var today = Now.Date;
+                var top = db.AddSalesProject("ダミー親", "見積依頼", "", null, null, today.AddDays(3), Now);
+                db.AddSalesProject("ダミー子 超過", "価格", "", null, top.Id, today.AddDays(-2), Now);
+                db.AddSalesProject("ダミー 本日", "納期", "", null, null, today, Now);
+                db.AddSalesProject("ダミー 4日後", "納期", "", null, null, today.AddDays(4), Now);
+                db.AddSalesProject("ダミー 期限なし", "その他", "", Now);
+                var closed = db.AddSalesProject("ダミー 完了", "その他", "", null, null, today.AddDays(-5), Now);
+                db.UpdateSalesProject(closed.Id, closed.Revision, closed.Name, closed.Kind, "", true, Now);
+
+                var list = ProjectDeadlines.List(db.ListSalesProjects(), today);
+                Assert.Equal(new[] { "ダミー親 ＞ ダミー子 超過", "ダミー 本日", "ダミー親" }, list.Select(d => d.Path).ToArray());
+                Assert.Equal(new[] { -2, 0, 3 }, list.Select(d => d.DaysLeft).ToArray());
+                Assert.True(list[0].IsOverdue);
+                Assert.Equal("▲ 期限超過 2日", list[0].StateText);
+                Assert.Equal("● 本日期限", list[1].StateText);
+                Assert.Equal("○ あと3日", list[2].StateText);
+            }
+        }
     }
 }

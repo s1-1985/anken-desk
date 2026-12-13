@@ -24,6 +24,11 @@ namespace AnkenDesk.App
         private readonly Label _tileToday = new Label();
         private readonly Label _tileSoon = new Label();
         private readonly Label _tileWaiting = new Label();
+        // 期限が過ぎた・近い営業案件の知らせ（該当が無いときは隠す）
+        private readonly Panel _projectDue = new Panel();
+        private readonly Label _projectDueText = new Label();
+        private RowStyle? _projectDueRow;
+        private IReadOnlyList<ProjectDeadline> _deadlines = new List<ProjectDeadline>();
         private readonly Button _tabNeeds = new Button();
         private readonly Button _tabAll = new Button();
         private readonly Button _tabAnswered = new Button();
@@ -573,17 +578,20 @@ namespace AnkenDesk.App
         {
             var main = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 16, 24, 16) };
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
+            _projectDueRow = new RowStyle(SizeType.Absolute, 0);
+            layout.RowStyles.Add(_projectDueRow);
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
             layout.Controls.Add(BuildHeader(), 0, 0);
             layout.Controls.Add(BuildTiles(), 0, 1);
-            layout.Controls.Add(BuildTabs(), 0, 2);
-            layout.Controls.Add(BuildGrid(), 0, 3);
-            layout.Controls.Add(BuildHomeActions(), 0, 4);
+            layout.Controls.Add(BuildProjectDue(), 0, 2);
+            layout.Controls.Add(BuildTabs(), 0, 3);
+            layout.Controls.Add(BuildGrid(), 0, 4);
+            layout.Controls.Add(BuildHomeActions(), 0, 5);
             main.Controls.Add(layout);
             return main;
         }
@@ -668,6 +676,60 @@ namespace AnkenDesk.App
                 caption.Left = _search.Left;
             };
             return p;
+        }
+
+        private const int ProjectDueHeight = 56;
+
+        // 期限が過ぎた・近い営業案件の知らせ。品番の回答期限（タイル）とは別に、案件の期限を示す。
+        private Control BuildProjectDue()
+        {
+            _projectDue.Dock = DockStyle.Fill;
+            _projectDue.Margin = new Padding(0, 0, 8, 6);
+            _projectDue.Padding = new Padding(10, 4, 4, 4);
+            _projectDue.BorderStyle = BorderStyle.FixedSingle;
+            _projectDue.BackColor = Color.FromArgb(253, 243, 231);
+            _projectDue.Visible = false;
+            _projectDueText.Dock = DockStyle.Fill;
+            _projectDueText.TextAlign = ContentAlignment.MiddleLeft;
+            _projectDueText.AutoEllipsis = true;
+            _projectDueText.Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold);
+            var open = UiStyle.CreateButton("期限の近い案件を見る", false, 240);
+            open.Dock = DockStyle.Right;
+            open.Click += (s, e) => ShowProjectDeadlines();
+            _projectDue.Controls.Add(_projectDueText);
+            _projectDue.Controls.Add(open);
+            return _projectDue;
+        }
+
+        private void ShowProjectDeadlines()
+        {
+            _deadlines = ProjectDeadlines.List(_services.Db.ListSalesProjects(), DateTime.Today);
+            using (var form = new ProjectDeadlinesForm(_deadlines))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK && form.SelectedProjectId.HasValue)
+                {
+                    OpenProjectHub(form.SelectedProjectId.Value, ProjectTab.Overview);
+                }
+            }
+        }
+
+        private void ReloadProjectDue(DateTime today)
+        {
+            _deadlines = ProjectDeadlines.List(_services.Db.ListSalesProjects(), today);
+            var overdue = _deadlines.Count(d => d.IsOverdue);
+            var soon = _deadlines.Count - overdue;
+            var visible = _deadlines.Count > 0;
+            _projectDue.Visible = visible;
+            if (_projectDueRow != null)
+            {
+                _projectDueRow.Height = visible ? ProjectDueHeight : 0;
+            }
+
+            var parts = new List<string>();
+            if (overdue > 0) parts.Add("▲ 期限を過ぎた営業案件 " + overdue + "件");
+            if (soon > 0) parts.Add("○ " + ProjectDeadlines.SoonDays + "日以内に期限の営業案件 " + soon + "件");
+            _projectDueText.Text = string.Join("　／　", parts);
+            _projectDueText.ForeColor = overdue > 0 ? UiStyle.Danger : UiStyle.Text;
         }
 
         private Control BuildTiles()
@@ -848,6 +910,7 @@ namespace AnkenDesk.App
             _tileToday.Text = summary.Today + " 件";
             _tileSoon.Text = summary.Within3Days + " 件";
             _tileWaiting.Text = summary.Waiting + " 件";
+            ReloadProjectDue(today);
 
             Tab(_tabNeeds, "要対応 " + Home.Filter(_allRows, HomeFilter.NeedsAction, null).Count, _filter == HomeFilter.NeedsAction);
             Tab(_tabAll, "すべて " + _allRows.Count, _filter == HomeFilter.All);
