@@ -11,8 +11,8 @@ namespace AnkenDesk.Core.Tests
     {
         private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.FromHours(9));
 
-        // schema 12で足した表・列を外し、schema 11の形に戻す（外部キー付きの列はDROP COLUMNできないため、sales_projectは作り直す）。
-        private const string BackToV11 = "PRAGMA foreign_keys=OFF; DROP TABLE project_part; DROP TABLE project_kind; DROP INDEX idx_sales_project_parent; "
+        // schema 12・13で足した表・列を外し、schema 11の形に戻す（外部キー付きの列はDROP COLUMNできないため、sales_projectは作り直す）。
+        private const string BackToV11 = "PRAGMA foreign_keys=OFF; DROP TABLE IF EXISTS sales_project_event; DROP TABLE project_part; DROP TABLE project_kind; DROP INDEX idx_sales_project_parent; "
             + "CREATE TABLE sales_project_v11 (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, purpose TEXT NOT NULL, "
             + "is_closed INTEGER NOT NULL DEFAULT 0 CHECK (is_closed IN (0,1)), revision INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); "
             + "INSERT INTO sales_project_v11 SELECT id,name,kind,purpose,is_closed,revision,created_at,updated_at FROM sales_project; "
@@ -94,7 +94,7 @@ namespace AnkenDesk.Core.Tests
                     Assert.Equal("見積依頼", projects[single].Kind);
                     Assert.Equal(AnkenDb.DefaultProjectKinds.Concat(new[] { "独自の種類" }).ToArray(), db.ListProjectKinds().ToArray());
                 }
-                Assert.Equal(12L, Scalar(path, "PRAGMA user_version"));
+                Assert.Equal(13L, Scalar(path, "PRAGMA user_version"));
             }
         }
 
@@ -388,7 +388,7 @@ namespace AnkenDesk.Core.Tests
                     Assert.Equal("ダミーA社", restored.CustomerName);
                     Assert.Equal("見積依頼", restored.Kind);
                 }
-                Assert.Equal(12L, Scalar(Path.Combine(result.DataDirectory, "anken.db"), "PRAGMA user_version"));
+                Assert.Equal(13L, Scalar(Path.Combine(result.DataDirectory, "anken.db"), "PRAGMA user_version"));
             }
         }
 

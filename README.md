@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** 営業案件の完了で、結果・理由・教訓を記録し、完了・再開の履歴を残すようにした（DB schema 13）。Windows実機は未確認。[PROJECT_CLOSURE.md](PROJECT_CLOSURE.md)参照。
+
 **最新:** 案件一覧に「得意先（会社）」「営業案件」の列と会社の絞り込み、ホームの案件の欄に営業案件の名前、進捗画面に得意先→案件→中の案件の並びを足した。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。
 
 **最新:** 案件画面で、得意先の絞り込み、得意先→案件→中の案件の並び、期限、種類の登録、見積の無い品番、中の案件の追加ができるようにした。Windows実機は未確認。[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)参照。

@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 12;
+        private const int SchemaVersion = 13;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -589,6 +589,17 @@ namespace AnkenDesk.Core
                     Exec(conn, tx, "CREATE INDEX idx_project_part_project ON project_part(project_id)");
                     MigrateCustomersAndKinds(conn, tx);
                     Exec(conn, tx, "PRAGMA user_version = 12");
+                }
+
+                if (version < 13)
+                {
+                    // 営業案件の完了・再開と、その結果・理由・教訓（DECISIONS.md 14）。移行前の完了は、いつ・なぜが分からないので記録を作らない。
+                    // 古い版を再現する検証でこの表を残したままでも移行できるよう、IF NOT EXISTSにする。
+                    Exec(conn, tx, "CREATE TABLE IF NOT EXISTS sales_project_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "project_id TEXT NOT NULL REFERENCES sales_project(id), action TEXT NOT NULL CHECK (action IN ('close','reopen')), "
+                        + "outcome TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', lesson TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_sales_project_event_project ON sales_project_event(project_id)");
+                    Exec(conn, tx, "PRAGMA user_version = 13");
                 }
                 tx.Commit();
             }
