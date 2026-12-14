@@ -45,6 +45,24 @@ namespace AnkenDesk.Core
                 .ToList();
         }
 
+        /// <summary>相談準備に入れてよい上限（件）。</summary>
+        public const int ConsultationMax = 10;
+
+        /// <summary>
+        /// 案件別の相談準備に入れる、同じ得意先（会社）の過去の教訓（新しい順、最大10件）。
+        /// 外部AIへ渡す文に入るため、ほかの得意先の案件（同じ種類だけで一致したもの）は入れない。得意先が未設定なら空。
+        /// </summary>
+        public static IReadOnlyList<ProjectLesson> ForConsultation(SalesProject project, IEnumerable<SalesProject> projects, IEnumerable<ProjectEvent> events)
+        {
+            if (project == null) throw new ArgumentNullException(nameof(project));
+            if (!project.CustomerId.HasValue) return new List<ProjectLesson>();
+            return Related(project.Id, project.CustomerId, project.Kind, projects, events, int.MaxValue)
+                .Where(l => l.CustomerId == project.CustomerId && l.ProjectId != project.Id)
+                .OrderByDescending(l => l.At).ThenByDescending(l => l.EventId)
+                .Take(ConsultationMax)
+                .ToList();
+        }
+
         private static int Rank(string match) => match == SameBoth ? 0 : match == SameCustomer ? 1 : 2;
     }
 
@@ -55,6 +73,7 @@ namespace AnkenDesk.Core
         {
             Match = match;
             ProjectId = project.Id;
+            CustomerId = project.CustomerId;
             Path = path;
             CustomerLabel = project.CustomerId.HasValue && project.CustomerName.Length > 0 ? project.CustomerName : "得意先未設定";
             Kind = project.Kind.Length > 0 ? project.Kind : "（種類なし）";
@@ -68,6 +87,7 @@ namespace AnkenDesk.Core
         /// <summary>SameBoth／SameCustomer／SameKind。</summary>
         public string Match { get; }
         public Guid ProjectId { get; }
+        public long? CustomerId { get; }
         public string Path { get; }
         public string CustomerLabel { get; }
         public string Kind { get; }

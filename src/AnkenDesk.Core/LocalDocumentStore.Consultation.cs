@@ -21,7 +21,16 @@ namespace AnkenDesk.Core
         /// </summary>
         public string BuildProjectConsultationContext(ProjectProgress progress, IEnumerable<long> quoteIds,
             IReadOnlyDictionary<string, long> memoryRevisions, IReadOnlyDictionary<string, string> documentAssignments,
-            bool includePurpose, bool includeStrategy, bool includeConstraints, DateTimeOffset at)
+            bool includePurpose, bool includeStrategy, bool includeConstraints, DateTimeOffset at) =>
+            BuildProjectConsultationContext(progress, quoteIds, memoryRevisions, documentAssignments, includePurpose, includeStrategy, includeConstraints, null, at);
+
+        /// <summary>
+        /// 上と同じ。加えて、本人が選んだときだけ同じ得意先の過去の教訓（<see cref="ProjectLessons.ForConsultation"/>、最大10件）を含める（null は含めない）。
+        /// ほかの得意先の案件の教訓が混じっていれば断る（外部AIへ渡す文に、別の得意先の情報を入れないため）。
+        /// </summary>
+        public string BuildProjectConsultationContext(ProjectProgress progress, IEnumerable<long> quoteIds,
+            IReadOnlyDictionary<string, long> memoryRevisions, IReadOnlyDictionary<string, string> documentAssignments,
+            bool includePurpose, bool includeStrategy, bool includeConstraints, IReadOnlyList<ProjectLesson>? lessons, DateTimeOffset at)
         {
             if (progress == null) throw new ArgumentNullException(nameof(progress));
             if (quoteIds == null || memoryRevisions == null || documentAssignments == null) throw new ArgumentNullException("選択情報");
@@ -46,6 +55,7 @@ namespace AnkenDesk.Core
             if (includeConstraints)
                 text.Append("\n本人が選択した案件の制約・前提（本人が記入した前提。最新でない場合がある）:\n")
                     .Append(Written(progress.Project.Constraints)).Append('\n');
+            if (lessons != null) AppendLessons(text, progress.Project, lessons);
             CheckContextLength(text);
             text.Append("\n選択した品番の進捗（全調達先。価格・数量・結果メモ・ファイルパスは含めない）:\n");
             foreach (var id in ids)
@@ -115,6 +125,27 @@ namespace AnkenDesk.Core
                 .Append(" / SHA-256: ").Append(receipt.Hash).Append(" / 資料日: ").Append(receipt.DocumentDate)
                 .Append("（").Append(receipt.DateBasis).Append("） / 受領日時: ").Append(receipt.ReceivedAt).Append('\n');
         }
+        private static void AppendLessons(StringBuilder text, SalesProject project, IReadOnlyList<ProjectLesson> lessons)
+        {
+            if (lessons.Count > ProjectLessons.ConsultationMax)
+                throw new ArgumentException("過去の教訓は" + ProjectLessons.ConsultationMax + "件以内にしてください。");
+            if (lessons.Any(l => l.ProjectId == project.Id || !project.CustomerId.HasValue || l.CustomerId != project.CustomerId))
+                throw new InvalidOperationException("この案件と得意先が違う案件の教訓が含まれています。読み直してください。");
+            text.Append("\n本人が選択した、同じ得意先の過去の営業案件の結果・理由・教訓（本人の記録。案件ごとに事情が違い、今回にそのまま当てはまるとは限らない）:\n");
+            if (lessons.Count == 0)
+            {
+                text.Append(project.CustomerId.HasValue ? "該当なし。\n" : "該当なし（この案件の得意先が未設定）。\n");
+                return;
+            }
+            foreach (var l in lessons)
+            {
+                text.Append("- 完了日: ").Append(l.At.ToString("yyyyMMdd", CultureInfo.InvariantCulture))
+                    .Append(" / 案件: ").Append(l.Path).Append(" / 種類: ").Append(l.Kind).Append(" / 結果: ").Append(l.Outcome)
+                    .Append("\n  理由: ").Append(Written(l.Reason)).Append("\n  教訓: ").Append(Written(l.Lesson)).Append('\n');
+                CheckContextLength(text);
+            }
+        }
+
         private static string Written(string text) => string.IsNullOrWhiteSpace(text) ? "（未記入）" : text;
         private static string Date(DateTime? date) => date?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? "未記録";
         private static void CheckContextLength(StringBuilder text)

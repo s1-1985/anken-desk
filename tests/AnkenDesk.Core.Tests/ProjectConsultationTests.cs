@@ -222,6 +222,45 @@ namespace AnkenDesk.Core.Tests
         }
 
         [Fact]
+        public void Past_lessons_are_included_only_when_chosen_and_only_from_the_same_customer()
+        {
+            using (var f = new Fixture())
+            {
+                var none = new Dictionary<string, long>(); var docs = new Dictionary<string, string>();
+                var a = f.Db.ListClients().Single(c => c.Name.StartsWith("ダミー客先")).CustomerId; // 関連付けた見積と同じ得意先
+                var b = f.Db.AddClient("ダミーB社　量産").CustomerId;
+                var current = f.Db.GetSalesProject(f.Project.Id)!;
+                f.Db.UpdateSalesProject(current.Id, current.Revision, current.Name, current.Kind, current.Purpose, false, a, null, Now);
+                var same = f.Db.AddSalesProject("ダミー 同社の過去", "見積", "", a, null, null, Now);
+                f.Db.CloseSalesProject(same.Id, same.Revision, ProjectOutcomes.NotAchieved, "LESSON-REASON-A", "LESSON-TEXT-A", Now);
+                var other = f.Db.AddSalesProject("ダミー 別社の過去", "見積", "", b, null, null, Now);
+                f.Db.CloseSalesProject(other.Id, other.Revision, ProjectOutcomes.NotAchieved, "", "LESSON-TEXT-B", Now);
+                var progress = f.Progress();
+                var projects = f.Db.ListSalesProjects(); var events = f.Db.ListAllProjectEvents();
+
+                Assert.DoesNotContain("LESSON-TEXT-A", f.Build());
+                Assert.DoesNotContain("LESSON-TEXT-A", f.Store.BuildProjectConsultationContext(progress, Array.Empty<long>(), none, docs, false, false, false, null, Now));
+
+                var lessons = ProjectLessons.ForConsultation(progress.Project, projects, events);
+                var text = f.Store.BuildProjectConsultationContext(progress, Array.Empty<long>(), none, docs, false, false, false, lessons, Now);
+                Assert.Contains("LESSON-TEXT-A", text);
+                Assert.Contains("LESSON-REASON-A", text);
+                Assert.Contains("ダミー 同社の過去", text);
+                Assert.Contains("今回にそのまま当てはまるとは限らない", text);
+                Assert.DoesNotContain("LESSON-TEXT-B", text);
+
+                // 別の得意先の教訓が混じっていれば断る（種類だけで一致したものを渡した場合）
+                var mixed = ProjectLessons.Related(progress.Project.Id, null, "見積", projects, events);
+                Assert.Contains(mixed, l => l.Lesson == "LESSON-TEXT-B");
+                Assert.Throws<InvalidOperationException>(() =>
+                    f.Store.BuildProjectConsultationContext(progress, Array.Empty<long>(), none, docs, false, false, false, mixed, Now));
+
+                var empty = f.Store.BuildProjectConsultationContext(progress, Array.Empty<long>(), none, docs, false, false, false, new List<ProjectLesson>(), Now);
+                Assert.Contains("該当なし。", empty);
+            }
+        }
+
+        [Fact]
         public void Empty_strategy_is_shown_as_not_written_when_chosen()
         {
             using (var f = new Fixture())

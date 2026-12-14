@@ -44,6 +44,36 @@ namespace AnkenDesk.Core.Tests
         }
 
         [Fact]
+        public void For_consultation_only_the_same_customer_newest_first_up_to_ten()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var a = db.AddClient("ダミーA社　試作").CustomerId;
+                var b = db.AddClient("ダミーB社　量産").CustomerId;
+                var current = db.AddSalesProject("ダミー 現在", "価格", "", a, null, null, Now);
+                for (var i = 0; i < 12; i++)
+                {
+                    var p = db.AddSalesProject("ダミー A社" + i, i % 2 == 0 ? "価格" : "納期", "", a, null, null, Now);
+                    db.CloseSalesProject(p.Id, p.Revision, ProjectOutcomes.NotAchieved, "", "ダミーA教訓" + i, Now.AddDays(i));
+                }
+                var other = db.AddSalesProject("ダミー B社・同種類", "価格", "", b, null, null, Now);
+                db.CloseSalesProject(other.Id, other.Revision, ProjectOutcomes.NotAchieved, "", "ダミーB教訓", Now.AddDays(30));
+                db.CloseSalesProject(current.Id, current.Revision, ProjectOutcomes.Other, "", "自分の教訓", Now.AddDays(40));
+                current = db.GetSalesProject(current.Id)!;
+
+                var lessons = ProjectLessons.ForConsultation(current, db.ListSalesProjects(), db.ListAllProjectEvents());
+                Assert.Equal(ProjectLessons.ConsultationMax, lessons.Count);
+                Assert.Equal("ダミーA教訓11", lessons[0].Lesson); // 新しい順。種類の一致では並べ替えない
+                Assert.DoesNotContain(lessons, l => l.Lesson == "ダミーB教訓" || l.Lesson == "自分の教訓");
+                Assert.All(lessons, l => Assert.Equal(a, l.CustomerId));
+
+                var noCustomer = db.AddSalesProject("ダミー 得意先なし", "価格", "", Now);
+                Assert.Empty(ProjectLessons.ForConsultation(noCustomer, db.ListSalesProjects(), db.ListAllProjectEvents()));
+            }
+        }
+
+        [Fact]
         public void Without_customer_or_kind_nothing_matches_and_each_close_after_reopen_is_kept()
         {
             using (var t = new TempDir())

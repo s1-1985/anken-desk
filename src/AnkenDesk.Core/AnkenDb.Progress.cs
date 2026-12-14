@@ -20,7 +20,7 @@ namespace AnkenDesk.Core
                     + "a.id,a.client_id,c.name,a.request_date,a.part_number,a.part_name,a.note,a.reply_due_date,a.folder_path,a.status,"
                     + "a.result_date,a.result_note,a.adopted_supplier_id,a.calendar_entry_id,a.result_reason,"
                     + "s.id,s.name,s.short_name,v.sent_at,v.received_at,v.extra_cost,v.relaxation,v.note,"
-                    + "v.response_status,v.promised_date,v.decline_reason,v.valid_until,p.strategy,p.constraint_text "
+                    + "v.response_status,v.promised_date,v.decline_reason,v.valid_until,p.strategy,p.constraint_text,p.customer_id "
                     + "FROM sales_project p LEFT JOIN sales_project_anken l ON l.project_id=p.id "
                     + "LEFT JOIN anken a ON a.id=l.anken_id LEFT JOIN client c ON c.id=a.client_id "
                     + "LEFT JOIN anken_supplier v ON v.anken_id=a.id LEFT JOIN supplier s ON s.id=v.supplier_id "
@@ -34,6 +34,7 @@ namespace AnkenDesk.Core
                             var project = ReadProjectBase(r); // 後ろの列は見積・調達先なので、先頭9列だけ読む
                             project.Strategy = r.GetString(36); // 末尾の2列：戦略・方針、制約・前提（相談準備で本人が選んだときだけ使う）
                             project.Constraints = r.GetString(37);
+                            project.CustomerId = r.IsDBNull(38) ? (long?)null : r.GetInt64(38); // 相談準備で、同じ得意先の過去の教訓を選ぶため
                             projects.Add(projectId, project);
                             quotes.Add(projectId, new Dictionary<long, AnkenRecord>());
                         }

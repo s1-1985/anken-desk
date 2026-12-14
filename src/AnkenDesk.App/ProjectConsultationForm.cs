@@ -18,6 +18,7 @@ namespace AnkenDesk.App
         private readonly CheckBox _purpose = new CheckBox { Text = "案件の目的・メモも含める", AutoSize = true };
         private readonly CheckBox _strategy = new CheckBox { Text = "戦略・方針も含める", AutoSize = true };
         private readonly CheckBox _constraints = new CheckBox { Text = "制約・前提も含める", AutoSize = true };
+        private readonly CheckBox _lessons = new CheckBox { Text = "同じ得意先の過去の教訓も含める（新しい" + ProjectLessons.ConsultationMax + "件まで）", AutoSize = true };
         private readonly Label _status = new Label { Dock = DockStyle.Fill };
         private ProjectProgress? _loaded;
         private string _workspace = "";
@@ -34,7 +35,7 @@ namespace AnkenDesk.App
             root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "相談に使う範囲を自分で選ぶ。最初はすべて未選択。自動AI接続は無効。\r\n品番は全調達先の進捗、記憶は本文・根拠メモと根拠資料の情報、資料は名前・日付・ID等のみを含める。\r\n資料本文・価格・数量・メール本文は自動取得しない。次の画面で相談内容を入力し、コピー対象の全文と外部へ渡せる内容かを確認する。" }, 0, 0);
             var selection = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
             selection.Controls.Add(_project); selection.Controls.Add(_purpose);
-            selection.Controls.Add(_strategy); selection.Controls.Add(_constraints);
+            selection.Controls.Add(_strategy); selection.Controls.Add(_constraints); selection.Controls.Add(_lessons);
             selection.Controls.Add(Button("読み直す・選択解除", Reload, 180));
             root.Controls.Add(selection, 0, 1);
             var columns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3 };
@@ -73,7 +74,7 @@ namespace AnkenDesk.App
         }
         private void Reload()
         {
-            _loaded = null; _quotes.Items.Clear(); _memories.Items.Clear(); _documents.Items.Clear(); _purpose.Checked = false; _strategy.Checked = false; _constraints.Checked = false;
+            _loaded = null; _quotes.Items.Clear(); _memories.Items.Clear(); _documents.Items.Clear(); _purpose.Checked = false; _strategy.Checked = false; _constraints.Checked = false; _lessons.Checked = false;
             _status.Text = "未読込。案件を選んで読み直してください。";
             var selected = _project.SelectedItem as SalesProject ?? throw new InvalidOperationException("営業案件を選んでください。");
             var workspace = _services.WorkspaceRoot;
@@ -109,13 +110,17 @@ namespace AnkenDesk.App
             var includePurpose = _purpose.Checked;
             var includeStrategy = _strategy.Checked;
             var includeConstraints = _constraints.Checked;
+            var includeLessons = _lessons.Checked;
             var workspace = _workspace;
             var context = Background.Run(this, "選択した範囲と根拠の整合性を確認しています。", () =>
             {
                 var latest = _services.Db.ListProjectProgress(DateTime.Today).SingleOrDefault(p => p.Project.Id == loaded.Project.Id);
                 if (latest == null || latest.Project.Revision != loaded.Project.Revision)
                     throw new InvalidOperationException("案件情報が変更されています。読み直して選び直してください。");
-                return Store(workspace).BuildProjectConsultationContext(latest, quoteIds, memoryVersions, assignments, includePurpose, includeStrategy, includeConstraints, DateTimeOffset.Now);
+                var lessons = includeLessons
+                    ? ProjectLessons.ForConsultation(latest.Project, _services.Db.ListSalesProjects(), _services.Db.ListAllProjectEvents())
+                    : null;
+                return Store(workspace).BuildProjectConsultationContext(latest, quoteIds, memoryVersions, assignments, includePurpose, includeStrategy, includeConstraints, lessons, DateTimeOffset.Now);
             });
             using (var dialog = new ManualAiForm(context, (exchange, response, at) =>
             {
