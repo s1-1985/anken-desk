@@ -9,7 +9,7 @@ namespace AnkenDesk.App
 {
     /// <summary>
     /// 保存した原価見積の一覧（EstiCompareの ScenarioLibrary）。種類ごとのタブ・検索・開く・削除。
-    /// 開けるのは、呼び出した画面の種類だけ（複数品番の画面は後の段階で作る）。
+    /// 開けるのは、呼び出した画面の種類だけ。
     /// </summary>
     internal sealed class CostScenarioLibraryForm : Form
     {
@@ -125,6 +125,7 @@ namespace AnkenDesk.App
         private static string? ScreenName(string kind) =>
             kind == CostScenarioKinds.Compare ? "見積の新旧比較（原価内訳）"
             : kind == CostScenarioKinds.MultiLot ? "複数Lot見積（数量別の単価）"
+            : kind == CostScenarioKinds.Batch ? "複数品番同時比較（一斉改定）"
             : null;
 
         private CostScenario? Current => _list.SelectedItems.Count == 1 ? _list.SelectedItems[0].Tag as CostScenario : null;

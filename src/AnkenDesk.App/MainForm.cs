@@ -478,6 +478,7 @@ namespace AnkenDesk.App
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
                 ViewNavForm("見積の新旧比較（原価内訳）", () => new CostCompareForm(_services)),
                 ViewNavForm("複数Lot見積（数量別の単価）", () => new CostMultiLotForm(_services)),
+                ViewNavForm("複数品番同時比較（一斉改定）", () => new CostBatchForm(_services)),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),
                 Section("資料"),
                 (_navDocuments = ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services))),
