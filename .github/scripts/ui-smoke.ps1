@@ -74,7 +74,8 @@ $main = $null
 for ($i = 0; $i -lt 60 -and $main -eq $null; $i++) {
     Start-Sleep -Seconds 1
     if ($p.HasExited) { break }
-    foreach ($w in TopWindows $p.Id) { if ($w.Current.Name -match '案件デスク|AnkenDesk') { $main = $w } }
+    $p.Refresh()
+    if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $main = $A::FromHandle($p.MainWindowHandle) }
 }
 if ($main -eq $null) {
     if (-not $p.HasExited) { Dialogs $p.Id ([System.Windows.Automation.AutomationElement]::RootElement) '00-start' | Out-Null }
@@ -86,6 +87,9 @@ if ($main -eq $null) {
     [Win]::SetForegroundWindow([IntPtr]$main.Current.NativeWindowHandle) | Out-Null
     Dialogs $p.Id $main '00-start' | Out-Null
     Shot $main '00-home'
+    $bcond = New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+    $buttons = @($main.FindAll($Scope::Descendants, $bcond))
+    Note ("本体の窓: [{0}] ボタン {1} 個: {2}" -f $main.Current.Name, $buttons.Count, ((@($buttons | Select-Object -First 40 | ForEach-Object { $_.Current.Name })) -join ' | '))
 
     # 押すと書き出し・外部接続・一括処理が走るボタンは押さない
     $screens = @(

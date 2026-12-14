@@ -50,6 +50,11 @@ jobs:
         shell: powershell
         run: ./.github/scripts/ui-smoke.ps1 -Exe "$PWD\src\AnkenDesk.App\bin\Release\net48\AnkenDesk.exe" -OutDir "$PWD\ui-screens"
 
+      - name: Print screens to the log
+        if: success() || failure()
+        shell: pwsh
+        run: ./.github/scripts/print-screens.ps1 -Dir ui-screens
+
       - name: Upload screens
         if: always()
         uses: actions/upload-artifact@v4
