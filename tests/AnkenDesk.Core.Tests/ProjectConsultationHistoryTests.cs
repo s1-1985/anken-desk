@@ -163,7 +163,7 @@ namespace AnkenDesk.Core.Tests
                 var bytes = File.ReadAllBytes(f.Json(exchange.RequestId));
                 var backup = Path.Combine(f.Temp.Path, "backups"); var restore = Path.Combine(f.Temp.Path, "restores"); Directory.CreateDirectory(backup); Directory.CreateDirectory(restore);
                 var package = WorkspaceBackup.Create(f.DbPath, f.Workspace, Path.Combine(f.Temp.Path, "mail-stage"), backup, Now);
-                var restored = WorkspaceBackup.Restore(package, restore, "dummy-restored");
+                var restored = WorkspaceBackup.Restore(package, restore, "restored");
                 var store = new LocalDocumentStore(Path.Combine(restored.Workspace, "_案件デスク資料"));
                 Assert.Equal(exchange.Context, store.ListProjectConsultations(f.Project.Id).Single().Context);
                 Assert.Empty(store.Recover().Issues); Assert.Equal(bytes, File.ReadAllBytes(f.Json(exchange.RequestId)));
