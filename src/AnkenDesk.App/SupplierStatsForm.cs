@@ -35,7 +35,8 @@ namespace AnkenDesk.App
                 View = View.Details, FullRowSelect = true, GridLines = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
             };
-            list.Columns.Add("調達先", 300);
+            // 列の幅の合計を一覧の幅（1008、縦のスクロールバーを除く）に収める。超えると右端の「最安の案件」が切れて横スクロールになる
+            list.Columns.Add("調達先", 240);
             list.Columns.Add("略称", 90);
             list.Columns.Add("案件数", 90);
             list.Columns.Add("依頼済み", 100);
