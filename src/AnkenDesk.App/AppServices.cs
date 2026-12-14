@@ -130,6 +130,27 @@ namespace AnkenDesk.App
             set { Db.SetSetting(TrayResident.SettingKey, value ? "1" : "0"); }
         }
 
+        /// <summary>データ一式の控えを催促する間隔（日。0は催促しない。初期値7）。BACKUP_REMINDER.md</summary>
+        public int BackupIntervalDays
+        {
+            get { return BackupReminder.ParseInterval(Db.GetSetting(BackupReminder.IntervalKey)); }
+            set { Db.SetSetting(BackupReminder.IntervalKey, BackupReminder.ParseInterval(value.ToString()).ToString()); }
+        }
+
+        /// <summary>起動時、間隔が過ぎていればデータ一式の控えを自動で作るか（初期値: 作らない）。</summary>
+        public bool AutoBackup
+        {
+            get { return Db.GetSetting(BackupReminder.AutoKey) == "1"; }
+            set { Db.SetSetting(BackupReminder.AutoKey, value ? "1" : "0"); }
+        }
+
+        /// <summary>自動の控えの保存先（本人が選んだ、会社で許可されたフォルダ）。未設定は空。</summary>
+        public string AutoBackupDestination
+        {
+            get { return Db.GetSetting(BackupReminder.DestinationKey) ?? ""; }
+            set { Db.SetSetting(BackupReminder.DestinationKey, value ?? ""); }
+        }
+
         /// <summary>客先見積書に載せる、自社の名前・担当者・連絡先。</summary>
         public string CompanyName
         {
