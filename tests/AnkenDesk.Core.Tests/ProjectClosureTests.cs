@@ -124,12 +124,12 @@ namespace AnkenDesk.Core.Tests
                     db.ReopenSalesProject(closed.Id, closed.Revision, "", Now);
                     Assert.Single(db.ListProjectEvents(closedId));
                 }
-                Assert.Equal(14L, Scalar(dbPath, "PRAGMA user_version"));
+                Assert.Equal(15L, Scalar(dbPath, "PRAGMA user_version"));
 
                 var result = WorkspaceBackup.Restore(package, restores, "restored");
                 var restoredDb = Path.Combine(result.DataDirectory, "anken.db");
                 using (var db = new AnkenDb(restoredDb)) Assert.Empty(db.ListProjectEvents(closedId));
-                Assert.Equal(14L, Scalar(restoredDb, "PRAGMA user_version"));
+                Assert.Equal(15L, Scalar(restoredDb, "PRAGMA user_version"));
             }
         }
 

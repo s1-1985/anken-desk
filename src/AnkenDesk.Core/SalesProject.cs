@@ -8,7 +8,14 @@ namespace AnkenDesk.Core
         public Guid Id { get; internal set; }
         public string Name { get; internal set; } = "";
         public string Kind { get; internal set; } = "";
+        /// <summary>目的・メモ（従来からの欄）。</summary>
         public string Purpose { get; internal set; } = "";
+
+        /// <summary>戦略・方針。schema 15以降。</summary>
+        public string Strategy { get; internal set; } = "";
+
+        /// <summary>制約・前提。schema 15以降。</summary>
+        public string Constraints { get; internal set; } = "";
         public bool IsClosed { get; internal set; }
         public long Revision { get; internal set; }
         public DateTimeOffset CreatedAt { get; internal set; }
