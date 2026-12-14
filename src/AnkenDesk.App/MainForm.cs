@@ -35,6 +35,10 @@ namespace AnkenDesk.App
         private RowStyle? _pinnedRow;
         private Button? _homeDocuments;
         private readonly ToolTip _pinnedTips = new ToolTip();
+        // 新着のメール（追跡で保存した、まだ見ていないメール。案件ごと。無いときは隠す。HOME_NEW_MAIL.md）
+        private readonly Panel _newMail = new Panel();
+        private readonly FlowLayoutPanel _newMailButtons = new FlowLayoutPanel();
+        private RowStyle? _newMailRow;
         private readonly Button _tabNeeds = new Button();
         private readonly Button _tabAll = new Button();
         private readonly Button _tabAnswered = new Button();
@@ -642,13 +646,15 @@ namespace AnkenDesk.App
         {
             var main = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 16, 24, 16) };
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 8 };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
             _projectDueRow = new RowStyle(SizeType.Absolute, 0);
             layout.RowStyles.Add(_projectDueRow);
             _pinnedRow = new RowStyle(SizeType.Absolute, 0);
             layout.RowStyles.Add(_pinnedRow);
+            _newMailRow = new RowStyle(SizeType.Absolute, 0);
+            layout.RowStyles.Add(_newMailRow);
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
@@ -656,9 +662,10 @@ namespace AnkenDesk.App
             layout.Controls.Add(BuildTiles(), 0, 1);
             layout.Controls.Add(BuildProjectDue(), 0, 2);
             layout.Controls.Add(BuildPinned(), 0, 3);
-            layout.Controls.Add(BuildTabs(), 0, 4);
-            layout.Controls.Add(BuildGrid(), 0, 5);
-            layout.Controls.Add(BuildHomeActions(), 0, 6);
+            layout.Controls.Add(BuildNewMail(), 0, 4);
+            layout.Controls.Add(BuildTabs(), 0, 5);
+            layout.Controls.Add(BuildGrid(), 0, 6);
+            layout.Controls.Add(BuildHomeActions(), 0, 7);
             main.Controls.Add(layout);
             return main;
         }
@@ -864,6 +871,105 @@ namespace AnkenDesk.App
             if (_pinnedRow != null) _pinnedRow.Height = pinned.Count > 0 ? PinnedHeight : 0;
         }
 
+        // ---- 新着のメール（DECISIONS.md 28「新着」の一部。HOME_NEW_MAIL.md） ----
+
+        private const int NewMailMaxButtons = 6;
+
+        private Control BuildNewMail()
+        {
+            _newMail.Dock = DockStyle.Fill;
+            _newMail.Margin = new Padding(0, 0, 8, 6);
+            _newMail.Visible = false;
+            var caption = new Label
+            {
+                Text = "✉ 新着のメール",
+                Dock = DockStyle.Left,
+                Width = 140,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold),
+            };
+            var seenAll = UiStyle.CreateButton("すべて確認済みにする", false, 180);
+            seenAll.Dock = DockStyle.Right;
+            seenAll.Click += (s, e) =>
+            {
+                try { HomeNewMail.MarkAllSeen(_services.Db, DateTimeOffset.Now); }
+                catch (Microsoft.Data.Sqlite.SqliteException) { return; }
+                ReloadNewMail();
+            };
+            _newMailButtons.Dock = DockStyle.Fill;
+            _newMailButtons.WrapContents = false;
+            _newMailButtons.AutoScroll = true;
+            _newMailButtons.Padding = new Padding(0, 2, 0, 0);
+            _newMail.Controls.Add(_newMailButtons);
+            _newMail.Controls.Add(seenAll);
+            _newMail.Controls.Add(caption);
+            return _newMail;
+        }
+
+        // 追跡で保存したメールのうち、まだ見ていないものを案件ごとに数え、ボタンにする。押すとその案件の資料を開き、その案件の分を確認済みにする。
+        private void ReloadNewMail()
+        {
+            IReadOnlyList<NewMailGroup> groups;
+            IReadOnlyList<SalesProject> all;
+            try
+            {
+                var store = LocalDocumentStore.OpenExisting(Path.Combine(_services.WorkspaceRoot, "_案件デスク資料"));
+                groups = store == null ? Array.Empty<NewMailGroup>() : HomeNewMail.Collect(_services.Db, store, DateTimeOffset.Now);
+                all = groups.Count == 0 ? (IReadOnlyList<SalesProject>)Array.Empty<SalesProject>() : _services.Db.ListSalesProjects();
+            }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException
+                || ex is System.Runtime.Serialization.SerializationException || ex is ArgumentException || ex is NotSupportedException
+                || ex is InvalidOperationException || ex is Microsoft.Data.Sqlite.SqliteException)
+            {
+                groups = Array.Empty<NewMailGroup>(); // 数えられなくても、ホームは開く
+                all = Array.Empty<SalesProject>();
+            }
+
+            _newMailButtons.SuspendLayout();
+            foreach (Control old in _newMailButtons.Controls.Cast<Control>().ToList())
+            {
+                _newMailButtons.Controls.Remove(old);
+                old.Dispose();
+            }
+
+            var byId = all.ToDictionary(p => p.Id);
+            foreach (var group in groups.Take(NewMailMaxButtons))
+            {
+                SalesProject? project;
+                if (!byId.TryGetValue(group.ProjectId, out project)) continue;
+                var path = ProjectPaths.PathOf(project.Id, byId);
+                var button = UiStyle.CreateButton(HomeNewMail.ButtonText(path, group.Count), false, 230);
+                button.Height = 44;
+                button.AutoEllipsis = true;
+                button.Margin = new Padding(0, 0, 8, 0);
+                _pinnedTips.SetToolTip(button, (string.IsNullOrEmpty(project.CustomerName) ? "" : project.CustomerName + " ＞ ") + path
+                    + "\r\n新着 " + group.Count + "通（最新 " + group.Latest.ToLocalTime().ToString("M/d HH:mm") + " に保存）。押すと資料を開き、確認済みにする。");
+                var id = project.Id;
+                button.Click += (s, e) =>
+                {
+                    try { HomeNewMail.MarkProjectSeen(_services.Db, id, DateTimeOffset.Now); }
+                    catch (Microsoft.Data.Sqlite.SqliteException) { }
+                    OpenProjectHub(id, ProjectTab.Documents);
+                };
+                _newMailButtons.Controls.Add(button);
+            }
+
+            if (groups.Count > NewMailMaxButtons)
+            {
+                var rest = groups.Skip(NewMailMaxButtons).Sum(g => g.Count);
+                _newMailButtons.Controls.Add(new Label
+                {
+                    Text = "ほか " + (groups.Count - NewMailMaxButtons) + "案件・" + rest + "通",
+                    AutoSize = false, Width = 160, Height = 44, TextAlign = ContentAlignment.MiddleLeft,
+                });
+            }
+
+            _newMailButtons.ResumeLayout();
+            var visible = _newMailButtons.Controls.Count > 0;
+            _newMail.Visible = visible;
+            if (_newMailRow != null) _newMailRow.Height = visible ? PinnedHeight : 0;
+        }
+
         // 「資料・未分類」の未分類の件数を、ホームの資料ボタンに添える。保管庫がまだ無ければ件数を出さない（作りもしない）。
         private void ReloadUnassignedDocuments()
         {
@@ -1066,6 +1172,7 @@ namespace AnkenDesk.App
             {
                 ReloadPinned();
                 ReloadUnassignedDocuments();
+                ReloadNewMail();
             }
 
             Tab(_tabNeeds, "要対応 " + Home.Filter(_allRows, HomeFilter.NeedsAction, null).Count, _filter == HomeFilter.NeedsAction);

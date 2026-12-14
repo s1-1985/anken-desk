@@ -128,6 +128,23 @@ namespace AnkenDesk.Core
             return result;
         }
 
+        /// <summary>
+        /// 追跡で保存したメールの、メールそのもの（原本・検索用本文）の受領IDと、どのメールのものか（mail_key）。
+        /// 添付は含めない。ホームの「新着のメール」で、メール単位に数えるために使う（HOME_NEW_MAIL.md）。
+        /// </summary>
+        public IReadOnlyDictionary<string, string> ListTrackedMailMessageReceipts()
+        {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            using (var conn = Open())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT receipt_id, mail_key FROM tracked_mail_part WHERE part_key IN ('msg','body')";
+                using (var reader = cmd.ExecuteReader())
+                    while (reader.Read()) result[reader.GetString(0)] = reader.GetString(1);
+            }
+            return result;
+        }
+
         public TrackedMailOrigin? FindTrackedMailOrigin(string receiptId)
         {
             if (!Guid.TryParseExact(receiptId, "N", out var id) || id == Guid.Empty)
