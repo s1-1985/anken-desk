@@ -198,6 +198,12 @@ namespace AnkenDesk.App
             links.Controls.Add(Button("この見積を関連付ける", LinkSelected, 190), 1, 0);
             lower.Controls.Add(links);
             var quoteActions = Actions();
+            // 1行に収まるときは1行分の高さにする（幅が足りないときだけ折り返して高くなる）。
+            // 常に2行分（96）とると、上の品番一覧が3行ほどしか見えなかった。
+            quoteActions.AutoScroll = false;
+            quoteActions.AutoSize = true;
+            quoteActions.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            quoteActions.Padding = new Padding(0, 4, 0, 4);
             quoteActions.Controls.Add(Button("品番を登録", RegisterQuote, 140));
             quoteActions.Controls.Add(Button("見積を開く", OpenQuote, 140));
             quoteActions.Controls.Add(Button("関連を解除", UnlinkSelected, 140));
