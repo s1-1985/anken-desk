@@ -23,8 +23,10 @@
     <EmbeddedResource Include="$(QuoteRequestTemplatePath)" Condition="$([System.IO.File]::Exists('$(QuoteRequestTemplatePath)'))" LogicalName="AnkenDesk.Core.QuoteRequestTemplate.xlsx" />
   </ItemGroup>
 
+  <!-- GitHub ActionsのWindows確認（.github/workflows/windows-check.yml）は社内テンプレートを持たないため、
+       AllowMissingQuoteRequestTemplate=true のときだけこの確認を飛ばす。配布用のビルドでは使わない。 -->
   <Target Name="CheckQuoteRequestTemplate" BeforeTargets="PrepareForBuild"
-          Condition="'$(DesignTimeBuild)' != 'true'">
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(AllowMissingQuoteRequestTemplate)' != 'true'">
     <Error Code="ANKEN001"
            Condition="!$([System.IO.File]::Exists('$(QuoteRequestTemplatePath)'))"
            Text="見積依頼書テンプレートが見つかりません。src/AnkenDesk.Core/Resources/QuoteRequestTemplate.xlsx に配置するか、環境変数 QuoteRequestTemplatePath に社内保管先の絶対パスを設定してください。" />

@@ -1,0 +1,42 @@
+# Windowsでのビルドとテスト（WINDOWS_CI.md）。PRを出したとき・mainへ入れたとき・手動で動く。
+# 社内の見積依頼書テンプレートはgitに無いため、それを使うテスト13件の失敗だけは既知として扱う。
+name: windows-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build (App, OutlookAccess, Core, tests)
+        run: dotnet build AnkenDesk.sln -c Release -p:AllowMissingQuoteRequestTemplate=true
+
+      - name: Core tests
+        continue-on-error: true
+        run: dotnet test tests/AnkenDesk.Core.Tests -c Release --no-build --logger "trx;LogFileName=core.trx" --results-directory TestResults
+
+      - name: Check test results (only template tests may fail)
+        shell: pwsh
+        run: ./.github/scripts/check-test-results.ps1 -Trx TestResults/core.trx -Template src/AnkenDesk.Core/Resources/QuoteRequestTemplate.xlsx
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-test-results
+          path: TestResults
+          if-no-files-found: warn
