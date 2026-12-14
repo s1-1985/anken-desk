@@ -84,18 +84,18 @@ namespace AnkenDesk.App
             {
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Vertical,
-                SplitterDistance = 340,
                 FixedPanel = FixedPanel.Panel1,
             };
+            SetSplitterWhenSized(outer, 340);
             outer.Panel1.Controls.Add(Pane("案件", _ankens));
 
             var inner = new SplitContainer
             {
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Vertical,
-                SplitterDistance = 310,
                 FixedPanel = FixedPanel.Panel1,
             };
+            SetSplitterWhenSized(inner, 310);
             inner.Panel1.Controls.Add(Pane("フォルダ（実フォルダへD&D）", _folders));
             inner.Panel2.Controls.Add(Pane("中のファイル", _files));
             outer.Panel2.Controls.Add(inner);
@@ -653,6 +653,21 @@ namespace AnkenDesk.App
                 Index = index;
                 Name = name;
             }
+        }
+
+        // 作った直後のSplitContainerは幅が小さく、そこでSplitterDistanceを決めると狭い値に切り詰められ、
+        // FixedPanel.Panel1のため広げても左の欄が狭いまま残る（Windowsの自動確認の写真で約110ピクセル）。
+        // 十分な幅になってから一度だけ決める。あとは利用者が仕切りを動かせる。
+        private static void SetSplitterWhenSized(SplitContainer split, int distance)
+        {
+            EventHandler? handler = null;
+            handler = (s, e) =>
+            {
+                if (split.Width < distance + split.SplitterWidth + split.Panel2MinSize + 200) return;
+                split.SizeChanged -= handler;
+                split.SplitterDistance = distance;
+            };
+            split.SizeChanged += handler;
         }
     }
 }
