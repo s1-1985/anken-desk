@@ -26,6 +26,7 @@ namespace AnkenDesk.Core
         {
             var head = "メール追跡（起動時） " + finishedAt.ToLocalTime().ToString("HH:mm") + "\r\n";
             var body = "取得 " + result.Imported + "件・保存済み " + result.AlreadySaved + "件";
+            if (result.NewCandidates > 0) body += "・別の会話の候補 " + result.NewCandidates + "件（メール追跡の画面で確認）"; // MAIL_THREAD_CANDIDATES.md
             return head + body + (result.Errors.Count == 0 ? "" : "\r\n▲ エラー " + result.Errors.Count + "件（ここを押すと詳細）");
         }
     }

@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 16;
+        private const int SchemaVersion = 17;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -641,6 +641,17 @@ namespace AnkenDesk.Core
                     if (!HasColumn(conn, tx, "sales_project", "folder_path"))
                         Exec(conn, tx, "ALTER TABLE sales_project ADD COLUMN folder_path TEXT NOT NULL DEFAULT ''");
                     Exec(conn, tx, "PRAGMA user_version = 16");
+                }
+
+                if (version < 17)
+                {
+                    // 別の会話の候補（DECISIONS.md 04、MAIL_THREAD_CANDIDATES.md）。承認したものだけ追跡（mail_watch）に加える。
+                    // 外した会話は、同じ案件では二度と候補にしない。
+                    Exec(conn, tx, "CREATE TABLE IF NOT EXISTS mail_thread_candidate (project_id TEXT NOT NULL REFERENCES sales_project(id), store_id TEXT NOT NULL, conversation_id TEXT NOT NULL, "
+                        + "subject TEXT NOT NULL, sender TEXT NOT NULL, last_received_utc TEXT NOT NULL, since_utc TEXT NOT NULL, reasons TEXT NOT NULL, "
+                        + "state TEXT NOT NULL CHECK(state IN ('pending','accepted','rejected')), first_seen_utc TEXT NOT NULL, decided_utc TEXT NOT NULL DEFAULT '', "
+                        + "PRIMARY KEY(project_id,store_id,conversation_id))");
+                    Exec(conn, tx, "PRAGMA user_version = 17");
                 }
                 tx.Commit();
             }

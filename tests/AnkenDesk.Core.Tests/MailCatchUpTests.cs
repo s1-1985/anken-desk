@@ -36,6 +36,7 @@ namespace AnkenDesk.Core.Tests
             var line = MailCatchUp.Describe(ok, Now);
             Assert.Contains("取得 0件", line);
             Assert.DoesNotContain("エラー", line);
+            Assert.DoesNotContain("候補", line); // 候補が無いときは書かない
 
             var failed = new MailSyncResult();
             failed.Errors.Add("ダミーのエラー");

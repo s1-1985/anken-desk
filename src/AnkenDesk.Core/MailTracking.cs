@@ -57,6 +57,9 @@ namespace AnkenDesk.Core
         public int Imported { get; internal set; }
         public int AlreadySaved { get; internal set; }
         public int WeakIdentity { get; internal set; }
+
+        /// <summary>今回、新しく見つかった別の会話の候補の数（DECISIONS.md 04）。</summary>
+        public int NewCandidates { get; internal set; }
         public List<string> Errors { get; } = new List<string>();
     }
     public static class TrackedMailIdentity

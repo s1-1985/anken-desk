@@ -45,6 +45,19 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 - やったこと：設定「起動時に、登録した会話のメールを追跡する」（初期OFF）。MainFormの起動時に裏のSTAスレッドで `MailTrackingEngine.Sync` を1回呼び、結果を左メニュー下の通知に出す。`OutlookInbox(attachOnly: true)` は起動中のOutlookにだけつなぎ、無ければ `OutlookNotRunningException`。`MailSyncGate` で「今すぐ追跡」との同時実行を防ぐ。
 - 検証：Coreテスト689件中676成功（失敗はテンプレート関連13件、既存の成否は一致）。Monoで画面の動きを確認。Windows・Outlook実機は未確認。
 - 次の担当への注意：メールの同期を新しく呼ぶ場所を足すときは、`MailSyncGate.TryEnter/Exit` で囲む。PR #81（別の会話の候補）も `MailTrackingForm.Synchronize` を変えているので、後からマージする方で衝突を解く。
+- 追記（PR #81の取り込み）：`Synchronize` はPR #81の形（終わったら `Reload`、候補の件数を表示）に `MailSyncGate` を足して解いた。起動時の通知 `MailCatchUp.Describe` に「別の会話の候補 N件」を足した。取り込み後のCoreテスト693件中680成功（失敗はテンプレート関連13件、成否は一致）。
+
+### 2026-12-14 Claude：メール追跡の別会話の候補（DECISIONS.md 04）
+
+- **Yasuの指示**：「どんどん進めてくれ」（進捗45%の報告のあと）。AIに頼らない未完了項目から、開発順序2（Outlook追跡）の04を選んだ。
+- **やったこと**：
+  - Core：schema 17（表 `mail_thread_candidate`）。`MailThreadMatcher`（件名の正規化・品番・差出人）、`AnkenDb.MailCandidates.cs`（記録・一覧・承認・外す・戻す）。`MailTrackingEngine.Sync` は、登録した会話以外のメールを候補として調べる（保存はしない）。`MailSyncResult.NewCandidates`。控え・復元は版11〜17。
+  - App：`MailTrackingForm` に候補の一覧と3つのボタン、「外した・追加済みの候補も表示」。
+- **変えていないもの**：会話の保存の仕方、取得位置の決め方（候補の記録に失敗したときだけ取得位置を進めない）、Outlook側の操作（読み取りのみ）。
+- **検証（Claude環境）**：Coreテスト690件中677成功・13失敗（テンプレート関連）。Monoで画面を動かした。Windows・Outlook実機は未確認。
+- **次の担当への注意**：
+  - 古い版のDBを再現するテストでは、版17の表 `mail_thread_candidate` も消す（`MailThreadCandidateTests` の例）。移行は `CREATE TABLE IF NOT EXISTS` なので、消さなくても移行は通る。
+  - 候補の条件を変えるときは `MailThreadMatcher` だけを変え、`MAIL_THREAD_CANDIDATES.md` の表を直す。差出人だけで候補にする変更は、Yasuに確認してから。
 
 ### 2026-12-14 Claude：営業案件のフォルダ、レビュー指摘3件の修正
 

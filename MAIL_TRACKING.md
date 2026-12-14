@@ -67,7 +67,7 @@ Linux、.NET SDK 8.0.428。会社メール・実在名・業務データ・AI認
 
 1. クラシックOutlook実機で、複数ストア・Exchange/PST・COMエラー/ダイアログ・送信済み・移動時のID変化を検証する。新しいOutlookは対象外。
 2. 独自振り分けフォルダ選択、全画面での定期追跡、進捗/キャンセル、ページ分割を追加する。2日以上遅れて届いた古い日時のメールや対象外へ移動済みメールは現方式で漏れ得る。開始日の再設定で対象期間を戻せるが、対象フォルダは増えない。
-3. In-Reply-To/References・別会話候補・複数品番の部分回答・自動分類規則・下書き返信は後続。今回の保存を回答完了とみなさない。
+3. In-Reply-To/References・複数品番の部分回答・自動分類規則・下書き返信は後続。今回の保存を回答完了とみなさない。別会話の候補は2026-12-14に追加（[MAIL_THREAD_CANDIDATES.md](MAIL_THREAD_CANDIDATES.md)）。起動時の追補は2026-12-14に追加（[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)）。
 4. 保管庫とDBの完全バックアップ/復元、業務MD記憶の安全更新を進める。
 5. Plus内の公式AI接続PoCは [PHASE0_AI_FEASIBILITY.md](PHASE0_AI_FEASIBILITY.md) の未実証条件を継続。APIキー・従量課金への切替は行わない。
 
