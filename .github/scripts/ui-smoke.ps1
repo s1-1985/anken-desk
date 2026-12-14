@@ -1,4 +1,4 @@
-# 画面の起動確認（WINDOWS_CI.md）。Windows PowerShell 5.1 で動かす。
+﻿# 画面の起動確認（WINDOWS_CI.md）。Windows PowerShell 5.1 で動かす。
 # 空のデータでアプリを起動し、左の画面ボタンを順に押して、画面ごとに写真を撮る。
 # 落ちた・エラーの画面が出た場合は失敗にする。写真は $OutDir に残す（Actionsの成果物）。
 param(
