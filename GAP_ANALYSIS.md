@@ -1,5 +1,7 @@
 # 既存実装と確定仕様の差分
 
+**最新・24の一部（2026-12-14、Claude）:** 閉じるボタンでタスクトレイにしまう設定（初期値OFF）と、同じデータでの二重起動の防止。Windows起動時の自動起動は後続。[TRAY_RESIDENT.md](TRAY_RESIDENT.md)。
+
 **最新・24の一部（2026-12-14、Claude）:** アプリを開いている間、登録した会話のメールを15/30/60分ごとに追跡する（設定でON、初期値OFF、起動中のOutlookだけ使う）。常駐・トレイ・閉じている間の収集は後続。[MAIL_PERIODIC_TRACKING.md](MAIL_PERIODIC_TRACKING.md)。
 
 **最新・14の一部（2026-12-13、Claude）:** 営業案件の完了・再開の履歴と、結果（固定の4択）・理由・教訓の記録を実装（schema 13）。結果の得意先別・種類別の集計と、理由・教訓の一覧も追加。要約・AIによる再利用は後続。[PROJECT_CLOSURE.md](PROJECT_CLOSURE.md)。
@@ -71,7 +73,7 @@ IDはDECISIONS.mdの32項目。実装欄はコードを確認できた範囲で�
 | 21 | 品名・備考・メモ、営業案件の目的・メモ／戦略・方針／制約・前提と変更の履歴・理由（[PROJECT_POLICY.md](PROJECT_POLICY.md)） | 相談準備への受け渡し（未決） |
 | 22 | なし | 複数相談、案件記憶の共有、後からの案件紐付け |
 | 23 | GlobalSearch: 案件・メモ・件名・回答・ファイル名 | 資料本文のローカル全文検索。現状を全文検索済みとしない |
-| 24 | 手動起動、COM処理はSTA。起動時の追補（設定でON、起動中のOutlookだけ使う。[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)）、アプリを開いている間の定期的な追跡（設定でON、15/30/60分。[MAIL_PERIODIC_TRACKING.md](MAIL_PERIODIC_TRACKING.md)） | 常駐/トレイ、アプリを閉じている間の収集 |
+| 24 | 手動起動、COM処理はSTA。起動時の追補（設定でON、起動中のOutlookだけ使う。[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)）、アプリを開いている間の定期的な追跡（設定でON、15/30/60分。[MAIL_PERIODIC_TRACKING.md](MAIL_PERIODIC_TRACKING.md)）、閉じるボタンでタスクトレイにしまう設定と二重起動の防止（[TRAY_RESIDENT.md](TRAY_RESIDENT.md)） | Windows起動時の自動起動、アプリを閉じている間の収集 |
 | 25 | ファイルコピー | 音声/録音/文字起こしの取り込みと議事録化。公式プラン経路の非対応機能に注意 |
 | 26 | Margin、Pricing、比較表、提出単価、結果集計 | 型費・試作費・設備償却等のシナリオ試算 |
 | 27 | 調達先マスター・得意分野 | 共通知識と版・有効性管理 |

@@ -71,6 +71,11 @@ namespace AnkenDesk.App
         private System.Collections.Generic.IReadOnlyList<string> _mailNoticeErrors = new string[0];
         private readonly System.Windows.Forms.Timer _mailTimer = new System.Windows.Forms.Timer { Interval = 60000 }; // 定期のメール追跡の判定（1分ごと。MAIL_PERIODIC_TRACKING.md）
         private DateTimeOffset _lastMailRun = DateTimeOffset.Now; // 前回、起動時/定期の追跡を始めた時刻（まだなら起動した時刻）
+        private NotifyIcon? _tray; // 閉じるボタンでしまったときのトレイのアイコン（TRAY_RESIDENT.md）
+        private bool _exitRequested; // トレイの「終了」を選んだ
+        private bool _trayNoticeShown; // トレイにしまった案内は、起動ごとに一度だけ
+        private System.Threading.EventWaitHandle? _showRequest; // 2つ目の起動から「前に出して」を受け取る
+        private System.Threading.RegisteredWaitHandle? _showRequestWait;
 
         private HomeFilter _filter = HomeFilter.NeedsAction;
         private IReadOnlyList<HomeRow> _allRows = new List<HomeRow>();
@@ -154,10 +159,15 @@ namespace AnkenDesk.App
             Deactivate += (s, e) => _hover.HidePreview();
             Shown += (s, e) => { BeginInvoke((Action)StartMailCatchUp); _mailTimer.Start(); };
             _mailTimer.Tick += (s, e) => StartPeriodicMailTracking();
+            FormClosing += (s, e) => HideToTrayIfChosen(e);
+            ListenForShowRequests();
             FormClosed += (s, e) =>
             {
                 _mailTimer.Stop();
                 _mailTimer.Dispose();
+                _showRequestWait?.Unregister(null);
+                _showRequest?.Dispose();
+                _tray?.Dispose(); // アイコンをトレイに残さない
                 _hoverTimer.Stop();
                 _hover.Dispose();
                 _pinnedTips.Dispose();
@@ -1539,6 +1549,88 @@ namespace AnkenDesk.App
             thread.SetApartmentState(System.Threading.ApartmentState.STA); // OutlookのCOMはSTAで使う
             thread.IsBackground = true;
             thread.Start();
+        }
+
+        // ---- タスクトレイ（設定で選んだときだけ。TRAY_RESIDENT.md） ----
+
+        private void HideToTrayIfChosen(FormClosingEventArgs e)
+        {
+            if (e.Cancel) return;
+            bool enabled, periodic;
+            try
+            {
+                enabled = _services.CloseToTray;
+                periodic = _services.TrackMailPeriodically;
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) { return; } // 設定が読めなければ従来どおり終了する
+
+            if (!TrayResident.ShouldHide(enabled, e.CloseReason == CloseReason.UserClosing, _exitRequested)) return;
+            e.Cancel = true;
+            _hover.HidePreview();
+            var tray = EnsureTray();
+            tray.Visible = true;
+            Hide();
+            if (!_trayNoticeShown)
+            {
+                _trayNoticeShown = true;
+                tray.ShowBalloonTip(8000, "案件デスク", TrayResident.HiddenNotice(periodic), ToolTipIcon.Info);
+            }
+        }
+
+        private NotifyIcon EnsureTray()
+        {
+            if (_tray != null) return _tray;
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("開く", null, (s, e) => RestoreFromTray());
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("終了", null, (s, e) => ExitFromTray());
+            _tray = new NotifyIcon
+            {
+                Icon = Icon ?? System.Drawing.SystemIcons.Application,
+                Text = "案件デスク",
+                ContextMenuStrip = menu,
+            };
+            _tray.DoubleClick += (s, e) => RestoreFromTray();
+            _tray.BalloonTipClicked += (s, e) => RestoreFromTray();
+            return _tray;
+        }
+
+        private void RestoreFromTray()
+        {
+            if (IsDisposed) return;
+            Show();
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate();
+            if (_tray != null) _tray.Visible = false;
+        }
+
+        private void ExitFromTray()
+        {
+            _exitRequested = true;
+            RestoreFromTray(); // 案件画面などの「保存していない変更」の確認が出たときに見えるように
+            Close();
+            if (!IsDisposed) _exitRequested = false; // 確認で取りやめた
+        }
+
+        // 2つ目の起動（Program.TryBecomeSingleInstance）からの知らせで、このウィンドウを前に出す。
+        private void ListenForShowRequests()
+        {
+            try
+            {
+                _showRequest = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, TrayResident.ShowRequestName(AppServices.DataDir()));
+                _showRequestWait = System.Threading.ThreadPool.RegisterWaitForSingleObject(_showRequest, (state, timedOut) =>
+                {
+                    try
+                    {
+                        if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)RestoreFromTray);
+                    }
+                    catch (InvalidOperationException) { } // 終了中
+                }, null, System.Threading.Timeout.Infinite, false);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException || ex is System.Threading.WaitHandleCannotBeOpenedException)
+            {
+                _showRequest = null; // 知らせを受け取れなくても動く。2つ目の起動は案内を出して終わる
+            }
         }
 
         private void ShowMailNotice(string text, System.Collections.Generic.IReadOnlyList<string> errors)

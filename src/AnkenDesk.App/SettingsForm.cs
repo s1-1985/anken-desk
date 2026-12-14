@@ -17,6 +17,7 @@ namespace AnkenDesk.App
         private readonly CheckBox _trackOnStartup;
         private readonly CheckBox _trackPeriodically;
         private readonly ComboBox _trackInterval;
+        private readonly CheckBox _closeToTray;
         private readonly TextBox _company;
         private readonly TextBox _person;
         private readonly TextBox _contact;
@@ -93,14 +94,19 @@ namespace AnkenDesk.App
             _trackInterval.SelectedIndex = MailPeriodicTracking.IntervalChoices.ToList().IndexOf(services.TrackMailIntervalMinutes);
             _trackInterval.Enabled = _trackPeriodically.Checked;
             _trackPeriodically.CheckedChanged += (s, e) => _trackInterval.Enabled = _trackPeriodically.Checked;
-            y += 68;
+            _closeToTray = new CheckBox
+            {
+                Left = 16, Top = y + 170, Width = 688, Height = 30, Checked = services.CloseToTray,
+                Text = "閉じるボタンで終了せず、タスクトレイにしまう（トレイのアイコンの「終了」で終わる）",
+            };
+            y += 102;
             _company = new TextBox { Left = 16, Top = y + 134, Width = 340, Text = services.CompanyName };
             _person = new TextBox { Left = 364, Top = y + 134, Width = 340, Text = services.PersonName };
             _contact = new TextBox { Left = 16, Top = y + 196, Width = 688, Text = services.Contact };
             Controls.AddRange(new Control[]
             {
                 new Label { Text = "見積依頼メールのCC（既定。空なら付けません。複数は「;」で区切る）", Left = 16, Top = y - 34, Width = 688, Height = 24 },
-                _cc, _category, _trackOnStartup, _trackPeriodically, _trackInterval,
+                _cc, _category, _trackOnStartup, _trackPeriodically, _trackInterval, _closeToTray,
                 new Label { Text = "客先見積書に載せる自社名", Left = 16, Top = y + 108, Width = 340, Height = 24 },
                 new Label { Text = "担当者名", Left = 364, Top = y + 108, Width = 340, Height = 24 },
                 _company, _person,
@@ -154,6 +160,7 @@ namespace AnkenDesk.App
             }
 
             _services.Db.Dispose(); // DBのファイルを掴んだままにしない（入れ替えのため）
+            Program.ReleaseSingleInstance(); // 新しいプロセスが二重起動と判断しないように（TRAY_RESIDENT.md）
             Application.Restart(); // 起動時に、予約された控えと入れ替わる
             Environment.Exit(0);
         }
@@ -211,6 +218,7 @@ namespace AnkenDesk.App
             _services.MarkCategory = _category.Checked;
             _services.TrackMailOnStartup = _trackOnStartup.Checked;
             _services.TrackMailPeriodically = _trackPeriodically.Checked;
+            _services.CloseToTray = _closeToTray.Checked;
             _services.TrackMailIntervalMinutes = MailPeriodicTracking.IntervalChoices[_trackInterval.SelectedIndex];
             _services.CompanyName = _company.Text;
             _services.PersonName = _person.Text;
