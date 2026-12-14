@@ -14,7 +14,7 @@ namespace AnkenDesk.App
     /// 賃率などの単価・目標単価・利管費はLotごとに持つ。段取費/個がロットで逓減するのが、数量で単価が変わる本体。
     /// 表は、行が工程と集計、列がLot（1つのLotに「単価・段取費/個・加工費/個」の3列）。
     /// </summary>
-    internal sealed class CostMultiLotForm : Form, ILeaveConfirm
+    internal sealed class CostMultiLotForm : Form, ILeaveConfirm, ICostScenarioView
     {
         private const int FixedColumns = 5;
         private const int SubColumns = 3;
@@ -1054,6 +1054,17 @@ namespace AnkenDesk.App
             Rebuild();
             _bar.Bind(scenario);
         }
+
+        /// <summary>保存データを開く（案件画面から）。開けない中身なら偽。</summary>
+        public bool OpenSaved(CostScenario scenario)
+        {
+            if (scenario.Kind != CostScenarioKinds.MultiLot || !scenario.CanOpen) return false;
+            LoadSheet(scenario, scenario.Data.MultiPatternBase!, scenario.Data.QuantityPatterns ?? new List<CostLotPattern>());
+            return true;
+        }
+
+        /// <summary>新しい複数Lot見積の営業案件を、あらかじめ選んでおく（案件画面から作るとき）。</summary>
+        public void PresetProject(Guid projectId) => _bar.PresetProject(projectId);
 
         private void NewSheet()
         {

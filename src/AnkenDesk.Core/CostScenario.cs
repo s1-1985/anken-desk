@@ -146,6 +146,12 @@ namespace AnkenDesk.Core
 
         /// <summary>保存データのJSONが読めなかった（開けない。削除はできる）。</summary>
         public bool IsDamaged { get; set; }
+
+        /// <summary>その種類の画面で開ける中身があるか（壊れていない、かつ種類に必要なデータがある）。</summary>
+        public bool CanOpen => !IsDamaged && (Kind == CostScenarioKinds.Compare ? Data.OldEstimate != null && Data.NewEstimate != null
+            : Kind == CostScenarioKinds.MultiLot ? Data.MultiPatternBase != null
+            : Kind == CostScenarioKinds.Batch && Data.BatchParts != null);
+
         public long Revision { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }

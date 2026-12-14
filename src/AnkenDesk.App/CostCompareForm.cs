@@ -23,7 +23,7 @@ namespace AnkenDesk.App
     /// 旧単価と新単価の原価内訳を並べて入力し、自動補正・転記・逆算をして、差額と指標を見る。
     /// 保存はDB（cost_scenario）。Excel出力と印刷もここから行う。
     /// </summary>
-    internal sealed class CostCompareForm : Form, ILeaveConfirm
+    internal sealed class CostCompareForm : Form, ILeaveConfirm, ICostScenarioView
     {
         private readonly AppServices _services;
         private readonly TextBox _name = new TextBox();
@@ -373,6 +373,21 @@ namespace AnkenDesk.App
             if (r == DialogResult.Cancel) return false;
             if (r == DialogResult.Yes) return Save(false);
             return true;
+        }
+
+        /// <summary>保存データを開く（案件画面から）。開けない中身なら偽。</summary>
+        public bool OpenSaved(CostScenario scenario)
+        {
+            if (scenario.Kind != CostScenarioKinds.Compare || !scenario.CanOpen) return false;
+            LoadScenario(scenario, scenario.Data.OldEstimate!, scenario.Data.NewEstimate!);
+            return true;
+        }
+
+        /// <summary>新しい新旧比較の営業案件を、あらかじめ選んでおく（案件画面から作るとき）。</summary>
+        public void PresetProject(Guid projectId)
+        {
+            LoadProjects(projectId);
+            SetDirty(_dirty);
         }
 
         private void NewScenario()

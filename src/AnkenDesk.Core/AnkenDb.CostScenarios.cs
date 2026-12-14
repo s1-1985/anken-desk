@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 
 namespace AnkenDesk.Core
@@ -26,6 +27,18 @@ namespace AnkenDesk.Core
                     while (reader.Read()) result.Add(ReadCostScenario(reader));
             }
             return result;
+        }
+
+        /// <summary>
+        /// 営業案件の原価内訳（案件画面のタブ用）。案件に直接ひも付けたものと、案件の見積（品番）にひも付けたものを、更新の新しい順に返す。
+        /// 中の案件（子）の分は含めない（子の案件画面で見る）。
+        /// </summary>
+        public IReadOnlyList<CostScenario> ListCostScenariosForProject(Guid projectId)
+        {
+            var quoteIds = new HashSet<long>(ListProjectQuotes(projectId).Select(a => a.Id));
+            return ListCostScenarios()
+                .Where(s => s.ProjectId == projectId || (s.AnkenId.HasValue && quoteIds.Contains(s.AnkenId.Value)))
+                .ToList();
         }
 
         public CostScenario? GetCostScenario(Guid id)

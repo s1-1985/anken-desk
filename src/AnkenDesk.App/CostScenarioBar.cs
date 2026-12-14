@@ -123,6 +123,13 @@ namespace AnkenDesk.App
             SetDirty(false);
         }
 
+        /// <summary>新しい保存データの営業案件を、あらかじめ選んでおく（案件画面から作るとき）。未変更のまま。</summary>
+        public void PresetProject(Guid projectId)
+        {
+            LoadProjects(projectId);
+            SetDirty(Dirty);
+        }
+
         /// <summary>保存していない変更があれば、保存するかを確かめる。続けてよければ真。</summary>
         public bool ConfirmLeave()
         {

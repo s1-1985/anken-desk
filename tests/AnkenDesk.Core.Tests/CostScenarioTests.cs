@@ -107,6 +107,47 @@ namespace AnkenDesk.Core.Tests
         }
 
         [Fact]
+        public void 営業案件の原価内訳は案件と案件の見積のひも付けで集める()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var client = db.AddClient("ダミー得意先");
+                var project = db.AddSalesProject("ダミー案件", "見積依頼", "", Now);
+                var other = db.AddSalesProject("ダミー別案件", "見積依頼", "", Now);
+                var child = db.AddSalesProject("ダミー中の案件", "価格", "", null, project.Id, null, Now);
+                var input = new AnkenInput { ClientId = client.Id, RequestDate = new DateTime(2026, 12, 1), PartNumber = "DUMMY-001", ReplyDueDate = new DateTime(2026, 12, 10) };
+                input.Quantities.Add(new QuantityPattern { Kind = "量産", Quantity = 100, Unit = "個" });
+                var quote = db.InsertAnken(input, "dummy-001", project.Id);
+                var compare = CostScenarioData.ForCompare(Est("DUMMY-001", 3600), Est("DUMMY-001", 4000));
+
+                var direct = db.AddCostScenario(CostScenarioKinds.Compare, "案件に直接", "", compare, project.Id, null, Now);
+                var viaQuote = db.AddCostScenario(CostScenarioKinds.Compare, "見積から", "", compare, null, quote.Id, Now.AddMinutes(1));
+                db.AddCostScenario(CostScenarioKinds.Compare, "別の案件", "", compare, other.Id, null, Now);
+                db.AddCostScenario(CostScenarioKinds.Compare, "中の案件", "", compare, child.Id, null, Now);
+                db.AddCostScenario(CostScenarioKinds.Compare, "ひも付けなし", "", compare, null, null, Now);
+
+                // 新しい順。別の案件・中の案件・ひも付けなしは含めない。
+                Assert.Equal(new[] { viaQuote.Id, direct.Id }, db.ListCostScenariosForProject(project.Id).Select(s => s.Id));
+                Assert.Equal(new[] { "中の案件" }, db.ListCostScenariosForProject(child.Id).Select(s => s.Name));
+                Assert.Empty(db.ListCostScenariosForProject(Guid.NewGuid()));
+            }
+        }
+
+        [Fact]
+        public void 開けるかどうかは種類に必要な中身で決まる()
+        {
+            var compare = new CostScenario { Kind = CostScenarioKinds.Compare, Data = CostScenarioData.ForCompare(Est("A", 1), Est("A", 1)) };
+            Assert.True(compare.CanOpen);
+            Assert.False(new CostScenario { Kind = CostScenarioKinds.Compare, Data = new CostScenarioData { NewEstimate = Est("A", 1) } }.CanOpen);
+            Assert.False(new CostScenario { Kind = CostScenarioKinds.MultiLot, Data = compare.Data }.CanOpen);
+            Assert.False(new CostScenario { Kind = CostScenarioKinds.Batch, Data = compare.Data }.CanOpen);
+            Assert.True(new CostScenario { Kind = CostScenarioKinds.MultiLot, Data = new CostScenarioData { MultiPatternBase = Est("A", 1) } }.CanOpen);
+            Assert.True(new CostScenario { Kind = CostScenarioKinds.Batch, Data = new CostScenarioData { BatchParts = new System.Collections.Generic.List<CostBatchPart>() } }.CanOpen);
+            Assert.False(new CostScenario { Kind = CostScenarioKinds.Compare, Data = compare.Data, IsDamaged = true }.CanOpen);
+        }
+
+        [Fact]
         public void 壊れた保存データも一覧に出して削除できる()
         {
             using (var t = new TempDir())
