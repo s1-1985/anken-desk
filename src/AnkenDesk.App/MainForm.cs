@@ -684,15 +684,76 @@ namespace AnkenDesk.App
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
             layout.Controls.Add(BuildHeader(), 0, 0);
             layout.Controls.Add(BuildTiles(), 0, 1);
-            layout.Controls.Add(BuildProjectDue(), 0, 2);
-            layout.Controls.Add(BuildPinned(), 0, 3);
-            layout.Controls.Add(BuildNewMail(), 0, 4);
-            layout.Controls.Add(BuildBackupReminder(), 0, 5);
+            // 帯（2〜5行目）は設定の並び順で置く（HOME_BANDS.md）。
+            _bandControls[HomeBands.ProjectDue] = BuildProjectDue();
+            _bandControls[HomeBands.Pinned] = BuildPinned();
+            _bandControls[HomeBands.NewMail] = BuildNewMail();
+            _bandControls[HomeBands.Backup] = BuildBackupReminder();
+            var bandRow = FirstBandRow;
+            foreach (var band in HomeBands.All) layout.Controls.Add(_bandControls[band.Key], 0, bandRow++);
+            _homeLayout = layout;
+            ApplyBandOrder();
             layout.Controls.Add(BuildTabs(), 0, 6);
             layout.Controls.Add(BuildGrid(), 0, 7);
             layout.Controls.Add(BuildHomeActions(), 0, 8);
             main.Controls.Add(layout);
             return main;
+        }
+
+        private const int FirstBandRow = 2;
+        private readonly Dictionary<string, Control> _bandControls = new Dictionary<string, Control>();
+        private TableLayoutPanel? _homeLayout;
+        private string? _appliedBandOrder;
+
+        // 設定の並び順に帯を置き直す。行の高さ（RowStyle）は行の位置に付いたままなので、
+        // 帯ごとの高さの参照先（_projectDueRow ほか）を新しい行に付け替え、今の高さも移す。
+        // RowStyleを別の行へ入れ直すことはできない（同じ表に属するRowStyleは入れ替え不可）。
+        private void ApplyBandOrder()
+        {
+            if (_homeLayout == null || _bandControls.Count != HomeBands.All.Count) return;
+            IReadOnlyList<string> order;
+            try { order = HomeBands.Order(_services.Db); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { order = HomeBands.Order((string?)null); }
+            var joined = string.Join(",", order);
+            if (joined == _appliedBandOrder) return;
+            _appliedBandOrder = joined;
+            var heights = new Dictionary<string, float>();
+            foreach (var key in order) heights[key] = BandRowStyle(key)?.Height ?? 0;
+            _homeLayout.SuspendLayout();
+            var row = FirstBandRow;
+            foreach (var key in order)
+            {
+                var style = _homeLayout.RowStyles[row];
+                style.Height = heights[key];
+                SetBandRowStyle(key, style);
+                _homeLayout.SetRow(_bandControls[key], row);
+                row++;
+            }
+            _homeLayout.ResumeLayout(true);
+        }
+
+        private RowStyle? BandRowStyle(string key)
+        {
+            switch (key)
+            {
+                case HomeBands.ProjectDue: return _projectDueRow;
+                case HomeBands.Pinned: return _pinnedRow;
+                case HomeBands.NewMail: return _newMailRow;
+                case HomeBands.Backup: return _backupReminderRow;
+                default: throw new ArgumentException("ホームの帯の名前が違います：" + key, nameof(key));
+            }
+        }
+
+        private void SetBandRowStyle(string key, RowStyle style)
+        {
+            switch (key)
+            {
+                case HomeBands.ProjectDue: _projectDueRow = style; break;
+                case HomeBands.Pinned: _pinnedRow = style; break;
+                case HomeBands.NewMail: _newMailRow = style; break;
+                case HomeBands.Backup: _backupReminderRow = style; break;
+                default: throw new ArgumentException("ホームの帯の名前が違います：" + key, nameof(key));
+            }
         }
 
         private Control BuildHomeActions()
@@ -1318,6 +1379,7 @@ namespace AnkenDesk.App
             ReloadProjectDue(today);
             if (dashboard)
             {
+                ApplyBandOrder();
                 ReloadPinned();
                 ReloadUnassignedDocuments();
                 ReloadNewMail();

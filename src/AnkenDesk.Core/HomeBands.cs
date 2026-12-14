@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AnkenDesk.Core
 {
@@ -40,6 +41,52 @@ namespace AnkenDesk.Core
             if (db == null) throw new ArgumentNullException(nameof(db));
             Check(key);
             db.SetSetting(key, Store(shown));
+        }
+
+        /// <summary>帯の並び順を保存する設定キー。値はキーを「,」で区切ったもの。</summary>
+        public const string OrderKey = "home_band_order";
+
+        /// <summary>保存値から並び順を決める。不明・重複のキーは捨て、足りない帯は初期の順で後ろに足す（いつも4つすべてが1回ずつ並ぶ）。</summary>
+        public static IReadOnlyList<string> Order(string? stored)
+        {
+            var known = All.Select(b => b.Key).ToList();
+            var result = new List<string>();
+            foreach (var part in (stored ?? "").Split(','))
+            {
+                var key = part.Trim();
+                if (known.Contains(key) && !result.Contains(key)) result.Add(key);
+            }
+            foreach (var key in known) if (!result.Contains(key)) result.Add(key);
+            return result;
+        }
+
+        /// <summary>並び順を保存値にする。4つの帯をちょうど1回ずつ並べたものだけ受け付ける。</summary>
+        public static string StoreOrder(IEnumerable<string> keys)
+        {
+            if (keys == null) throw new ArgumentNullException(nameof(keys));
+            var list = keys.ToList();
+            if (list.Count != All.Count || list.Distinct().Count() != list.Count) throw new ArgumentException("ホームの帯は、すべてを1回ずつ並べてください。", nameof(keys));
+            foreach (var key in list) Check(key);
+            return string.Join(",", list);
+        }
+
+        public static IReadOnlyList<string> Order(AnkenDb db)
+        {
+            if (db == null) throw new ArgumentNullException(nameof(db));
+            return Order(db.GetSetting(OrderKey));
+        }
+
+        public static void SetOrder(AnkenDb db, IEnumerable<string> keys)
+        {
+            if (db == null) throw new ArgumentNullException(nameof(db));
+            db.SetSetting(OrderKey, StoreOrder(keys));
+        }
+
+        /// <summary>設定画面に出す帯の名前。</summary>
+        public static string Label(string key)
+        {
+            foreach (var band in All) if (band.Key == key) return band.Value;
+            throw new ArgumentException("ホームの帯の名前が違います：" + key, nameof(key));
         }
 
         private static void Check(string key)

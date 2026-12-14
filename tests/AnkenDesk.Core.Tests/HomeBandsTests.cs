@@ -35,5 +35,33 @@ namespace AnkenDesk.Core.Tests
                 Assert.Equal(4, HomeBands.All.Count);
             }
         }
+
+        [Fact]
+        public void Order_starts_as_default_and_repairs_a_broken_value()
+        {
+            var defaults = new[] { HomeBands.ProjectDue, HomeBands.Pinned, HomeBands.NewMail, HomeBands.Backup };
+            Assert.Equal(defaults, HomeBands.Order((string?)null));
+            Assert.Equal(defaults, HomeBands.Order(""));
+            // 不明なキー・重複は捨て、足りない帯は初期の順で後ろに足す
+            Assert.Equal(new[] { HomeBands.Backup, HomeBands.Pinned, HomeBands.ProjectDue, HomeBands.NewMail },
+                HomeBands.Order(" home_band_backup ,home_band_unknown,home_band_pinned,home_band_backup"));
+        }
+
+        [Fact]
+        public void Order_is_saved_only_when_every_band_appears_once()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var order = new[] { HomeBands.NewMail, HomeBands.Backup, HomeBands.ProjectDue, HomeBands.Pinned };
+                HomeBands.SetOrder(db, order);
+                Assert.Equal(order, HomeBands.Order(db));
+                Assert.Throws<ArgumentException>(() => HomeBands.SetOrder(db, new[] { HomeBands.NewMail, HomeBands.Backup, HomeBands.ProjectDue }));
+                Assert.Throws<ArgumentException>(() => HomeBands.SetOrder(db, new[] { HomeBands.NewMail, HomeBands.NewMail, HomeBands.ProjectDue, HomeBands.Pinned }));
+                Assert.Throws<ArgumentException>(() => HomeBands.SetOrder(db, new[] { HomeBands.NewMail, "home_band_unknown", HomeBands.ProjectDue, HomeBands.Pinned }));
+                Assert.Equal(order, HomeBands.Order(db));
+                Assert.Equal("新着のメール", HomeBands.Label(HomeBands.NewMail));
+            }
+        }
     }
 }

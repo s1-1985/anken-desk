@@ -98,6 +98,11 @@ if ($main -ne [IntPtr]::Zero -and [W]::Class($main) -eq '#32770') {
     if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 } elseif ($main -eq [IntPtr]::Zero) {
     $problems.Add('本体の窓が出なかった（終了コード: ' + $(if ($p.HasExited) { $p.ExitCode } else { '動作中' }) + '）')
+    # 起動中に落ちたときは、.NETがWindowsのイベントログに残した例外を出す（原因を探す手がかり）
+    try {
+        Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime'; StartTime = (Get-Date).AddMinutes(-10) } -MaxEvents 3 -ErrorAction Stop |
+            ForEach-Object { Write-Host '----- .NET Runtime のイベント -----'; Write-Host $_.Message }
+    } catch { Write-Host ('.NET Runtime のイベントは読めなかった: ' + $_.Exception.Message) }
 }
 
 if ($main -ne [IntPtr]::Zero) {
