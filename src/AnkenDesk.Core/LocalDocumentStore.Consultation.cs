@@ -12,7 +12,16 @@ namespace AnkenDesk.Core
         /// <summary>明示選択した記録だけを手動相談へ渡す。記憶版・関連イベント・原本ハッシュを確認し、資料本文を含めない。</summary>
         public string BuildProjectConsultationContext(ProjectProgress progress, IEnumerable<long> quoteIds,
             IReadOnlyDictionary<string, long> memoryRevisions, IReadOnlyDictionary<string, string> documentAssignments,
-            bool includePurpose, DateTimeOffset at)
+            bool includePurpose, DateTimeOffset at) =>
+            BuildProjectConsultationContext(progress, quoteIds, memoryRevisions, documentAssignments, includePurpose, false, false, at);
+
+        /// <summary>
+        /// 上と同じ。加えて、本人が選んだときだけ案件の戦略・方針、制約・前提を含める（2026-12-14 Yasu了承。PROJECT_POLICY.md）。
+        /// 戦略は本人の方針であり、相手との合意・決定済みの事実ではないことを相談文に明記する。
+        /// </summary>
+        public string BuildProjectConsultationContext(ProjectProgress progress, IEnumerable<long> quoteIds,
+            IReadOnlyDictionary<string, long> memoryRevisions, IReadOnlyDictionary<string, string> documentAssignments,
+            bool includePurpose, bool includeStrategy, bool includeConstraints, DateTimeOffset at)
         {
             if (progress == null) throw new ArgumentNullException(nameof(progress));
             if (quoteIds == null || memoryRevisions == null || documentAssignments == null) throw new ArgumentNullException("選択情報");
@@ -31,6 +40,13 @@ namespace AnkenDesk.Core
                 .Append("\n作成日時: ").Append(at.ToString("O", CultureInfo.InvariantCulture))
                 .Append("\n進捗の基準日: ").Append(progress.AsOf.ToString("yyyyMMdd", CultureInfo.InvariantCulture)).Append('\n');
             if (includePurpose) text.Append("\n本人が選択した案件の目的・メモ:\n").Append(progress.Project.Purpose).Append('\n');
+            if (includeStrategy)
+                text.Append("\n本人が選択した案件の戦略・方針（本人の方針。相手との合意・決定済みの事実ではない）:\n")
+                    .Append(Written(progress.Project.Strategy)).Append('\n');
+            if (includeConstraints)
+                text.Append("\n本人が選択した案件の制約・前提（本人が記入した前提。最新でない場合がある）:\n")
+                    .Append(Written(progress.Project.Constraints)).Append('\n');
+            CheckContextLength(text);
             text.Append("\n選択した品番の進捗（全調達先。価格・数量・結果メモ・ファイルパスは含めない）:\n");
             foreach (var id in ids)
             {
@@ -99,6 +115,7 @@ namespace AnkenDesk.Core
                 .Append(" / SHA-256: ").Append(receipt.Hash).Append(" / 資料日: ").Append(receipt.DocumentDate)
                 .Append("（").Append(receipt.DateBasis).Append("） / 受領日時: ").Append(receipt.ReceivedAt).Append('\n');
         }
+        private static string Written(string text) => string.IsNullOrWhiteSpace(text) ? "（未記入）" : text;
         private static string Date(DateTime? date) => date?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? "未記録";
         private static void CheckContextLength(StringBuilder text)
         {
