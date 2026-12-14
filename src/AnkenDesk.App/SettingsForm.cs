@@ -66,6 +66,9 @@ namespace AnkenDesk.App
             restore.Click += (s, e) => RestoreFromBackup();
             var openBackup = UiStyle.CreateButton("控えのフォルダを開く", false, 240);
             openBackup.Left = 286; openBackup.Top = 284;
+            var homeBands = UiStyle.CreateButton("ホームの表示…", false, 168);
+            homeBands.Left = 536; homeBands.Top = 284;
+            homeBands.Click += (s, e) => { using (var form = new HomeBandsForm(_services)) form.ShowDialog(this); };
             openBackup.Click += (s, e) =>
             {
                 var dir = Path.Combine(AppServices.DataDir(), "backup");
@@ -123,7 +126,7 @@ namespace AnkenDesk.App
             });
             save.Top = 708; cancel.Top = 708;
 
-            Controls.AddRange(new Control[] { help, _path, browse, reset, backupHelp, restore, openBackup, save, cancel });
+            Controls.AddRange(new Control[] { help, _path, browse, reset, backupHelp, restore, openBackup, homeBands, save, cancel });
         }
 
         // 控えを選んで、復元を予約する。入れ替えは、次にアプリを開いたとき（DBを開く前）に行う。

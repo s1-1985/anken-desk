@@ -810,12 +810,19 @@ namespace AnkenDesk.App
             }
         }
 
+        // ホームの帯を出すか（設定画面の「ホームの表示…」。HOME_BANDS.md）。読めなければ従来どおり出す。
+        private bool BandShown(string key)
+        {
+            try { return HomeBands.IsShown(_services.Db, key); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { return true; }
+        }
+
         private void ReloadProjectDue(DateTime today)
         {
             _deadlines = ProjectDeadlines.List(_services.Db.ListSalesProjects(), today);
             var overdue = _deadlines.Count(d => d.IsOverdue);
             var soon = _deadlines.Count - overdue;
-            var visible = _deadlines.Count > 0;
+            var visible = _deadlines.Count > 0 && BandShown(HomeBands.ProjectDue);
             _projectDue.Visible = visible;
             if (_projectDueRow != null)
             {
@@ -892,8 +899,9 @@ namespace AnkenDesk.App
             }
 
             _pinnedButtons.ResumeLayout();
-            _pinned.Visible = pinned.Count > 0;
-            if (_pinnedRow != null) _pinnedRow.Height = pinned.Count > 0 ? PinnedHeight : 0;
+            var showPinned = pinned.Count > 0 && BandShown(HomeBands.Pinned);
+            _pinned.Visible = showPinned;
+            if (_pinnedRow != null) _pinnedRow.Height = showPinned ? PinnedHeight : 0;
         }
 
         // ---- 新着のメール（DECISIONS.md 28「新着」の一部。HOME_NEW_MAIL.md） ----
@@ -990,7 +998,7 @@ namespace AnkenDesk.App
             }
 
             _newMailButtons.ResumeLayout();
-            var visible = _newMailButtons.Controls.Count > 0;
+            var visible = _newMailButtons.Controls.Count > 0 && BandShown(HomeBands.NewMail);
             _newMail.Visible = visible;
             if (_newMailRow != null) _newMailRow.Height = visible ? PinnedHeight : 0;
         }
@@ -1029,7 +1037,7 @@ namespace AnkenDesk.App
             if (_autoBackupError != null) text = "💾 ▲ 起動時の自動の控えに失敗した：" + _autoBackupError;
             _backupReminderText.Text = text ?? "";
             _pinnedTips.SetToolTip(_backupReminderText, text == null ? "" : text + "\r\n間隔と自動の控えは「データ一式の控え・復元」で変えられる。");
-            var visible = text != null;
+            var visible = text != null && BandShown(HomeBands.Backup);
             _backupReminder.Visible = visible;
             if (_backupReminderRow != null) _backupReminderRow.Height = visible ? BackupReminderHeight : 0;
         }
