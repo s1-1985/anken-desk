@@ -1,0 +1,155 @@
+﻿# 画面の起動確認（WINDOWS_CI.md）。Windows PowerShell 5.1 で動かす。
+# 空のデータでアプリを起動し、左の画面ボタンを順に押して、画面ごとに写真を撮る。
+# 落ちた・エラーの画面が出た場合は失敗にする。写真は $OutDir に残す。
+# ボタンはWindowsの窓（HWND）として探して押す。WinFormsのボタンは窓の文字がボタンの文字になる。
+param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    # 社内テンプレート無しでビルドしたときは「見積依頼書の既定値」がテンプレート無しの例外を出す。それだけは既知として扱う。
+    [switch]$TemplateMissing
+)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+Add-Type -ReferencedAssemblies System.Drawing @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text; using System.Drawing; using System.Drawing.Imaging;
+public static class W {
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    public static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
+    public static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+    public static List<IntPtr> TopWindows(int pid) {
+        var list = new List<IntPtr>();
+        EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) list.Add(h); return true; }, IntPtr.Zero);
+        return list;
+    }
+    public static List<IntPtr> Children(IntPtr parent) {
+        var list = new List<IntPtr>();
+        EnumChildWindows(parent, (h, l) => { list.Add(h); return true; }, IntPtr.Zero);
+        return list;
+    }
+    public static IntPtr FindButton(IntPtr parent, string text) {
+        foreach (var h in Children(parent)) if (IsWindowVisible(h) && Class(h).IndexOf("BUTTON", StringComparison.OrdinalIgnoreCase) >= 0 && Text(h) == text) return h;
+        return IntPtr.Zero;
+    }
+    public static string AllText(IntPtr parent) {
+        var parts = new List<string>();
+        foreach (var h in Children(parent)) { var t = Text(h); if (IsWindowVisible(h) && t.Length > 0) parts.Add(t); }
+        return string.Join(" / ", parts);
+    }
+    public static void Click(IntPtr h) { PostMessage(h, 0x00F5, IntPtr.Zero, IntPtr.Zero); }
+    public static void Close(IntPtr h) { PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
+    public static bool Shot(IntPtr h, string path) {
+        RECT r; if (!GetWindowRect(h, out r)) return false;
+        int w = r.R - r.L, ht = r.B - r.T; if (w < 10 || ht < 10) return false;
+        using (var bmp = new Bitmap(w, ht)) using (var g = Graphics.FromImage(bmp)) { g.CopyFromScreen(r.L, r.T, 0, 0, bmp.Size); bmp.Save(path, ImageFormat.Png); }
+        return true;
+    }
+}
+'@
+[W]::SetProcessDPIAware() | Out-Null
+
+New-Item -ItemType Directory -Force $OutDir | Out-Null
+$log = New-Object System.Collections.Generic.List[string]
+$problems = New-Object System.Collections.Generic.List[string]
+function Note([string]$s) { Write-Host $s; $log.Add($s) }
+function Shot([IntPtr]$h, [string]$name) { if (-not [W]::Shot($h, (Join-Path $OutDir "$name.png"))) { Note "  写真なし: $name" } }
+
+# 本体以外の窓（メッセージ・エラー・ダイアログ）を写して閉じる
+function Dialogs([int]$processId, [IntPtr]$main, [string]$step) {
+    $n = 0
+    foreach ($h in [W]::TopWindows($processId)) {
+        if ($h -eq $main) { continue }
+        $n++
+        $title = [W]::Text($h); $text = [W]::AllText($h)
+        Note "  別の窓: [$title] $text"
+        Shot $h ("{0}-dialog{1}" -f $step, $n)
+        if ($TemplateMissing -and $text -match 'テンプレートが見つかりません') { Note '  （既知：テンプレート無しのビルドのため）' }
+        elseif ($title -match 'エラー|例外|Exception|Error' -or $text -match '例外|Exception|エラーが発生|できませんでした') { $problems.Add("$step : [$title] $text") }
+        [W]::Close($h); Start-Sleep -Milliseconds 800
+    }
+    return $n
+}
+
+# 借りたWindowsは毎回まっさらなので、既定のデータ（空）で起動する。--data-dir は既存のデータしか受け付けない。
+Note "起動: $Exe"
+$p = Start-Process -FilePath $Exe -PassThru
+$main = [IntPtr]::Zero
+for ($i = 0; $i -lt 60 -and $main -eq [IntPtr]::Zero; $i++) {
+    Start-Sleep -Seconds 1
+    if ($p.HasExited) { break }
+    $p.Refresh(); $main = $p.MainWindowHandle
+}
+if ($main -ne [IntPtr]::Zero -and [W]::Class($main) -eq '#32770') {
+    $problems.Add('起動時にメッセージが出た: ' + [W]::AllText($main))
+    Shot $main '00-start-message'
+    $main = [IntPtr]::Zero
+    if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+} elseif ($main -eq [IntPtr]::Zero) {
+    $problems.Add('本体の窓が出なかった（終了コード: ' + $(if ($p.HasExited) { $p.ExitCode } else { '動作中' }) + '）')
+}
+
+if ($main -ne [IntPtr]::Zero) {
+    [W]::ShowWindow($main, 3) | Out-Null   # 最大化
+    Start-Sleep -Seconds 3
+    [W]::SetForegroundWindow($main) | Out-Null
+    Dialogs $p.Id $main '00-start' | Out-Null
+    Shot $main '00-home'
+
+    # 押すと書き出し・外部接続・一括処理が走るボタンは押さない
+    $screens = @(
+        '営業案件', '案件一覧', '見積の新旧比較（原価内訳）', '複数Lot見積（数量別の単価）', '複数品番同時比較（一斉改定）',
+        '横断検索', '資料・未分類', 'ファイル管理（二重Explorer）', '見積書メールを品番へ取り込む', '受信メールを品番へ仕分け',
+        '既存ToDoとの連携', 'AI相談（手動連携）', '勝敗・粗利の集計', '既存フォルダを取り込む', '調達先マスター',
+        '得意先・種別', '見積依頼書の既定値', '資料の分類ルール', 'データ一式の控え・復元', '設定・DBの控え')
+    $n = 0
+    foreach ($s in $screens) {
+        $n++; $step = '{0:D2}' -f $n
+        if ($p.HasExited) { $problems.Add("$s の前にアプリが終了した（終了コード $($p.ExitCode)）"); break }
+        $b = [W]::FindButton($main, $s)
+        if ($b -eq [IntPtr]::Zero) { Note "$step $s : ボタンが見つからない"; $problems.Add("$s のボタンが見つからない"); continue }
+        [W]::Click($b)
+        Start-Sleep -Seconds 3
+        Dialogs $p.Id $main $step | Out-Null
+        if ($p.HasExited) { $problems.Add("$s を開いたらアプリが終了した（終了コード $($p.ExitCode)）"); break }
+        Shot $main ("{0}-{1}" -f $step, ($s -replace '[\\/:*?"<>|（）・ ]', ''))
+        Note "$step $s : 開いた"
+    }
+
+    # 設定画面の中の「ホームの表示…」
+    if (-not $p.HasExited) {
+        $b = [W]::FindButton($main, 'ホームの表示…')
+        if ($b -eq [IntPtr]::Zero) { $problems.Add('「ホームの表示…」のボタンが見つからない') }
+        else {
+            [W]::Click($b); Start-Sleep -Seconds 2
+            $dlg = [W]::TopWindows($p.Id) | Where-Object { [W]::Text($_) -eq 'ホームの表示' } | Select-Object -First 1
+            if ($dlg) { Shot $dlg '30-home-bands'; Note '30 ホームの表示 : 開いた'; [W]::Close($dlg); Start-Sleep -Seconds 1 }
+            else { $problems.Add('「ホームの表示」の窓が出なかった') }
+        }
+    }
+    if (-not $p.HasExited) {
+        $b = [W]::FindButton($main, 'ホーム（要対応）')
+        if ($b -ne [IntPtr]::Zero) { [W]::Click($b); Start-Sleep -Seconds 2; Dialogs $p.Id $main '31' | Out-Null; Shot $main '31-home-again' }
+    }
+    if (-not $p.HasExited) { $p.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3; if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force } }
+}
+
+$log | Set-Content -Encoding UTF8 (Join-Path $OutDir 'ui-smoke.txt')
+if ($problems.Count -gt 0) {
+    foreach ($x in $problems) { Write-Host "::error::$x" }
+    $problems | Add-Content -Encoding UTF8 (Join-Path $OutDir 'ui-smoke.txt')
+    exit 1
+}
+Write-Host '画面の起動確認: 問題なし'
+exit 0
