@@ -50,7 +50,7 @@ IDはDECISIONS.mdの32項目。実装欄はコードを確認できた範囲で�
 | 02 | RegisterForm、PartNumberGuess、ClientMailImporter | 営業案件の簡易登録、AI候補の承認 |
 | 03 | AnkenRecordは1依頼・1品番 | 親子案件、共有原本と案件の多対多リンク |
 | 04 | ConversationID照合・送信記録の補完、会話の登録と追跡、件名・品番による別会話の候補と承認（[MAIL_THREAD_CANDIDATES.md](MAIL_THREAD_CANDIDATES.md)） | 起動時の追補・常駐追跡、独自フォルダ |
-| 05 | FolderNamesの固定15フォルダ（品番の見積）、営業案件の種類別の雛形・必要時作成・自由追加（[PROJECT_FOLDERS.md](PROJECT_FOLDERS.md)） | 資料の取り込み先として案件のフォルダを使う連携（未着手） |
+| 05 | FolderNamesの固定15フォルダ（品番の見積）、営業案件の種類別の雛形・必要時作成・自由追加（[PROJECT_FOLDERS.md](PROJECT_FOLDERS.md)） | 案件のフォルダから保管庫への取り込みは2026-12-14に追加（[PROJECT_FOLDER_INTAKE.md](PROJECT_FOLDER_INTAKE.md)）。保管庫→フォルダへのコピーは作らない（Yasuの選択） |
 | 06 | 拡張子・品番・差出人等で候補化 | 耐久性のある未分類キュー、分類規則の蓄積・訂正 |
 | 07 | 全案件のメモをDB検索できる | 根拠付きの案件横断記憶・検索抽出 |
 | 08 | COM送信/下書き、受信/送信済み取込 | 元メールに対するReply/ReplyAll、Outlook側送信の差分追跡 |

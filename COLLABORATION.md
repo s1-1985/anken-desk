@@ -40,6 +40,16 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：営業案件のフォルダから資料の保管庫へ取り込む（DECISIONS.md 05の続き）
+
+- **Yasuの決定**：保管庫とフォルダのつなぎ方は「フォルダ→保管庫へ取り込み」（2026-12-14、前のセッションの質問への回答）。前のセッションが利用上限で止まったため、別のセッションが引き継いで作った。
+- **やったこと**：Core：`ProjectFolderIntake`（Plan＝数えるだけ、Import＝取り込む）、`LocalDocumentStore.ListAssignmentsIncludingRemoved`。App：`LocalDocumentsForm`（案件画面の「資料」タブのときだけ）に「案件のフォルダから取り込む…」と確認画面。
+- **変えていないもの**：DB（版17のまま）、保管庫の形式、手動の取り込み・自動分類、案件フォルダの作り方。
+- **検証（Claude環境）**：Coreテスト697件中684成功・13失敗（テンプレート関連）。Appはコンパイルのみ。Mono・Windows実機での画面確認はしていない。
+- **次の担当への注意**：
+  - 取込済みの判定は「同じ元の場所・同じハッシュ」の受領記録と、この案件との関連（外したものを含む）で決める。外した関連を戻さないために `ListAssignmentsIncludingRemoved` を使う。`ListAssignments`（有効なものだけ）に置き換えない。
+  - 中の案件のフォルダは親のフォルダの中にあるので、App側でほかの案件のフォルダの一覧を渡している。渡し忘れると、親の取り込みで子の資料が親に付く。
+
 ### 2026-12-14 Claude：メール追跡の起動時の追補（DECISIONS 24の一部）
 
 - やったこと：設定「起動時に、登録した会話のメールを追跡する」（初期OFF）。MainFormの起動時に裏のSTAスレッドで `MailTrackingEngine.Sync` を1回呼び、結果を左メニュー下の通知に出す。`OutlookInbox(attachOnly: true)` は起動中のOutlookにだけつなぎ、無ければ `OutlookNotRunningException`。`MailSyncGate` で「今すぐ追跡」との同時実行を防ぐ。
