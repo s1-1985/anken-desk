@@ -42,7 +42,7 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ### 2026-12-15 Claude：小さい画面で複数Lot見積とメール取込の右端が切れないようにする
 
-- `CostMultiLotForm` の `BuildBaseStrip` と `BuildToolbar` を、`FlowLayoutPanel`（AutoSize・折り返し）にした。諸元は1項目ずつ小さなパネルに入れ、「（全Lot共通の諸元）」の後で改行する。
+- `CostMultiLotForm` の `BuildBaseStrip` と `BuildToolbar` を、`FlowLayoutPanel`（AutoSize・折り返し）にした。諸元は1項目ずつ小さなパネルに入れ、完成重量の後で改行する。見出しのラベルは、狭い画面で1行余計に取るので外した。
 - `ImportMailForm` は座標を詰め、説明文を左右に伸縮させ、`AutoScrollMinSize` を `MinContentWidth`（1050）にした。説明文が1248px固定だったため、本体の中で狭く表示しても右寄せのボタンが左へ寄らなかった。
 
 ### 2026-12-14 Claude：左メニューを畳めるようにする

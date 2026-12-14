@@ -181,15 +181,15 @@ namespace AnkenDesk.App
             Field("mat", "材質", 46, 140, false, "材質・規格（全Lot共通）");
             Field("input", "投入量 g", 80, 80, true, "1個あたりの投入量（g）");
             Field("finished", "完成重量 g", 90, 80, true, "1個あたりの完成重量（g）。kg単価の工程の計算に使います。");
-            var common = new Label { Text = "（全Lot共通の諸元）", Width = 160, Height = 24, Margin = new Padding(0, 9, 0, 7), ForeColor = CostUi.Muted };
-            p.Controls.Add(common);
-            p.SetFlowBreak(common, true);
-            Field("price", "建値 円/kg", 92, 80, true, "材料の建値（客提示用、円/kg）");
-            Field("actualPrice", "実際建値", 76, 80, true, "実際の建値（社内用、円/kg）。空欄なら建値と同じ。");
-            Field("scrap", "スクラップ g", 98, 70, true, "1個あたりのスクラップ量（g）");
-            Field("scrapPrice", "スクラップ建値", 116, 70, true, "スクラップの建値（円/kg）");
-            Field("qty", "箱入り数", 76, 70, true, "1箱の入り数。Lotごとの「送料/箱」を1個あたりにするのに使います。");
-            Field("min", "下限利益率 %", 110, 70, true, "実態利益率（内掛け）がこれを下回ると ▲ で警告します。");
+            // 1行目（品番〜完成重量）と2行目（建値〜下限利益率）の区切り。どちらも全Lot共通の諸元（各欄の説明にも書いてある）。
+            // 幅は、1366×768で左メニューを広げたときの表示幅（約1050px）に1行ずつ収まるよう詰めてある
+            p.SetFlowBreak(p.Controls[p.Controls.Count - 1], true);
+            Field("price", "建値 円/kg", 92, 70, true, "材料の建値（客提示用、円/kg）");
+            Field("actualPrice", "実際建値", 72, 70, true, "実際の建値（社内用、円/kg）。空欄なら建値と同じ。");
+            Field("scrap", "スクラップ g", 92, 64, true, "1個あたりのスクラップ量（g）");
+            Field("scrapPrice", "スクラップ建値", 108, 64, true, "スクラップの建値（円/kg）");
+            Field("qty", "箱入り数", 72, 60, true, "1箱の入り数。Lotごとの「送料/箱」を1個あたりにするのに使います。");
+            Field("min", "下限利益率 %", 104, 70, true, "実態利益率（内掛け）がこれを下回ると ▲ で警告します。");
             return p;
         }
 
