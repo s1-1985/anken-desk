@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -69,6 +69,9 @@ namespace AnkenDesk.App
         private InboundMail? _current;
         private bool _loading;
 
+        /// <summary>詰めた並びが重ならずに収まる、いちばん狭い幅（1366×768で左メニューを広げたときの表示幅に収まる）。</summary>
+        private const int MinContentWidth = 1050;
+
         /// <param name="fromDrop">Outlookからドラッグ&ドロップしたメール（Outlookで今選ばれているメール）を対象にする。</param>
         public ImportMailForm(AppServices services, long? preselectAnkenId, bool fromDrop = false)
         {
@@ -91,32 +94,37 @@ namespace AnkenDesk.App
                 Text = "受信箱のメールを選び、添付の見積書を「5.調達先見積もり」へコピーして保存します。メールは動かしません。",
                 Left = 16, Top = 50, Width = 1248, Height = 26,
                 ForeColor = Color.FromArgb(90, 96, 100),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             });
 
+            // 本体の中で狭く表示されたとき（1366×768で左メニューを広げたままなど）も、
+            // 上の「受信箱を読み込む」と下の選択肢が右端で切れないよう、この幅まで詰めて並べる
+            AutoScrollMinSize = new Size(MinContentWidth, 0);
+
             Controls.Add(new Label { Text = "検索", Left = 16, Top = 88, Width = 60, Height = 26 });
-            _search.SetBounds(76, 84, 360, 32);
+            _search.SetBounds(76, 84, 220, 32);
             _search.TextChanged += (s, e) => ApplyFilter();
 
-            _days.SetBounds(448, 84, 150, 32);
+            _days.SetBounds(308, 84, 140, 32);
             _days.Items.AddRange(new object[] { "7日以内", "14日以内", "30日以内", "90日以内" });
             _days.SelectedIndex = 2;
 
-            _onlyWithAttachment.SetBounds(612, 86, 190, 30);
+            _onlyWithAttachment.SetBounds(460, 86, 190, 30);
             _onlyWithAttachment.Text = "添付があるメールだけ";
             _onlyWithAttachment.Checked = !fromDrop; // ドロップしたメールは、添付が無くても内容を記録できる
             _onlyWithAttachment.CheckedChanged += (s, e) => ApplyFilter();
 
-            var reload = UiStyle.CreateButton(fromDrop ? "選んだメールを読み直す" : "受信箱を読み込む", true, 220);
-            reload.Left = 1044; reload.Top = 80;
+            var reload = UiStyle.CreateButton(fromDrop ? "選んだメールを読み直す" : "受信箱を読み込む", true, 180);
+            reload.Left = 1280 - 16 - 180; reload.Top = 80;
             reload.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             reload.Click += (s, e) => LoadMails();
 
-            _folder.SetBounds(806, 84, 110, 32);
+            _folder.SetBounds(656, 84, 100, 32);
             _folder.Items.AddRange(new object[] { "受信箱", "送信済み" });
             _folder.SelectedIndex = 0;
             _folder.Visible = !fromDrop;
             _folder.SelectedIndexChanged += (s, e) => LoadMails();
-            _count.SetBounds(922, 88, 112, 26);
+            _count.SetBounds(762, 88, 90, 26);
             _count.TextAlign = ContentAlignment.MiddleRight;
 
             Controls.AddRange(new Control[] { _search, _days, _onlyWithAttachment, _folder, reload, _count });
@@ -180,18 +188,18 @@ namespace AnkenDesk.App
             p.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
 
             p.Controls.Add(new Label { Text = "取り込む添付ファイル", Left = 12, Top = 6, Width = 300, Height = 22, Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold) });
-            _attachments.SetBounds(12, 30, 380, 84);
+            _attachments.SetBounds(12, 30, 300, 84);
             _attachments.CheckOnClick = true;
             _attachments.ItemCheck += (s, e) => BeginInvoke((Action)UpdateButtons);
             p.Controls.Add(_attachments);
 
-            p.Controls.Add(new Label { Text = "取り込み先の案件", Left = 410, Top = 6, Width = 280, Height = 22, Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold) });
-            _mode.SetBounds(690, 2, 240, 28);
+            p.Controls.Add(new Label { Text = "取り込み先の案件", Left = 330, Top = 6, Width = 170, Height = 22, Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold) });
+            _mode.SetBounds(510, 2, 240, 28);
             _mode.Items.AddRange(new object[] { "調達先の回答として取り込む", "客先とのやり取りとして保存" });
             _mode.SelectedIndex = 0;
             _mode.SelectedIndexChanged += (s, e) => OnModeChanged();
             p.Controls.Add(_mode);
-            _ankenBox.SetBounds(410, 30, 520, 32);
+            _ankenBox.SetBounds(330, 30, 420, 32);
             _ankenBox.SelectedIndexChanged += (s, e) =>
             {
                 if (!_loading)
@@ -200,22 +208,22 @@ namespace AnkenDesk.App
                 }
             };
             p.Controls.Add(_ankenBox);
-            p.Controls.Add(new Label { Text = "調達先", Left = 410, Top = 70, Width = 80, Height = 24 });
-            _supplierBox.SetBounds(490, 66, 440, 32);
+            p.Controls.Add(new Label { Text = "調達先", Left = 330, Top = 70, Width = 70, Height = 24 });
+            _supplierBox.SetBounds(400, 66, 350, 32);
             _supplierBox.SelectedIndexChanged += (s, e) => UpdateButtons();
             p.Controls.Add(_supplierBox);
 
-            _markReceived.SetBounds(950, 30, 290, 28);
+            _markReceived.SetBounds(770, 30, 250, 28);
             _markReceived.Text = "「回答受領日」を入れる";
             _markReceived.Checked = true;
             p.Controls.Add(_markReceived);
-            _receivedDate.SetBounds(970, 60, 160, 30);
+            _receivedDate.SetBounds(790, 60, 160, 30);
             p.Controls.Add(_receivedDate);
-            _saveMsg.SetBounds(950, 92, 290, 28);
+            _saveMsg.SetBounds(770, 92, 250, 28);
             _saveMsg.Text = "メール（.msg）も保存する";
             _saveMsg.Checked = true;
             p.Controls.Add(_saveMsg);
-            _recordNote.SetBounds(410, 98, 530, 24);
+            _recordNote.SetBounds(330, 98, 420, 24);
             _recordNote.Text = "メールの内容（件名・差出人・本文）を、メモに残す";
             _recordNote.Checked = true;
             _recordNote.CheckedChanged += (s, e) => UpdateButtons();
