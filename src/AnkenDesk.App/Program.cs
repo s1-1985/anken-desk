@@ -18,8 +18,11 @@ namespace AnkenDesk.App
             Application.SetCompatibleTextRenderingDefault(false);
 
             AppServices services;
+            bool startedBySignIn;
             try
             {
+                // Windowsにサインインしたときの自動起動は --startup を付けて起動する（AUTO_START.md）
+                args = AutoStart.StripStartupArgument(args, out startedBySignIn);
                 AppServices.ConfigureDataDirectory(args);
                 if (!TryBecomeSingleInstance(AppServices.DataDir())) return;
                 services = new AppServices();
@@ -36,7 +39,13 @@ namespace AnkenDesk.App
                 using (services)
                 {
                     services.EnsureDefaultWorkspaceExists();
-                    Application.Run(new MainForm(services));
+                    var form = new MainForm(services);
+                    bool closeToTray;
+                    try { closeToTray = services.CloseToTray; }
+                    catch (Microsoft.Data.Sqlite.SqliteException) { closeToTray = false; }
+                    form.StartWindow = AutoStart.WindowFor(startedBySignIn, closeToTray);
+                    if (form.StartWindow != StartupWindow.Normal) form.WindowState = FormWindowState.Minimized;
+                    Application.Run(form);
                 }
             }
             finally

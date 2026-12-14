@@ -18,6 +18,8 @@ namespace AnkenDesk.App
         private readonly CheckBox _trackPeriodically;
         private readonly ComboBox _trackInterval;
         private readonly CheckBox _closeToTray;
+        private readonly CheckBox _autoStart;
+        private readonly bool _autoStartWas;
         private readonly TextBox _company;
         private readonly TextBox _person;
         private readonly TextBox _contact;
@@ -27,7 +29,7 @@ namespace AnkenDesk.App
             _services = services;
             UiStyle.Apply(this);
             Text = "設定・DBの控え";
-            ClientSize = new Size(720, 734);
+            ClientSize = new Size(720, 768);
 
             var help = new Label
             {
@@ -99,21 +101,27 @@ namespace AnkenDesk.App
                 Left = 16, Top = y + 170, Width = 688, Height = 30, Checked = services.CloseToTray,
                 Text = "閉じるボタンで終了せず、タスクトレイにしまう（トレイのアイコンの「終了」で終わる）",
             };
-            y += 102;
+            _autoStartWas = AutoStartRegistry.IsEnabled();
+            _autoStart = new CheckBox
+            {
+                Left = 16, Top = y + 204, Width = 688, Height = 30, Checked = _autoStartWas,
+                Text = "Windowsにサインインしたとき自動で起動する（上をONならトレイに、OFFなら最小化で開く）",
+            };
+            y += 136;
             _company = new TextBox { Left = 16, Top = y + 134, Width = 340, Text = services.CompanyName };
             _person = new TextBox { Left = 364, Top = y + 134, Width = 340, Text = services.PersonName };
             _contact = new TextBox { Left = 16, Top = y + 196, Width = 688, Text = services.Contact };
             Controls.AddRange(new Control[]
             {
-                new Label { Text = "見積依頼メールのCC（既定。空なら付けません。複数は「;」で区切る）", Left = 16, Top = y - 34, Width = 688, Height = 24 },
-                _cc, _category, _trackOnStartup, _trackPeriodically, _trackInterval, _closeToTray,
+                new Label { Text = "見積依頼メールのCC（既定。空なら付けません。複数は「;」で区切る）", Left = 16, Top = 340, Width = 688, Height = 24 }, // 行を足すたびにずれていたので固定（CCの欄の真上）
+                _cc, _category, _trackOnStartup, _trackPeriodically, _trackInterval, _closeToTray, _autoStart,
                 new Label { Text = "客先見積書に載せる自社名", Left = 16, Top = y + 108, Width = 340, Height = 24 },
                 new Label { Text = "担当者名", Left = 364, Top = y + 108, Width = 340, Height = 24 },
                 _company, _person,
                 new Label { Text = "連絡先（電話・メールなど）", Left = 16, Top = y + 170, Width = 688, Height = 24 },
                 _contact,
             });
-            save.Top = 674; cancel.Top = 674;
+            save.Top = 708; cancel.Top = 708;
 
             Controls.AddRange(new Control[] { help, _path, browse, reset, backupHelp, restore, openBackup, save, cancel });
         }
@@ -212,6 +220,20 @@ namespace AnkenDesk.App
             {
                 MessageBox.Show(this, "CCのメールアドレスが不正です（複数のときは「;」で区切ります）。", "設定", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
+            }
+
+            if (_autoStart.Checked != _autoStartWas)
+            {
+                try
+                {
+                    AutoStartRegistry.Set(_autoStart.Checked);
+                }
+                catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException || ex is InvalidOperationException || ex is ArgumentException)
+                {
+                    MessageBox.Show(this, "Windowsのスタートアップに" + (_autoStart.Checked ? "登録" : "解除") + "できませんでした。ほかの設定は保存していません。\r\n\r\n" + ex.Message,
+                        "設定", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
             }
 
             _services.DefaultCc = _cc.Text;

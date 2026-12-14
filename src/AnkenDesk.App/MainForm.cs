@@ -1034,9 +1034,13 @@ namespace AnkenDesk.App
         }
 
         // 起動直後の処理：自動の控え（選んだときだけ）→ 起動時のメール追跡（選んだときだけ）の順に行う。
+        /// <summary>どう開くか。Windowsにサインインしたときの自動起動ならトレイか最小化（Program が決める。AUTO_START.md）。</summary>
+        internal StartupWindow StartWindow { get; set; }
+
         private void StartupWork()
         {
             RunAutoBackupIfDue();
+            if (StartWindow == StartupWindow.Tray) HideToTray(); // 自動の控えの進み具合は見せてから、しまう
             StartMailCatchUp();
         }
 
@@ -1767,6 +1771,20 @@ namespace AnkenDesk.App
 
             if (!TrayResident.ShouldHide(enabled, e.CloseReason == CloseReason.UserClosing, _exitRequested)) return;
             e.Cancel = true;
+            HideToTray(periodic);
+        }
+
+        // 自動起動でトレイに開くときにも使う
+        private void HideToTray()
+        {
+            bool periodic;
+            try { periodic = _services.TrackMailPeriodically; }
+            catch (Microsoft.Data.Sqlite.SqliteException) { periodic = false; }
+            HideToTray(periodic);
+        }
+
+        private void HideToTray(bool periodic)
+        {
             _hover.HidePreview();
             var tray = EnsureTray();
             tray.Visible = true;
