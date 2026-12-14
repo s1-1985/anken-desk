@@ -90,12 +90,12 @@ namespace AnkenDesk.Core
                 return recovered[0];
             }
             var displayName = Sanitizer.FileName(project.Name);
-            if (displayName.Length > 24)
-            { displayName = displayName.Substring(0, char.IsHighSurrogate(displayName[23]) ? 23 : 24); }
+            if (displayName.Length > WorkspacePathLimit.MaxProjectNameLength)
+            { displayName = displayName.Substring(0, char.IsHighSurrogate(displayName[WorkspacePathLimit.MaxProjectNameLength - 1]) ? WorkspacePathLimit.MaxProjectNameLength - 1 : WorkspacePathLimit.MaxProjectNameLength); }
             var relativeDirectory = "営業案件/" + project.CreatedAt.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "　" + displayName + "　" + id;
             var directory = _files.PathOf(relativeDirectory);
             // 派生MDと原子的保存の一時名の分も予約する。
-            if (directory.Length > 170) throw new InvalidDataException("資料保管ルートが長すぎます。短い保存先を指定してください。");
+            if (directory.Length > WorkspacePathLimit.MaxProjectDirectoryLength) throw new InvalidDataException("資料保管ルートが長すぎます。短い保存先を指定してください。");
             if (Directory.Exists(directory)) throw new InvalidDataException("所有者を確認できない既存フォルダがあります。");
             _files.MakeDirectory(relativeDirectory);
             var manifest = new ProjectStorageManifest { ProjectId = id, InitialName = project.Name, RelativeDirectory = relativeDirectory };

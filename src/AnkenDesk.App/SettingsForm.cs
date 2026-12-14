@@ -198,6 +198,16 @@ namespace AnkenDesk.App
             var path = _path.Text.Trim();
             var isDefault = string.Equals(path, AppServices.DefaultWorkspaceRoot(), System.StringComparison.OrdinalIgnoreCase);
 
+            string? tooDeep;
+            try { tooDeep = WorkspacePathLimit.Check(path); }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException || ex is System.Security.SecurityException)
+            { tooDeep = "保存先のパスが正しくありません。\r\n" + ex.Message; }
+            if (tooDeep != null)
+            {
+                MessageBox.Show(this, tooDeep + "\r\n\r\n" + path, "設定", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (isDefault)
             {
                 Directory.CreateDirectory(path);
