@@ -39,6 +39,12 @@ namespace AnkenDesk.App
         private readonly Panel _newMail = new Panel();
         private readonly FlowLayoutPanel _newMailButtons = new FlowLayoutPanel();
         private RowStyle? _newMailRow;
+        // データ一式の控えの催促（期限が来たときだけ出す。BACKUP_REMINDER.md）
+        private readonly Panel _backupReminder = new Panel();
+        private readonly Label _backupReminderText = new Label();
+        private RowStyle? _backupReminderRow;
+        private Button? _navBackup;
+        private string? _autoBackupError; // 起動時の自動の控えが失敗したときの理由（次に成功するまで帯に出す）
         private readonly Button _tabNeeds = new Button();
         private readonly Button _tabAll = new Button();
         private readonly Button _tabAnswered = new Button();
@@ -161,7 +167,7 @@ namespace AnkenDesk.App
                 _hover.HidePreview();
             };
             Deactivate += (s, e) => _hover.HidePreview();
-            Shown += (s, e) => { BeginInvoke((Action)StartMailCatchUp); _mailTimer.Start(); };
+            Shown += (s, e) => { BeginInvoke((Action)StartupWork); _mailTimer.Start(); };
             _mailTimer.Tick += (s, e) => StartPeriodicMailTracking();
             FormClosing += (s, e) => HideToTrayIfChosen(e);
             ListenForShowRequests();
@@ -569,7 +575,7 @@ namespace AnkenDesk.App
                 ViewNavForm("資料の分類ルール", () => new ClassificationRulesForm(_services)),
                 Section("設定"),
                 NavButton("Outlookの接続を確認", false, () => CheckOutlook()),
-                ViewNavForm("データ一式の控え・復元", () => new WorkspaceBackupForm(_services)),
+                (_navBackup = ViewNavForm("データ一式の控え・復元", () => new WorkspaceBackupForm(_services))),
                 ViewNavForm("設定・DBの控え", () => new SettingsForm(_services)),
             };
             var spacer = new Panel { Dock = DockStyle.Top, Height = 16 };
@@ -661,7 +667,7 @@ namespace AnkenDesk.App
         {
             var main = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 16, 24, 16) };
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 8 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 9 };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
             _projectDueRow = new RowStyle(SizeType.Absolute, 0);
@@ -670,6 +676,8 @@ namespace AnkenDesk.App
             layout.RowStyles.Add(_pinnedRow);
             _newMailRow = new RowStyle(SizeType.Absolute, 0);
             layout.RowStyles.Add(_newMailRow);
+            _backupReminderRow = new RowStyle(SizeType.Absolute, 0);
+            layout.RowStyles.Add(_backupReminderRow);
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
@@ -678,9 +686,10 @@ namespace AnkenDesk.App
             layout.Controls.Add(BuildProjectDue(), 0, 2);
             layout.Controls.Add(BuildPinned(), 0, 3);
             layout.Controls.Add(BuildNewMail(), 0, 4);
-            layout.Controls.Add(BuildTabs(), 0, 5);
-            layout.Controls.Add(BuildGrid(), 0, 6);
-            layout.Controls.Add(BuildHomeActions(), 0, 7);
+            layout.Controls.Add(BuildBackupReminder(), 0, 5);
+            layout.Controls.Add(BuildTabs(), 0, 6);
+            layout.Controls.Add(BuildGrid(), 0, 7);
+            layout.Controls.Add(BuildHomeActions(), 0, 8);
             main.Controls.Add(layout);
             return main;
         }
@@ -985,6 +994,90 @@ namespace AnkenDesk.App
             if (_newMailRow != null) _newMailRow.Height = visible ? PinnedHeight : 0;
         }
 
+        // ---- データ一式の控えの催促（DECISIONS.md 29の一部。BACKUP_REMINDER.md） ----
+
+        private const int BackupReminderHeight = 52;
+
+        private Control BuildBackupReminder()
+        {
+            _backupReminder.Dock = DockStyle.Fill;
+            _backupReminder.Margin = new Padding(0, 0, 8, 6);
+            _backupReminder.Visible = false;
+            _backupReminderText.Dock = DockStyle.Fill;
+            _backupReminderText.TextAlign = ContentAlignment.MiddleLeft;
+            _backupReminderText.AutoEllipsis = true;
+            var open = UiStyle.CreateButton("控えを作る…", false, 160);
+            open.Dock = DockStyle.Right;
+            open.Click += (s, e) => OpenEmbedded(new WorkspaceBackupForm(_services), _navBackup);
+            _backupReminder.Controls.Add(_backupReminderText);
+            _backupReminder.Controls.Add(open);
+            return _backupReminder;
+        }
+
+        // 間隔が過ぎた（または記録がない）ときだけ帯を出す。自動の控えが失敗していれば、その理由も出す。
+        private void ReloadBackupReminder()
+        {
+            string? text = null;
+            try
+            {
+                var now = DateTimeOffset.Now;
+                var last = BackupReminder.LastAt(_services.Db);
+                if (BackupReminder.IsDue(_services.BackupIntervalDays, last, now)) text = "💾 " + BackupReminder.ReminderText(last, now);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) { }
+            if (_autoBackupError != null) text = "💾 ▲ 起動時の自動の控えに失敗した：" + _autoBackupError;
+            _backupReminderText.Text = text ?? "";
+            _pinnedTips.SetToolTip(_backupReminderText, text == null ? "" : text + "\r\n間隔と自動の控えは「データ一式の控え・復元」で変えられる。");
+            var visible = text != null;
+            _backupReminder.Visible = visible;
+            if (_backupReminderRow != null) _backupReminderRow.Height = visible ? BackupReminderHeight : 0;
+        }
+
+        // 起動直後の処理：自動の控え（選んだときだけ）→ 起動時のメール追跡（選んだときだけ）の順に行う。
+        private void StartupWork()
+        {
+            RunAutoBackupIfDue();
+            StartMailCatchUp();
+        }
+
+        private void RunAutoBackupIfDue()
+        {
+            bool auto;
+            string destination;
+            int days;
+            DateTimeOffset? last;
+            try
+            {
+                auto = _services.AutoBackup;
+                destination = _services.AutoBackupDestination;
+                days = _services.BackupIntervalDays;
+                last = BackupReminder.LastAt(_services.Db);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) { return; }
+            if (!BackupReminder.IsAutoDue(auto, destination, days, last, DateTimeOffset.Now)) return;
+
+            if (!Directory.Exists(destination)) { _autoBackupError = "保存先が見つからない（" + destination + "）"; ReloadBackupReminder(); return; }
+            var workspace = _services.WorkspaceRoot;
+            if (!Directory.Exists(workspace)) { _autoBackupError = "保存ルートが見つからない"; ReloadBackupReminder(); return; }
+            if (!MailSyncGate.TryEnter()) return; // メール追跡と同時に動かさない（次の起動でまた試す）
+            try
+            {
+                Background.Run(this, "前回の控えから日数がたったので、データ一式の控えを自動で作っています。\r\n完了までファイルを編集しないでください。",
+                    () => WorkspaceBackup.Create(_services.Db.Path, workspace, Path.Combine(AppServices.DataDir(), "mail-staging"), destination, DateTimeOffset.Now));
+                BackupReminder.RecordSuccess(_services.Db, DateTimeOffset.Now);
+                _autoBackupError = null;
+            }
+            catch (Exception ex)
+            {
+                _autoBackupError = ex.Message; // 起動は止めない。帯で知らせる
+            }
+            finally
+            {
+                MailSyncGate.Exit();
+            }
+            ReloadBackupReminder();
+        }
+
         // 「資料・未分類」の未分類の件数を、ホームの資料ボタンに添える。保管庫がまだ無ければ件数を出さない（作りもしない）。
         private void ReloadUnassignedDocuments()
         {
@@ -1188,6 +1281,7 @@ namespace AnkenDesk.App
                 ReloadPinned();
                 ReloadUnassignedDocuments();
                 ReloadNewMail();
+                ReloadBackupReminder();
             }
 
             Tab(_tabNeeds, "要対応 " + Home.Filter(_allRows, HomeFilter.NeedsAction, null).Count, _filter == HomeFilter.NeedsAction);

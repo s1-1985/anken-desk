@@ -1,5 +1,7 @@
 # データ一式のバックアップ・別フォルダ復元
 
+**後続追加（2026-12-14）:** 最後の控えの記録、ホームでの催促、起動時の自動の控え（本人がONにしたときだけ）を [BACKUP_REMINDER.md](BACKUP_REMINDER.md) で追加した。
+
 **記憶基盤追加:** [PROJECT_MEMORY.md](PROJECT_MEMORY.md)の記憶JSON/MDも一式控えと復元・整合性検証へ接続した。
 
 **後続追加:** [LOCAL_CLASSIFICATION.md](LOCAL_CLASSIFICATION.md)の分類規則JSON履歴も一式控えに含め、検証/別コピー復元を確認した。以下の次作業はバックアップ実装時点の記録。
