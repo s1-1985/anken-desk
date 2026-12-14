@@ -57,6 +57,7 @@ namespace AnkenDesk.Core.Tests
                 var first = f.Sync();
                 Assert.Empty(first.Errors);
                 Assert.Equal(2, first.NewCandidates);
+                Assert.Contains("別の会話の候補 2件", MailCatchUp.Describe(first, Now)); // 起動時の追跡でも候補が出たことを知らせる
                 Assert.Equal(2, f.Source.MsgWrites); // 候補のメールは保存しない（登録した2つの会話だけ）
                 var candidates = f.Db.ListMailCandidates(f.Project.Id);
                 Assert.Equal(new[] { "thread-3", "thread-2" }, candidates.Select(c => c.ConversationId)); // 新しいメールの順

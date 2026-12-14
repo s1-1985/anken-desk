@@ -14,6 +14,7 @@ namespace AnkenDesk.App
         private readonly TextBox _path;
         private readonly TextBox _cc;
         private readonly CheckBox _category;
+        private readonly CheckBox _trackOnStartup;
         private readonly TextBox _company;
         private readonly TextBox _person;
         private readonly TextBox _contact;
@@ -23,7 +24,7 @@ namespace AnkenDesk.App
             _services = services;
             UiStyle.Apply(this);
             Text = "設定・DBの控え";
-            ClientSize = new Size(720, 700);
+            ClientSize = new Size(720, 734);
 
             var help = new Label
             {
@@ -75,20 +76,26 @@ namespace AnkenDesk.App
                 Left = 16, Top = y + 70, Width = 688, Height = 30, Checked = services.MarkCategory,
                 Text = "取り込んだメールに、Outlookのカテゴリ「" + InboundImporter.CategoryName + "」を付ける",
             };
+            _trackOnStartup = new CheckBox
+            {
+                Left = 16, Top = y + 102, Width = 688, Height = 30, Checked = services.TrackMailOnStartup,
+                Text = "起動時に、登録した会話のメールを追跡する（起動中のOutlookだけ使う）",
+            };
+            y += 34;
             _company = new TextBox { Left = 16, Top = y + 134, Width = 340, Text = services.CompanyName };
             _person = new TextBox { Left = 364, Top = y + 134, Width = 340, Text = services.PersonName };
             _contact = new TextBox { Left = 16, Top = y + 196, Width = 688, Text = services.Contact };
             Controls.AddRange(new Control[]
             {
-                new Label { Text = "見積依頼メールのCC（既定。空なら付けません。複数は「;」で区切る）", Left = 16, Top = y, Width = 688, Height = 24 },
-                _cc, _category,
+                new Label { Text = "見積依頼メールのCC（既定。空なら付けません。複数は「;」で区切る）", Left = 16, Top = y - 34, Width = 688, Height = 24 },
+                _cc, _category, _trackOnStartup,
                 new Label { Text = "客先見積書に載せる自社名", Left = 16, Top = y + 108, Width = 340, Height = 24 },
                 new Label { Text = "担当者名", Left = 364, Top = y + 108, Width = 340, Height = 24 },
                 _company, _person,
                 new Label { Text = "連絡先（電話・メールなど）", Left = 16, Top = y + 170, Width = 688, Height = 24 },
                 _contact,
             });
-            save.Top = 640; cancel.Top = 640;
+            save.Top = 674; cancel.Top = 674;
 
             Controls.AddRange(new Control[] { help, _path, browse, reset, backupHelp, restore, openBackup, save, cancel });
         }
@@ -190,6 +197,7 @@ namespace AnkenDesk.App
 
             _services.DefaultCc = _cc.Text;
             _services.MarkCategory = _category.Checked;
+            _services.TrackMailOnStartup = _trackOnStartup.Checked;
             _services.CompanyName = _company.Text;
             _services.PersonName = _person.Text;
             _services.Contact = _contact.Text;

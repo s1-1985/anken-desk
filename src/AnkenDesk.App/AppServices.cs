@@ -102,6 +102,13 @@ namespace AnkenDesk.App
             set { Db.SetSetting("mark_category", value ? "1" : "0"); }
         }
 
+        /// <summary>起動時に、登録した会話のメールを追跡するか（初期値: しない）。Outlookが起動しているときだけ行う。</summary>
+        public bool TrackMailOnStartup
+        {
+            get { return Db.GetSetting(MailCatchUp.SettingKey) == "1"; }
+            set { Db.SetSetting(MailCatchUp.SettingKey, value ? "1" : "0"); }
+        }
+
         /// <summary>客先見積書に載せる、自社の名前・担当者・連絡先。</summary>
         public string CompanyName
         {
