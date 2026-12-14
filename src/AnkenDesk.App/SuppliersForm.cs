@@ -22,9 +22,9 @@ namespace AnkenDesk.App
             _services = services;
             UiStyle.Apply(this);
             Text = "調達先マスター";
-            ClientSize = new Size(860, 560);
+            ClientSize = new Size(860, 584);
 
-            _list.SetBounds(16, 16, 300, 480);
+            _list.SetBounds(16, 16, 300, 504);
             _list.IntegralHeight = false;
             _list.DisplayMember = "Name";
             _list.SelectedIndexChanged += (s, e) => ShowSelected();
@@ -33,10 +33,10 @@ namespace AnkenDesk.App
             AddField("略称（見積書PDFのファイル名に使います。空なら正式名）", _short, 340, 96);
             AddField("メールアドレス", _email, 340, 176);
             AddField("住所", _address, 340, 256);
-            AddField("得意分野（工法・材質など。空白で区切って複数。調達先を選ぶときの検索に使います）", _specialty, 340, 336);
+            AddField("得意分野（工法・材質など。空白で区切って複数）\r\n調達先を選ぶときの検索に使います", _specialty, 340, 336, 48);
 
             var add = UiStyle.CreateButton("追加", true, 120);
-            add.Left = 340; add.Top = 420;
+            add.Left = 340; add.Top = 444;
             add.Click += (s, e) => Run(() =>
             {
                 var created = _services.Db.AddSupplier(_name.Text, _short.Text, _email.Text, _address.Text);
@@ -44,7 +44,7 @@ namespace AnkenDesk.App
             });
 
             var update = UiStyle.CreateButton("選んだ調達先を更新", false, 200);
-            update.Left = 470; update.Top = 420;
+            update.Left = 470; update.Top = 444;
             update.Click += (s, e) => Run(() =>
             {
                 var sel = Selected();
@@ -57,7 +57,7 @@ namespace AnkenDesk.App
             });
 
             var delete = UiStyle.CreateButton("削除", false, 120);
-            delete.Left = 680; delete.Top = 420;
+            delete.Left = 680; delete.Top = 444;
             delete.Click += (s, e) => Run(() =>
             {
                 var sel = Selected();
@@ -70,21 +70,22 @@ namespace AnkenDesk.App
             });
 
             var close = UiStyle.CreateButton("閉じる", false, 120);
-            close.Left = 724; close.Top = 504;
+            close.Left = 724; close.Top = 528;
             close.Click += (s, e) => Close();
 
             var stats = UiStyle.CreateButton("調達先の実績を見る", false, 240);
-            stats.Left = 340; stats.Top = 470;
+            stats.Left = 340; stats.Top = 494;
             stats.Click += (s, e) => new SupplierStatsForm(_services).ShowDialog(this);
 
             Controls.AddRange(new Control[] { _list, add, update, delete, stats, close });
             Reload();
         }
 
-        private void AddField(string caption, TextBox box, int x, int y)
+        private void AddField(string caption, TextBox box, int x, int y, int captionHeight = 24)
         {
-            Controls.Add(new Label { Text = caption, Left = x, Top = y, Width = 500, Height = 24 });
-            box.SetBounds(x, y + 28, 500, 32);
+            // 説明が長い欄は2行にする。1行のままだと幅500で文字が途中で切れる
+            Controls.Add(new Label { Text = caption, Left = x, Top = y, Width = 500, Height = captionHeight });
+            box.SetBounds(x, y + captionHeight + 4, 500, 32);
             Controls.Add(box);
         }
 
