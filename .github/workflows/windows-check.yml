@@ -27,11 +27,36 @@ jobs:
 
       - name: Core tests
         continue-on-error: true
+        # 一時フォルダを短くする。資料保管庫は保存先の長さに上限があり（LocalDocumentStore.EnsureProject、170文字）、
+        # 既定のC:\Users\runneradmin\AppData\Local\Tempの下では、復元テストがその上限を超えるため。
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: dotnet test tests/AnkenDesk.Core.Tests -c Release --no-build --logger "trx;LogFileName=core.trx" --results-directory TestResults
 
       - name: Check test results (only template tests may fail)
         shell: pwsh
         run: ./.github/scripts/check-test-results.ps1 -Trx TestResults/core.trx -Template src/AnkenDesk.Core/Resources/QuoteRequestTemplate.xlsx
+
+      - name: Try a larger screen
+        if: success() || failure()
+        continue-on-error: true
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: UI smoke (start the app and open each screen)
+        if: success() || failure()
+        timeout-minutes: 10
+        shell: powershell
+        run: ./.github/scripts/ui-smoke.ps1 -Exe "$PWD\src\AnkenDesk.App\bin\Release\net48\AnkenDesk.exe" -OutDir "$PWD\ui-screens"
+
+      - name: Upload screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screens
+          path: ui-screens
+          if-no-files-found: warn
 
       - name: Upload test results
         if: always()
