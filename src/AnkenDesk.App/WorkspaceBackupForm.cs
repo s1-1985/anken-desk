@@ -115,6 +115,13 @@ namespace AnkenDesk.App
             var package = Pick("復元する控えフォルダを選んでください"); if (package == null) return;
             var parent = Pick("新しい復元フォルダを作る場所を選んでください"); if (parent == null) return;
             var name = "anken-restored-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6);
+            var tooDeep = WorkspacePathLimit.Check(Path.Combine(parent, name, "workspace"));
+            if (tooDeep != null)
+            {
+                MessageBox.Show(this, "この場所には復元できません。復元したデータの保存先は「" + Path.Combine(parent, name, "workspace") + "」になります。\r\n\r\n" + tooDeep,
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             if (MessageBox.Show(this, "現在のデータを残し、次の新しいフォルダへ復元します。\r\n" + Path.Combine(parent, name), Text,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             var result = Background.Run(this, "控えを検証し、新しいフォルダへ復元しています。", () => WorkspaceBackup.Restore(package, parent, name));

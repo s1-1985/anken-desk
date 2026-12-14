@@ -147,6 +147,9 @@ namespace AnkenDesk.Core
             if (newFolderName != Sanitizer.FileName(newFolderName) || !Sanitizer.IsValidName(newFolderName) || newFolderName == "." || newFolderName == "..") throw new ArgumentException("新しい復元フォルダ名を指定してください。");
             var target = SafePath(parent, newFolderName); RequireSeparate(package, target);
             if (Directory.Exists(target) || File.Exists(target)) throw new IOException("復元先は既に存在します。新しい名前を指定してください。");
+            if (WorkspacePathLimit.Check(Path.Combine(target, "workspace")) != null)
+                throw new ArgumentException("復元先の場所が深すぎます。復元したデータで案件フォルダを作れなくなるため、もっと浅い場所を選んでください。\r\n" + Path.Combine(target, "workspace")
+                    + "\r\n（" + WorkspacePathLimit.Measure(Path.Combine(target, "workspace")) + "字。上限は" + WorkspacePathLimit.MaxWorkspaceRootLength + "字）");
             var manifest = Verify(package);
             foreach (var file in manifest.Files) SafePath(target, file.Path);
             foreach (var directory in manifest.Directories) SafePath(target, directory);
