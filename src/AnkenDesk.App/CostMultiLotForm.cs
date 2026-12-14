@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -150,23 +150,30 @@ namespace AnkenDesk.App
         // ─── 組み立て ───────────────────────────────────────────────────────
         private Control BuildBaseStrip()
         {
-            var p = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = Color.FromArgb(236, 238, 234) };
-            var x = 12;
-            var y = 8;
+            // 狭い画面では、入りきらない項目を次の行へ折り返す（右端で切れて見えなくならないように）
+            var p = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = true,
+                Padding = new Padding(12, 4, 12, 4),
+                BackColor = Color.FromArgb(236, 238, 234),
+            };
             void Field(string key, string label, int labelWidth, int width, bool number, string tip)
             {
-                var lab = new Label { Text = label, Left = x, Top = y + 5, Width = labelWidth, Height = 24, Font = new Font("BIZ UDPGothic", 10.5F, FontStyle.Bold) };
-                p.Controls.Add(lab);
-                x += labelWidth;
+                var cell = new Panel { Width = labelWidth + width + 14, Height = 40, Margin = new Padding(0) };
+                var lab = new Label { Text = label, Left = 0, Top = 9, Width = labelWidth, Height = 24, Font = new Font("BIZ UDPGothic", 10.5F, FontStyle.Bold) };
+                cell.Controls.Add(lab);
                 var box = number ? CostUi.NumberBox(width) : new TextBox();
-                box.SetBounds(x, y, width, 30);
+                box.SetBounds(labelWidth, 4, width, 30);
                 box.Tag = key;
                 box.TextChanged += (s, e) => OnBaseChanged(box);
                 new ToolTip().SetToolTip(box, tip);
                 new ToolTip().SetToolTip(lab, tip);
-                p.Controls.Add(box);
+                cell.Controls.Add(box);
+                p.Controls.Add(cell);
                 _baseBoxes[key] = box;
-                x += width + 14;
             }
 
             Field("pn", "品番", 46, 150, false, "品番（全Lot共通）");
@@ -174,30 +181,37 @@ namespace AnkenDesk.App
             Field("mat", "材質", 46, 140, false, "材質・規格（全Lot共通）");
             Field("input", "投入量 g", 80, 80, true, "1個あたりの投入量（g）");
             Field("finished", "完成重量 g", 90, 80, true, "1個あたりの完成重量（g）。kg単価の工程の計算に使います。");
-            p.Controls.Add(new Label { Text = "（全Lot共通の諸元）", Left = x, Top = y + 5, Width = 160, Height = 24, ForeColor = CostUi.Muted });
-            x = 12;
-            y = 50;
-            Field("price", "建値 円/kg", 92, 80, true, "材料の建値（客提示用、円/kg）");
-            Field("actualPrice", "実際建値", 76, 80, true, "実際の建値（社内用、円/kg）。空欄なら建値と同じ。");
-            Field("scrap", "スクラップ g", 98, 70, true, "1個あたりのスクラップ量（g）");
-            Field("scrapPrice", "スクラップ建値", 116, 70, true, "スクラップの建値（円/kg）");
-            Field("qty", "箱入り数", 76, 70, true, "1箱の入り数。Lotごとの「送料/箱」を1個あたりにするのに使います。");
-            Field("min", "下限利益率 %", 110, 70, true, "実態利益率（内掛け）がこれを下回ると ▲ で警告します。");
+            // 1行目（品番〜完成重量）と2行目（建値〜下限利益率）の区切り。どちらも全Lot共通の諸元（各欄の説明にも書いてある）。
+            // 幅は、1366×768で左メニューを広げたときの表示幅（約1050px）に1行ずつ収まるよう詰めてある
+            p.SetFlowBreak(p.Controls[p.Controls.Count - 1], true);
+            Field("price", "建値 円/kg", 92, 70, true, "材料の建値（客提示用、円/kg）");
+            Field("actualPrice", "実際建値", 72, 70, true, "実際の建値（社内用、円/kg）。空欄なら建値と同じ。");
+            Field("scrap", "スクラップ g", 92, 64, true, "1個あたりのスクラップ量（g）");
+            Field("scrapPrice", "スクラップ建値", 108, 64, true, "スクラップの建値（円/kg）");
+            Field("qty", "箱入り数", 72, 60, true, "1箱の入り数。Lotごとの「送料/箱」を1個あたりにするのに使います。");
+            Field("min", "下限利益率 %", 104, 70, true, "実態利益率（内掛け）がこれを下回ると ▲ で警告します。");
             return p;
         }
 
         private Control BuildToolbar()
         {
-            var p = new Panel { Dock = DockStyle.Top, Height = UiStyle.ButtonHeight + 12 };
-            var x = 12;
+            // 狭い画面では、入りきらないボタンを次の行へ折り返す
+            var p = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = true,
+                Padding = new Padding(12, 6, 12, 0),
+            };
             void Add(string text, int width, Action action, string tip, bool primary = false)
             {
                 var b = UiStyle.CreateButton(text, primary, width);
-                b.SetBounds(x, 6, width, UiStyle.ButtonHeight);
+                b.Size = new Size(width, UiStyle.ButtonHeight);
+                b.Margin = new Padding(0, 0, 6, 6);
                 b.Click += (s, e) => action();
                 new ToolTip().SetToolTip(b, tip);
                 p.Controls.Add(b);
-                x += width + 6;
             }
 
             Add("Lotを追加", 110, AddLot, "白紙のLotを1件足します（最大" + CostMultiLot.MaxPatterns + "件）。");
