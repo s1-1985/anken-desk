@@ -34,6 +34,13 @@ namespace AnkenDesk.Core
             }
         }
 
+        /// <summary>保管庫を別の処理（裏のメール追跡など）が使っている間、待つ上限。既定15秒。</summary>
+        public static TimeSpan LockWait
+        {
+            get => DocumentStoreFiles.LockWait;
+            set => DocumentStoreFiles.LockWait = value < TimeSpan.Zero ? TimeSpan.Zero : value;
+        }
+
         public DocumentReceipt Receive(string sourcePath, Guid eventId, DateTimeOffset receivedAt, DateTime? documentDate = null, string? dateBasis = null)
         {
             if (eventId == Guid.Empty) throw new ArgumentException("受領イベントIDが空です。");
@@ -52,12 +59,15 @@ namespace AnkenDesk.Core
                 var stage = "保全中/" + id;
                 if (Directory.Exists(_files.PathOf(stage)))
                 {
-                    if (!File.Exists(_files.PathOf(stage + "/document.json")))
-                        throw new InvalidOperationException("前回のコピーが未完了です。保全中の内容を確認し、新しい受領として再取り込みしてください。");
-                    var pending = ReadDocument(stage + "/document.json");
-                    if (pending.Id != id || !string.Equals(pending.SourcePath, source, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("受領IDが前回の取り込みと一致しません。");
-                    return Publish(stage, pending);
+                    if (File.Exists(_files.PathOf(stage + "/document.json")))
+                    {
+                        var pending = ReadDocument(stage + "/document.json");
+                        if (pending.Id != id || !string.Equals(pending.SourcePath, source, StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException("受領IDが前回の取り込みと一致しません。");
+                        return Publish(stage, pending);
+                    }
+                    // コピーの途中で止まった（アプリの終了・停電など）。同じ元ファイルの続きなら、途中の写しを捨ててコピーし直す。
+                    DiscardUnfinishedCopy(stage, id, source);
                 }
                 // 管理中のデータを再び投入し、無限に取り込むことを防ぐ。
                 if (source.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
@@ -214,6 +224,31 @@ namespace AnkenDesk.Core
                 if (!Directory.EnumerateFileSystemEntries(_files.PathOf(stage)).Any()) Directory.Delete(_files.PathOf(stage));
             }
             return receipt;
+        }
+
+        /// <summary>
+        /// 原本の公開前（document.jsonを書く前）に止まった保全中のフォルダを片付ける。
+        /// 自分で作る既知のファイル（intent.json・data.part）だけなら消す。出典が別のファイル・未知のファイルがあれば消さずに止める。
+        /// </summary>
+        private void DiscardUnfinishedCopy(string stage, string id, string source)
+        {
+            var dir = _files.PathOf(stage);
+            var known = new[] { "intent.json", "data.part" };
+            if (Directory.EnumerateDirectories(dir).Any()
+                || Directory.EnumerateFiles(dir).Any(f => !known.Contains(Path.GetFileName(f), StringComparer.Ordinal)))
+                throw new InvalidOperationException("前回のコピーが未完了で、保全中のフォルダに見覚えのないファイルがあります。保全中の内容を確認してください。");
+            if (File.Exists(_files.PathOf(stage + "/intent.json")))
+            {
+                IntakeIntent intent;
+                try { intent = _files.Read<IntakeIntent>(stage + "/intent.json"); }
+                catch (Exception ex) when (ex is SerializationException || ex is InvalidDataException)
+                { intent = new IntakeIntent { Id = id, SourcePath = source }; } // 書きかけで止まった出典記録は、同じIDの続きとして扱う
+                if (intent.Id != id || !string.Equals(intent.SourcePath, source, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("受領IDが前回の取り込みと一致しません。");
+            }
+            foreach (var name in known)
+            { var path = _files.PathOf(stage + "/" + name); if (File.Exists(path)) File.Delete(path); }
+            Directory.Delete(dir);
         }
 
         private List<DocumentReceipt> ReadReceipts() => Directory.GetFiles(_files.PathOf("受領記録"), "*.json")

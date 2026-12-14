@@ -32,7 +32,28 @@ namespace AnkenDesk.Core
         }
 
         public void MakeDirectory(string relative) => Directory.CreateDirectory(PathOf(relative));
-        public FileStream Lock() => new FileStream(PathOf("保管.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        /// <summary>保管庫の鍵を待つ上限。裏のメール追跡が1ファイルをコピーしている間、画面の操作はこの時間まで待つ。</summary>
+        public static TimeSpan LockWait { get; set; } = TimeSpan.FromSeconds(15);
+
+        /// <summary>
+        /// 保管庫を1つの処理だけが使う鍵。ほかの処理（裏のメール追跡など）が使っている間は、少し待ってから取り直す。
+        /// 待っても取れなければ、使用中であることを伝える。
+        /// </summary>
+        public FileStream Lock()
+        {
+            var path = PathOf("保管.lock");
+            var started = DateTime.UtcNow;
+            while (true)
+            {
+                try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+                catch (IOException ex) when (!(ex is FileNotFoundException) && !(ex is DirectoryNotFoundException) && !(ex is PathTooLongException))
+                {
+                    if (DateTime.UtcNow - started >= LockWait)
+                        throw new IOException("資料の保管庫を別の処理（メール追跡など）が使用中です。しばらくしてから、もう一度操作してください。", ex);
+                    System.Threading.Thread.Sleep(100);
+                }
+            }
+        }
 
         public T Read<T>(string relative)
         {
