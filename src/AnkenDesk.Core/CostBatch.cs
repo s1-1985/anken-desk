@@ -183,6 +183,48 @@ namespace AnkenDesk.Core
                 return (WithEstimate(pt, e), residual);
             }).ToList();
 
+        /// <summary>品番を1件足す（上限を超えるなら例外）。</summary>
+        public static List<CostBatchPart> AddPart(IReadOnlyList<CostBatchPart> parts, CostBatchPart part)
+        {
+            if (parts.Count >= MaxParts) throw new InvalidOperationException("品番は最大" + MaxParts + "件までです。");
+            var next = parts.ToList();
+            next.Add(part);
+            return next;
+        }
+
+        /// <summary>取込元から品番を作る（旧単価・元の保存データも引き継ぐ）。</summary>
+        public static CostBatchPart PartFrom(CostImportSource source) =>
+            PartFrom(source.Estimate, source.OldUnitPrice, source.SourceScenarioId?.ToString());
+
+        /// <summary>1品番にだけ工程を足す（EstiCompareの「＋追加」）。</summary>
+        public static List<CostBatchPart> AddProcessToPart(IEnumerable<CostBatchPart> parts, string partId, string name) =>
+            parts.Select(pt => pt.Id == partId ? WithEstimate(pt, AddProcess(pt.Estimate, name)) : pt).ToList();
+
+        /// <summary>
+        /// 架空利管費率（積上）：積み上げ単価から送料・調整を引いた額を売価、直製造原価を原価として、
+        /// 品番の方式での率と、反対の方式での率。客先が見積書から逆算して読み取る値。計算できなければ null。
+        /// </summary>
+        public static (double? Rate, double? Alternate) ApparentSgaRate(CostEstimate est, CostCalculation calc)
+        {
+            var mode = est.Adjustments.Mode;
+            var baseSell = calc.GrandTotalUnitPrice - calc.ShippingCostPerUnit - est.Adjustments.OtherAdjustment;
+            if (calc.PrimeCost <= 0 || baseSell <= 0) return (null, null);
+            var other = mode == MarginModes.Markup ? MarginModes.Margin : MarginModes.Markup;
+            return (CostCalculator.RateFromCostSell(calc.PrimeCost, baseSell, mode), CostCalculator.RateFromCostSell(calc.PrimeCost, baseSell, other));
+        }
+
+        /// <summary>改定率（%）：旧単価に対する積み上げ単価の増減。旧単価が無ければ null。</summary>
+        public static double? RevisionPercent(double? oldUnitPrice, double grandTotal) =>
+            oldUnitPrice > 0 ? (grandTotal - oldUnitPrice!.Value) / oldUnitPrice.Value * 100 : (double?)null;
+
+        /// <summary>実利益率（内掛け）：仕入実費（無ければ実態原価）と積み上げ単価から。計算できなければ null。</summary>
+        public static double? ActualMargin(CostEstimate est, CostCalculation calc)
+        {
+            var cost = est.Adjustments.ActualPurchasePrice > 0 ? est.Adjustments.ActualPurchasePrice : calc.ActualTotalCost;
+            var sell = calc.GrandTotalUnitPrice;
+            return cost > 0 && sell > 0 ? CostCalculator.RateFromCostSell(cost, sell, MarginModes.Margin) : (double?)null;
+        }
+
         private static CostBatchPart WithEstimate(CostBatchPart pt, CostEstimate e)
         {
             var copy = pt.Clone();

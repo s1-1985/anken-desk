@@ -240,7 +240,14 @@ namespace AnkenDesk.App
 
         private Guid? SelectedProjectId => (_project.SelectedItem as ProjectItem)?.Project?.Id;
 
-        private string? Prompt(string title, string text, string value)
+        private string? Prompt(string title, string text, string value) => CostPrompt.Show(FindForm(), title, text, value, "保存", "保存名を入力してください。");
+    }
+
+    /// <summary>1行の文字を入れてもらう小さな画面（保存名・工程名など）。</summary>
+    internal static class CostPrompt
+    {
+        /// <summary>入力された文字（前後の空白は除く）。キャンセルなら null。空のままでは閉じない。</summary>
+        public static string? Show(IWin32Window? owner, string title, string text, string value, string okText, string emptyMessage)
         {
             using (var f = new Form())
             {
@@ -249,11 +256,12 @@ namespace AnkenDesk.App
                 f.FormBorderStyle = FormBorderStyle.FixedDialog;
                 f.MinimizeBox = false;
                 f.MaximizeBox = false;
+                f.StartPosition = FormStartPosition.CenterParent;
                 f.ClientSize = new Size(520, 170);
                 f.Controls.Add(new Label { Text = text, Left = 16, Top = 16, Width = 480, Height = 26 });
                 var box = new TextBox { Left = 16, Top = 50, Width = 488, Text = value };
                 f.Controls.Add(box);
-                var ok = UiStyle.CreateButton("保存", true, 120);
+                var ok = UiStyle.CreateButton(okText, true, 120);
                 ok.SetBounds(254, 110, 120, UiStyle.ButtonHeight);
                 ok.DialogResult = DialogResult.OK;
                 var cancel = UiStyle.CreateButton("キャンセル", false, 120);
@@ -263,10 +271,10 @@ namespace AnkenDesk.App
                 f.Controls.Add(cancel);
                 f.AcceptButton = ok;
                 f.CancelButton = cancel;
-                while (f.ShowDialog(FindForm()) == DialogResult.OK)
+                while (f.ShowDialog(owner) == DialogResult.OK)
                 {
                     if (box.Text.Trim().Length > 0) return box.Text.Trim();
-                    MessageBox.Show(f, "保存名を入力してください。", title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(f, emptyMessage, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
 
                 return null;
