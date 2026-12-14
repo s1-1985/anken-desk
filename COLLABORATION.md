@@ -40,6 +40,19 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：営業案件のフォルダと種類ごとの雛形（DECISIONS.md 05）
+
+- **Yasuの決定**：品番の見積フォルダ（固定15個）は変えない。営業案件に種類ごとの雛形を持たせ、必要時に作る。置き場所は `Work space＼_営業案件＼会社＼案件`（中の案件は親の中）。細部は[PROJECT_FOLDERS.md](PROJECT_FOLDERS.md)の表。
+- **やったこと**：
+  - Core：schema 16（`project_kind.folder_template`、`sales_project.folder_path`）。`ProjectFolders`、`AnkenDb.ProjectFolders.cs`（雛形の読み書き、`PlanProjectFolder`→確認→`CreateProjectFolder`、`AddProjectSubfolder`）。控え・復元は版11〜16。
+  - App：`SalesProjectsForm` の「フォルダ」行、`ProjectKindsForm` の雛形の欄（幅を500→860）。
+- **変えていないもの**：品番の見積フォルダの作り方（`FolderNames.Subfolders`）、得意先・種別のフォルダ、既存のファイル。フォルダの削除・移動・改名はしない。
+- **検証（Claude環境）**：Coreテスト686件中673成功・13失敗（テンプレート関連）。既存の成否は全件一致。Monoで本体から動かした（MainFormの `DpiChangedAfterParent` は試験用のコピーでだけ外した）。Windows実機は未確認。
+- **次の担当への注意**：
+  - **古い版のDBを再現するテストを書くときは**、版16の列 `sales_project.folder_path`・`project_kind.folder_template` も外す（`ProjectFolderTests` の例）。版を上げたら、`user_version` を確かめる既存テストの期待値も上げる。
+  - `AnkenDb` の中では `Path` が `AnkenDb.Path`（DBの場所）を指す。ファイルのパスは `System.IO.Path` と書く。
+  - 案件のフォルダの場所は `SalesProject.FolderPath`（相対パス）。フルパスは必ず `ProjectFolders.FullPath`（Work spaceの外を拒否）で作る。
+
 ### 2026-12-14 Claude：一覧を並べ替えると、別の行の全文が出る不具合を直した
 
 - **きっかけ**：PR #77へのCodexの指摘（P2）。「方針の変更履歴」の見出しを押して並べ替えると、行の番号と元の一覧の順がずれ、下の欄に別の変更の全文・理由が出ていた。同じ作りが「過去の教訓」タブと、完了のダイアログの参考一覧にもあった。
