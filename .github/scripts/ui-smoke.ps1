@@ -29,6 +29,7 @@ public static class W {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     public static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
@@ -231,6 +232,27 @@ if ($main -ne [IntPtr]::Zero) {
             [W]::Click($nav); Start-Sleep -Seconds 3
             Dialogs $p.Id $main ($t[1] + '-nav') | Out-Null
             WalkTabs $main $t[1]
+        }
+        # ノートPCに多い小さい画面（1366×768）でも、全画面を写す。ボタンが切れたり、はみ出したりしていないかを見る
+        if (-not $p.HasExited) {
+            [W]::ShowWindow($main, 9) | Out-Null   # 最大化を戻す
+            Start-Sleep -Seconds 1
+            [W]::MoveWindow($main, 0, 0, 1366, 768, $true) | Out-Null
+            Start-Sleep -Seconds 2
+            $small = @('ホーム（要対応）') + $screens
+            $n = 0
+            foreach ($s in $small) {
+                $n++
+                if ($p.HasExited) { $problems.Add("小さい画面の $s の前にアプリが終了した（終了コード $($p.ExitCode)）"); break }
+                $b = [W]::FindButton($main, $s)
+                if ($b -eq [IntPtr]::Zero) { Note "小さい画面 $s : ボタンが見つからない（左の一覧の外の可能性）"; continue }
+                [W]::Click($b); Start-Sleep -Seconds 2
+                $name = "small-{0:D2}-{1}" -f $n, ($s -replace '[\\/:*?"<>|（）・ ]', '')
+                Dialogs $p.Id $main $name | Out-Null
+                if ($p.HasExited) { $problems.Add("小さい画面で $s を開いたらアプリが終了した（終了コード $($p.ExitCode)）"); break }
+                Shot $main $name
+            }
+            Note "小さい画面（1366×768）: $n 画面を写した"
         }
     }
     if (-not $p.HasExited) { $p.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3; if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force } }
