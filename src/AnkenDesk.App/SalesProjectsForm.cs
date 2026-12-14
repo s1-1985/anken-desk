@@ -15,6 +15,14 @@ namespace AnkenDesk.App
         private readonly TextBox _name = new TextBox { Dock = DockStyle.Fill, MaxLength = 200 };
         private readonly ComboBox _kind = new ComboBox { Dock = DockStyle.Fill, MaxLength = 100 };
         private readonly TextBox _purpose = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical, MaxLength = 8000 };
+        // 戦略・制約（DECISIONS.md 21）。案件名だけで始め、分かった順に書き足す。書き換えたら理由を尋ね、履歴に残す。
+        private readonly TextBox _strategy = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical, MaxLength = 8000 };
+        private readonly TextBox _constraints = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical, MaxLength = 8000 };
+        private readonly DataGridView _policy = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            AutoGenerateColumns = false, RowHeadersVisible = false };
+        private readonly TextBox _policyDetail = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+        private IReadOnlyList<ProjectPolicyChange> _policyChanges = new List<ProjectPolicyChange>();
         // 完了・再開は、結果・理由・教訓を記録するダイアログで行う（DECISIONS.md 14）。保存の対象にはしない。
         private readonly Label _state = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         private readonly Button _closeOrReopen = UiStyle.CreateButton("完了にする…", false, 170);
@@ -84,9 +92,10 @@ namespace AnkenDesk.App
             _kind.Items.AddRange(_services.Db.ListProjectKinds().Cast<object>().ToArray());
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1, RowCount = 4 };
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+            // 上段（入力欄）を広めにとる。目的・戦略・制約の3つの複数行欄が、1行分の高さに潰れないようにする
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
             root.Controls.Add(new Label { Dock = DockStyle.Fill,
                 Text = "案件名を入力して「保存」したあと、「品番を登録」で見積を1品番ずつ追加できます。\r\n登録済みの見積も関連付けできます。既存の見積・価格・フォルダは移動しません。" }, 0, 0);
 
@@ -157,7 +166,7 @@ namespace AnkenDesk.App
             kindRow.Controls.Add(Button("種類の登録…", EditKinds, 160), 1, 0);
             editor.Controls.Add(Caption("種別"), 0, 3); editor.Controls.Add(kindRow, 1, 3);
             editor.Controls.Add(Caption("期限"), 0, 4); editor.Controls.Add(_due, 1, 4);
-            editor.Controls.Add(Caption("目的・メモ"), 0, 5); editor.Controls.Add(_purpose, 1, 5);
+            editor.Controls.Add(Caption("目的・方針"), 0, 5); editor.Controls.Add(BuildPolicyFields(), 1, 5);
             editor.Controls.Add(Caption("状態"), 0, 6); editor.Controls.Add(_state, 1, 6);
             var save = UiStyle.CreateButton("保存", true, 120);
             save.Click += (s, e) => Run(SaveProject);
@@ -191,6 +200,7 @@ namespace AnkenDesk.App
             _lowerTabs.TabPages.Add(lower);
             _lowerTabs.TabPages.Add(BuildPartsPage());
             _lowerTabs.TabPages.Add(BuildChildrenPage());
+            _lowerTabs.TabPages.Add(BuildPolicyPage());
             _lowerTabs.TabPages.Add(_eventsPage = BuildEventsPage());
             _lowerTabs.TabPages.Add(_lessonsPage = BuildLessonsPage());
             root.Controls.Add(_lowerTabs, 0, 3);
@@ -198,6 +208,8 @@ namespace AnkenDesk.App
             _name.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _kind.TextChanged += (s, e) => { if (!_loading) { _dirty = true; ShowLessons(); } };
             _purpose.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
+            _strategy.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
+            _constraints.TextChanged += (s, e) => { if (!_loading) _dirty = true; };
             _customer.SelectedIndexChanged += (s, e) => { if (!_loading) { _dirty = true; ShowLessons(); } };
             _due.ValueChanged += (s, e) => { if (!_loading) _dirty = true; };
             if (singleProject)
@@ -238,12 +250,26 @@ namespace AnkenDesk.App
             var customer = (_customer.SelectedItem as CustomerChoice)?.Id;
             DateTime? due = _due.Checked ? _due.Value.Date : (DateTime?)null;
             if (_active == null)
-                _active = _services.Db.AddSalesProject(_name.Text, _kind.Text, _purpose.Text, customer, null, due, DateTimeOffset.Now);
+                _active = _services.Db.AddSalesProject(_name.Text, _kind.Text, _purpose.Text, _strategy.Text, _constraints.Text, customer, null, due, DateTimeOffset.Now);
             else
             {
                 // 子の案件の得意先は親に合わせる（画面では変えられない）ので、今の得意先のまま保存する
                 if (_active.ParentId.HasValue) customer = _active.CustomerId;
-                _services.Db.UpdateSalesProject(_active.Id, _active.Revision, _name.Text, _kind.Text, _purpose.Text, _active.IsClosed, customer, due, DateTimeOffset.Now);
+                // 戦略・制約を書き換えた（消した）ときだけ、理由を尋ねる。空から書き始めたときは尋ねない
+                var reason = "";
+                if (ProjectPolicy.NeedsReason(_active.Strategy, _strategy.Text, _active.Constraints, _constraints.Text))
+                {
+                    var fields = new List<string>();
+                    if (ProjectPolicy.NeedsReason(_active.Strategy, _strategy.Text, "", "")) fields.Add(ProjectPolicy.Label(ProjectPolicy.Strategy));
+                    if (ProjectPolicy.NeedsReason("", "", _active.Constraints, _constraints.Text)) fields.Add(ProjectPolicy.Label(ProjectPolicy.Constraints));
+                    using (var dialog = new PolicyReasonDialog(_active.Name, string.Join("、", fields)))
+                    {
+                        if (dialog.ShowDialog(this) != DialogResult.OK) return; // 保存しない（入力は残す）
+                        reason = dialog.Reason;
+                    }
+                }
+                _services.Db.UpdateSalesProject(_active.Id, _active.Revision, _name.Text, _kind.Text, _purpose.Text, _strategy.Text, _constraints.Text, reason,
+                    _active.IsClosed, customer, due, DateTimeOffset.Now);
                 _active = _services.Db.GetSalesProject(_active.Id);
             }
             ReloadList(_active!.Id);
@@ -265,6 +291,8 @@ namespace AnkenDesk.App
             _name.Text = project?.Name ?? "";
             _kind.Text = project?.Kind ?? "";
             _purpose.Text = project?.Purpose ?? "";
+            _strategy.Text = project?.Strategy ?? "";
+            _constraints.Text = project?.Constraints ?? "";
             ShowState(project);
             BindCustomers(project == null ? _defaultCustomer : project.CustomerId);
             var isChild = project?.ParentId.HasValue == true;
@@ -294,6 +322,7 @@ namespace AnkenDesk.App
                 + "　見積のある品番：" + _quotes.Rows.Count + "件";
             RefreshParts();
             RefreshChildren();
+            RefreshPolicy();
             RefreshEvents();
             RefreshLessons();
         }
@@ -491,6 +520,85 @@ namespace AnkenDesk.App
             var pinned = _services.Db.IsProjectPinned(_active.Id);
             _services.Db.SetProjectPinned(_active.Id, !pinned);
             ShowPin(_active);
+        }
+
+        // ---- 目的・戦略・制約（DECISIONS.md 21） ----
+
+        private Control BuildPolicyFields()
+        {
+            var panel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Margin = new Padding(0) };
+            for (var i = 0; i < 3; i++) panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3f));
+            panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
+            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            panel.Controls.Add(Caption(ProjectPolicy.Label(ProjectPolicy.Purpose)), 0, 0);
+            panel.Controls.Add(Caption(ProjectPolicy.Label(ProjectPolicy.Strategy)), 1, 0);
+            panel.Controls.Add(Caption(ProjectPolicy.Label(ProjectPolicy.Constraints)), 2, 0);
+            panel.Controls.Add(_purpose, 0, 1);
+            panel.Controls.Add(_strategy, 1, 1);
+            panel.Controls.Add(_constraints, 2, 1);
+            return panel;
+        }
+
+        private TabPage BuildPolicyPage()
+        {
+            var page = new TabPage("方針の変更履歴") { BackColor = UiStyle.Background };
+            _policy.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "日時", Width = 150 });
+            _policy.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "欄", Width = 110 });
+            _policy.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "変更前", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 120 });
+            _policy.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "変更後", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 120 });
+            _policy.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "理由", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 120 });
+            _policy.SelectionChanged += (s, e) => ShowPolicyDetail();
+            var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+            split.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
+            split.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
+            split.Controls.Add(_policy, 0, 0);
+            split.Controls.Add(_policyDetail, 0, 1);
+            page.Controls.Add(split);
+            page.Controls.Add(new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 30,
+                Text = "目的・戦略・制約を変えるたびに1件ずつ残ります（新しい順）。記録は消しません。行を選ぶと、下に全文を表示します。",
+            });
+            return page;
+        }
+
+        private void RefreshPolicy()
+        {
+            _policy.Rows.Clear();
+            _policyChanges = _active == null ? new List<ProjectPolicyChange>() : _services.Db.ListPolicyChanges(_active.Id);
+            foreach (var c in _policyChanges)
+            {
+                _policy.Rows.Add(c.At.LocalDateTime.ToString("yyyy/MM/dd HH:mm"), c.FieldLabel, OneLine(c.OldText, "（空）"), OneLine(c.NewText, "（空）"),
+                    OneLine(c.Reason, "（記入なし）"));
+            }
+            ShowPolicyDetail();
+        }
+
+        private void ShowPolicyDetail()
+        {
+            var index = _policy.CurrentRow?.Index ?? -1;
+            if (index < 0 || index >= _policyChanges.Count)
+            {
+                _policyDetail.Text = _policyChanges.Count == 0 ? "まだ変更の記録はありません。" : "";
+                return;
+            }
+            var c = _policyChanges[index];
+            _policyDetail.Text = c.At.LocalDateTime.ToString("yyyy/MM/dd HH:mm") + "　" + c.FieldLabel
+                + "\r\n\r\n【変更前】\r\n" + Lines(c.OldText, "（空）")
+                + "\r\n\r\n【変更後】\r\n" + Lines(c.NewText, "（空）")
+                + "\r\n\r\n【理由】\r\n" + Lines(c.Reason, "（記入なし）");
+        }
+
+        private static string Lines(string text, string empty)
+            => string.IsNullOrWhiteSpace(text) ? empty : text.Replace("\r\n", "\n").Replace("\n", "\r\n");
+
+        // 一覧の1行に収める（改行を空白に、長い文は切る）。全文は下の欄で読む。
+        private static string OneLine(string text, string empty)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return empty;
+            var line = text.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ').Trim();
+            return line.Length > 120 ? line.Substring(0, 120) + "…" : line;
         }
 
         private TabPage BuildEventsPage()

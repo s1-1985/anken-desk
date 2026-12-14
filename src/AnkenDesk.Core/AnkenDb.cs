@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 14;
+        private const int SchemaVersion = 15;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -615,7 +615,35 @@ namespace AnkenDesk.Core
                     Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_cost_scenario_anken ON cost_scenario(anken_id)");
                     Exec(conn, tx, "PRAGMA user_version = 14");
                 }
+
+                if (version < 15)
+                {
+                    // 案件の目的・戦略・制約を段階的に形成し、変えた理由を残す（DECISIONS.md 21、PROJECT_POLICY.md）。
+                    // 古い版を再現する検証で列・表を残したままでも移行できるよう、列は有無を確かめてから足す。
+                    if (!HasColumn(conn, tx, "sales_project", "strategy"))
+                        Exec(conn, tx, "ALTER TABLE sales_project ADD COLUMN strategy TEXT NOT NULL DEFAULT ''");
+                    if (!HasColumn(conn, tx, "sales_project", "constraint_text"))
+                        Exec(conn, tx, "ALTER TABLE sales_project ADD COLUMN constraint_text TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "CREATE TABLE IF NOT EXISTS sales_project_policy_change (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "project_id TEXT NOT NULL REFERENCES sales_project(id), "
+                        + "field TEXT NOT NULL CHECK (field IN ('purpose','strategy','constraints')), "
+                        + "old_text TEXT NOT NULL, new_text TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_sales_project_policy_change_project ON sales_project_policy_change(project_id)");
+                    Exec(conn, tx, "PRAGMA user_version = 15");
+                }
                 tx.Commit();
+            }
+        }
+
+        private static bool HasColumn(SqliteConnection conn, SqliteTransaction tx, string table, string column)
+        {
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info($t) WHERE name=$c";
+                cmd.Parameters.AddWithValue("$t", table);
+                cmd.Parameters.AddWithValue("$c", column);
+                return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
             }
         }
 

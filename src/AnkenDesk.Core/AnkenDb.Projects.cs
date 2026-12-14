@@ -15,10 +15,19 @@ namespace AnkenDesk.Core
         /// 案件を登録する。親を指定すると、その案件の中の子の案件になり、得意先は親と同じになる（違う得意先は拒否）。
         /// </summary>
         public SalesProject AddSalesProject(string name, string kind, string purpose, long? customerId, Guid? parentId, DateTime? dueDate, DateTimeOffset now)
+            => AddSalesProject(name, kind, purpose, "", "", customerId, parentId, dueDate, now);
+
+        /// <summary>
+        /// 案件を、戦略・制約も含めて登録する。空でない目的・戦略・制約は、形成の履歴の最初の1件として残す（理由は空）。
+        /// </summary>
+        public SalesProject AddSalesProject(string name, string kind, string purpose, string strategy, string constraints,
+            long? customerId, Guid? parentId, DateTime? dueDate, DateTimeOffset now)
         {
             var checkedName = ProjectText(name, 200, true);
             var checkedKind = ProjectText(kind, 100, false);
             var checkedPurpose = ProjectText(purpose, 8000, false);
+            var checkedStrategy = ProjectText(strategy, 8000, false);
+            var checkedConstraints = ProjectText(constraints, 8000, false);
             var id = Guid.NewGuid();
             using (var conn = Open())
             using (var tx = conn.BeginTransaction(deferred: false))
@@ -34,17 +43,20 @@ namespace AnkenDesk.Core
                     customer = parentCustomer;
                 }
                 if (customer.HasValue) RequireCustomer(cmd, customer.Value);
-                cmd.CommandText = "INSERT INTO sales_project (id, name, kind, purpose, parent_id, customer_id, due_date, created_at, updated_at) "
-                    + "VALUES ($id,$n,$k,$p,$parent,$customer,$due,$at,$at)";
+                cmd.CommandText = "INSERT INTO sales_project (id, name, kind, purpose, strategy, constraint_text, parent_id, customer_id, due_date, created_at, updated_at) "
+                    + "VALUES ($id,$n,$k,$p,$pst,$pco,$parent,$customer,$due,$at,$at)";
                 cmd.Parameters.AddWithValue("$id", id.ToString("N"));
                 cmd.Parameters.AddWithValue("$n", checkedName);
                 cmd.Parameters.AddWithValue("$k", checkedKind);
                 cmd.Parameters.AddWithValue("$p", checkedPurpose);
+                cmd.Parameters.AddWithValue("$pst", checkedStrategy);
+                cmd.Parameters.AddWithValue("$pco", checkedConstraints);
                 cmd.Parameters.AddWithValue("$parent", (object?)parentId?.ToString("N") ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("$customer", (object?)customer ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("$due", (object?)dueDate?.ToString(DateFormat, CultureInfo.InvariantCulture) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("$at", now.ToString("O", CultureInfo.InvariantCulture));
                 cmd.ExecuteNonQuery();
+                RecordPolicyChanges(cmd, id, ProjectPolicyTexts.Empty, new ProjectPolicyTexts(checkedPurpose, checkedStrategy, checkedConstraints), "", now);
                 tx.Commit();
             }
             return GetSalesProject(id)!;
@@ -178,6 +190,7 @@ namespace AnkenDesk.Core
             {
                 cmd.Transaction = tx;
                 var wasClosed = ReadClosed(cmd, id);
+                var before = ReadPolicyTexts(cmd, id);
                 cmd.Parameters.Clear();
                 cmd.CommandText = "UPDATE sales_project SET name=$n,kind=$k,purpose=$p,is_closed=$closed,updated_at=$at,revision=revision+1 WHERE id=$id AND revision=$rev";
                 cmd.Parameters.AddWithValue("$id", id.ToString("N"));
@@ -191,6 +204,7 @@ namespace AnkenDesk.Core
                     throw new InvalidOperationException("営業案件が他の画面で更新されたか、見つかりません。読み直してから変更してください。");
                 // 完了・再開を切り替えたら、結果の記録なしとして履歴に残す
                 if (wasClosed.HasValue && wasClosed.Value != isClosed) InsertProjectEvent(cmd, id, isClosed, "", "", "", now);
+                if (before != null) RecordPolicyChanges(cmd, id, before, before.WithPurpose(checkedPurpose), "", now);
                 tx.Commit();
             }
         }
@@ -202,27 +216,42 @@ namespace AnkenDesk.Core
         /// </summary>
         public void UpdateSalesProject(Guid id, long expectedRevision, string name, string kind, string purpose, bool isClosed,
             long? customerId, DateTime? dueDate, DateTimeOffset now)
+            => UpdateSalesProject(id, expectedRevision, name, kind, purpose, null, null, "", isClosed, customerId, dueDate, now);
+
+        /// <summary>
+        /// 案件の内容を、戦略・制約と得意先・期限も含めて1回で保存する。strategy・constraintsがnullなら今の値のまま。
+        /// 目的・戦略・制約のうち変わったものは、policyReasonを理由として変更の履歴に1件ずつ残す（DECISIONS.md 21）。
+        /// </summary>
+        public void UpdateSalesProject(Guid id, long expectedRevision, string name, string kind, string purpose,
+            string? strategy, string? constraints, string policyReason, bool isClosed,
+            long? customerId, DateTime? dueDate, DateTimeOffset now)
         {
             var checkedName = ProjectText(name, 200, true);
             var checkedKind = ProjectText(kind, 100, false);
             var checkedPurpose = ProjectText(purpose, 8000, false);
+            var checkedStrategy = strategy == null ? null : ProjectText(strategy, 8000, false);
+            var checkedConstraints = constraints == null ? null : ProjectText(constraints, 8000, false);
+            var checkedReason = ProjectText(policyReason, 8000, false);
             using (var conn = Open())
             using (var tx = conn.BeginTransaction(deferred: false))
             using (var cmd = conn.CreateCommand())
             {
                 cmd.Transaction = tx;
-                cmd.CommandText = "SELECT parent_id, customer_id, is_closed FROM sales_project WHERE id=$id";
+                cmd.CommandText = "SELECT parent_id, customer_id, is_closed, purpose, strategy, constraint_text FROM sales_project WHERE id=$id";
                 cmd.Parameters.AddWithValue("$id", id.ToString("N"));
                 bool isChild;
                 long? current;
                 bool wasClosed;
+                ProjectPolicyTexts before;
                 using (var reader = cmd.ExecuteReader())
                 {
                     if (!reader.Read()) throw new InvalidOperationException("営業案件が他の画面で更新されたか、見つかりません。読み直してから変更してください。");
                     isChild = !reader.IsDBNull(0);
                     current = reader.IsDBNull(1) ? (long?)null : reader.GetInt64(1);
                     wasClosed = reader.GetInt64(2) == 1;
+                    before = new ProjectPolicyTexts(reader.GetString(3), reader.GetString(4), reader.GetString(5));
                 }
+                var after = new ProjectPolicyTexts(checkedPurpose, checkedStrategy ?? before.Strategy, checkedConstraints ?? before.Constraints);
 
                 var changed = current != customerId;
                 if (changed && isChild) throw new InvalidOperationException("子の案件の得意先は、親の案件に合わせます。親の案件で変えてください。");
@@ -233,12 +262,14 @@ namespace AnkenDesk.Core
                     CheckQuotesMatchCustomer(cmd, tree, customerId.Value);
                 }
 
-                cmd.CommandText = "UPDATE sales_project SET name=$n,kind=$k,purpose=$p,is_closed=$closed,customer_id=$u,due_date=$due,updated_at=$at,revision=revision+1 "
-                    + "WHERE id=$id AND revision=$rev";
+                cmd.CommandText = "UPDATE sales_project SET name=$n,kind=$k,purpose=$p,strategy=$pst,constraint_text=$pco,is_closed=$closed,customer_id=$u,due_date=$due,"
+                    + "updated_at=$at,revision=revision+1 WHERE id=$id AND revision=$rev";
                 cmd.Parameters.AddWithValue("$rev", expectedRevision);
                 cmd.Parameters.AddWithValue("$n", checkedName);
                 cmd.Parameters.AddWithValue("$k", checkedKind);
-                cmd.Parameters.AddWithValue("$p", checkedPurpose);
+                cmd.Parameters.AddWithValue("$p", after.Purpose);
+                cmd.Parameters.AddWithValue("$pst", after.Strategy);
+                cmd.Parameters.AddWithValue("$pco", after.Constraints);
                 cmd.Parameters.AddWithValue("$closed", isClosed ? 1 : 0);
                 cmd.Parameters.AddWithValue("$u", (object?)customerId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("$due", (object?)dueDate?.ToString(DateFormat, CultureInfo.InvariantCulture) ?? DBNull.Value);
@@ -247,6 +278,7 @@ namespace AnkenDesk.Core
                     throw new InvalidOperationException("営業案件が他の画面で更新されたか、見つかりません。読み直してから変更してください。");
                 if (changed) SetSubtreeCustomer(cmd, tree.Where(t => t != id), customerId);
                 if (wasClosed != isClosed) InsertProjectEvent(cmd, id, isClosed, "", "", "", now);
+                RecordPolicyChanges(cmd, id, before, after, checkedReason, now);
                 tx.Commit();
             }
         }
@@ -328,10 +360,11 @@ namespace AnkenDesk.Core
             + "(SELECT COUNT(*) FROM sales_project_anken l WHERE l.project_id=p.id),"
             + "p.parent_id,p.customer_id,COALESCE(u.name,''),p.due_date,"
             + "(SELECT COUNT(*) FROM sales_project ch WHERE ch.parent_id=p.id),"
-            + "(SELECT COUNT(*) FROM project_part pp WHERE pp.project_id=p.id) "
+            + "(SELECT COUNT(*) FROM project_part pp WHERE pp.project_id=p.id),"
+            + "p.strategy,p.constraint_text "
             + "FROM sales_project p LEFT JOIN customer u ON u.id=p.customer_id";
 
-        // ProjectSelectの全列（0〜14）を読む。
+        // ProjectSelectの全列（0〜16）を読む。
         private static SalesProject ReadProject(SqliteDataReader reader)
         {
             var project = ReadProjectBase(reader);
@@ -341,6 +374,8 @@ namespace AnkenDesk.Core
             project.DueDate = reader.IsDBNull(12) ? (DateTime?)null : DateTime.ParseExact(reader.GetString(12), DateFormat, CultureInfo.InvariantCulture);
             project.ChildCount = reader.GetInt32(13);
             project.PartCount = reader.GetInt32(14);
+            project.Strategy = reader.GetString(15);
+            project.Constraints = reader.GetString(16);
             return project;
         }
 

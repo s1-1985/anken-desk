@@ -40,6 +40,19 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：案件の目的・戦略・制約と変えた理由（DECISIONS.md 21）
+
+- **Yasuの指示**：見積の件が一通り済んだら、案件管理の作り込みを進める（2026-12-14）。最初の作業としてDECISIONS.md 21を選んだ（Claudeの判断）。細部の決め事は[PROJECT_POLICY.md](PROJECT_POLICY.md)の表にある。
+- **やったこと**：
+  - Core：schema 15（`sales_project.strategy`・`constraint_text`、表 `sales_project_policy_change`）。`UpdateSalesProject` の戦略・制約つきの版、`AddSalesProject` の戦略・制約つきの版、`ListPolicyChanges`、`ProjectPolicy.NeedsReason`。控え・復元は版11〜15を受け付ける。
+  - App：`SalesProjectsForm` の「目的・方針」行（3つの欄）、下段のタブ「方針の変更履歴」、`PolicyReasonDialog`。上段と下段の高さの割合を45:55から60:40へ。
+- **変えていないもの**：既存の `AddSalesProject`・`UpdateSalesProject` の引数、目的・メモの意味、相談準備に渡す内容（目的・メモだけのまま）。
+- **検証（Claude環境）**：Coreテスト678件中665成功・13失敗（テンプレート関連）。既存の成否は全件一致。Monoで本体から動かした（MainFormの `DpiChangedAfterParent` は試験用のコピーでだけ外した）。Windows実機は未確認。
+- **次の担当への注意**：
+  - **古い版のDBを再現するテストを書くときは**、版15の列 `strategy`・`constraint_text` と表 `sales_project_policy_change` も外す（`ProjectPolicyTests` の例）。版を上げたら、`user_version` を確かめる既存テストの期待値も上げる。
+  - `UpdateSalesProject` の中で、`$st` は `Subtree` が使う引数名。戦略の引数は `$pst`・`$pco` にした。同じコマンドで引数名が重なると、保存が例外で止まる（今回いったん起きて既存テストで見つかった）。
+  - 相談準備（`BuildProjectConsultationContext`）に戦略・制約を含めるかは未決。外部へ渡す範囲が広がるので、Yasuに確認してから行う。
+
 ### 2026-12-14 Claude：原価見積と見積詳細の連携（段階5）
 
 - **Yasuの指示**：見積詳細から原価見積を作る・開く入口を進める（承認済み）。

@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** 案件画面に「戦略・方針」「制約・前提」の欄と「方針の変更履歴」タブを追加した。戦略・制約を書き換えると理由を尋ね、変更前・変更後と一緒に残す。DBの版が15に上がる。Windows実機は未確認。[PROJECT_POLICY.md](PROJECT_POLICY.md)参照。
+
 **最新:** 見積詳細に「原価見積」タブを追加した。品番・品名を入れて新旧比較・複数Lot・複数品番を作り、その見積にひも付ける。Windows実機は未確認。[COST_ESTIMATE.md](COST_ESTIMATE.md)参照。
 
 **最新:** 案件画面に「原価見積」タブを追加した。営業案件にひも付けた新旧比較・複数Lot・複数品番を、そこから開く・新しく作る。Windows実機は未確認。[COST_ESTIMATE.md](COST_ESTIMATE.md)参照。
