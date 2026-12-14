@@ -840,8 +840,9 @@ namespace AnkenDesk.App
                 + "\r\n\r\nあとで案件名を変えても、フォルダの名前は変わりません。よろしいですか？";
             if (MessageBox.Show(this, text, "フォルダを作る", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             _services.Db.CreateProjectFolder(plan, root);
-            _active = _services.Db.GetSalesProject(_active.Id);
-            ShowFolder(_active);
+            // 入力欄ごと読み直す。案件の情報だけ新しくすると、他の画面での変更（目的・期限など）が
+            // 入力欄には古いまま残り、次の保存で確認なしに上書きしてしまう
+            LoadProject(_services.Db.GetSalesProject(_active.Id));
         }
 
         private void OpenFolder()

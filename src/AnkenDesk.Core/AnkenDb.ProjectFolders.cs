@@ -43,6 +43,7 @@ namespace AnkenDesk.Core
             var parent = project.ParentId.HasValue ? GetSalesProject(project.ParentId.Value) : null;
             var relative = ProjectFolders.PlanRelativePath(project, parent);
             var full = ProjectFolders.FullPath(workspaceRoot, relative);
+            ProjectFolders.CheckNoLinks(workspaceRoot, full);
             var users = ListSalesProjects().Where(p => p.Id != projectId && p.FolderPath.Length > 0
                 && string.Equals(ProjectFolders.FullPath(workspaceRoot, p.FolderPath), full, StringComparison.OrdinalIgnoreCase)).ToList();
             if (users.Count > 0) throw new InvalidOperationException("同じ場所のフォルダを、別の案件「" + users[0].Name + "」が使っています。案件名を変えてから作ってください。");
@@ -59,7 +60,7 @@ namespace AnkenDesk.Core
 
         /// <summary>
         /// 確認した内容でフォルダを作り、案件に場所を記録する。既にあるフォルダ・ファイルは変えない（消さない・動かさない）。
-        /// 確認のあとで案件が変わっていたら（場所が変わる・作成済み）、何も作らずに拒否する。
+        /// 確認のあとで案件が変わっていたら（場所が変わる・作成済み・途中がリンクに替わった）、何も作らずに拒否する。
         /// </summary>
         public void CreateProjectFolder(ProjectFolderPlan plan, string workspaceRoot)
         {
@@ -89,6 +90,7 @@ namespace AnkenDesk.Core
             if (!Directory.Exists(full)) throw new InvalidOperationException("案件のフォルダが見つかりません。\r\n" + full);
             var target = ProjectFolders.FullPath(workspaceRoot, System.IO.Path.Combine(project.FolderPath, name.Trim()));
             if (Directory.Exists(target) || File.Exists(target)) throw new InvalidOperationException("同じ名前のフォルダ（またはファイル）が既にあります。");
+            ProjectFolders.CheckNoLinks(workspaceRoot, target);
             Directory.CreateDirectory(target);
             return target;
         }
