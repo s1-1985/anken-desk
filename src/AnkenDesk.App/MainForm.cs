@@ -1318,9 +1318,9 @@ namespace AnkenDesk.App
             _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(247, 248, 246);
             _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
 
-            var state = AddColumn("状態", 150, 125);
-            AddColumn("回答期限", 140, 110);
-            AddColumn("得意先・種別", 200, 150);
+            var state = AddColumn("状態", 150, 145);
+            AddColumn("回答期限", 140, 105);
+            AddColumn("得意先・種別", 200, 140);
             var wide = AddColumn("案件", 300);
             wide.MinimumWidth = 110;
             wide.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
