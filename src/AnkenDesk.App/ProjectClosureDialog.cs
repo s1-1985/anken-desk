@@ -122,7 +122,8 @@ namespace AnkenDesk.App
             _pastGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "教訓", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 100 });
             foreach (var l in _past)
             {
-                _pastGrid.Rows.Add(l.Match, l.Path, l.Outcome, l.Lesson.Length > 0 ? l.Lesson : "（教訓なし。理由のみ）");
+                var row = _pastGrid.Rows.Add(l.Match, l.Path, l.Outcome, l.Lesson.Length > 0 ? l.Lesson : "（教訓なし。理由のみ）");
+                _pastGrid.Rows[row].Tag = l; // 見出しで並べ替えても、行から元の教訓を引けるようにする
             }
 
             _pastGrid.SelectionChanged += (s, e) => ShowPast();
@@ -134,14 +135,13 @@ namespace AnkenDesk.App
 
         private void ShowPast()
         {
-            var index = _pastGrid.CurrentRow?.Index ?? 0;
-            if (index < 0 || index >= _past.Count)
+            // 行の番号ではなく、行に持たせた教訓を読む（見出しで並べ替えると、番号と一覧の順がずれるため）
+            if (!(_pastGrid.CurrentRow?.Tag is ProjectLesson l))
             {
                 _pastText.Text = "";
                 return;
             }
 
-            var l = _past[index];
             _pastText.Text = l.Path + "（" + l.CustomerLabel + "・" + l.Kind + "）　" + l.Match + "\r\n完了日：" + l.At.LocalDateTime.ToString("yyyy/MM/dd")
                 + "　結果：" + l.Outcome + "\r\n\r\n理由：\r\n" + l.Reason + "\r\n\r\n教訓：\r\n" + l.Lesson;
         }
