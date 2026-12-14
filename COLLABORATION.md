@@ -40,6 +40,12 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：メール追跡の起動時の追補（DECISIONS 24の一部）
+
+- やったこと：設定「起動時に、登録した会話のメールを追跡する」（初期OFF）。MainFormの起動時に裏のSTAスレッドで `MailTrackingEngine.Sync` を1回呼び、結果を左メニュー下の通知に出す。`OutlookInbox(attachOnly: true)` は起動中のOutlookにだけつなぎ、無ければ `OutlookNotRunningException`。`MailSyncGate` で「今すぐ追跡」との同時実行を防ぐ。
+- 検証：Coreテスト689件中676成功（失敗はテンプレート関連13件、既存の成否は一致）。Monoで画面の動きを確認。Windows・Outlook実機は未確認。
+- 次の担当への注意：メールの同期を新しく呼ぶ場所を足すときは、`MailSyncGate.TryEnter/Exit` で囲む。PR #81（別の会話の候補）も `MailTrackingForm.Synchronize` を変えているので、後からマージする方で衝突を解く。
+
 ### 2026-12-14 Claude：営業案件のフォルダ、レビュー指摘3件の修正
 
 - **きっかけ**：PR #79（マージ済み）へのCodexの指摘（P2×3）。Yasuの「どんどん進めて」で修正。

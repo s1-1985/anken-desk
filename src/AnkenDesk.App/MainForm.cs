@@ -67,6 +67,8 @@ namespace AnkenDesk.App
         private readonly DataGridView _grid = new DataGridView();
         private readonly Label _empty = new Label();
         private readonly Label _workspace = new Label();
+        private readonly Label _mailNotice = new Label(); // 起動時のメール追跡の結果（DECISIONS.md 24の一部）
+        private System.Collections.Generic.IReadOnlyList<string> _mailNoticeErrors = new string[0];
 
         private HomeFilter _filter = HomeFilter.NeedsAction;
         private IReadOnlyList<HomeRow> _allRows = new List<HomeRow>();
@@ -148,6 +150,7 @@ namespace AnkenDesk.App
                 _hover.HidePreview();
             };
             Deactivate += (s, e) => _hover.HidePreview();
+            Shown += (s, e) => BeginInvoke((Action)StartMailCatchUp);
             FormClosed += (s, e) =>
             {
                 _hoverTimer.Stop();
@@ -552,6 +555,13 @@ namespace AnkenDesk.App
             };
             var spacer = new Panel { Dock = DockStyle.Top, Height = 16 };
 
+            _mailNotice.Dock = DockStyle.Bottom;
+            _mailNotice.Height = 64;
+            _mailNotice.Padding = new Padding(4);
+            _mailNotice.Visible = false;
+            _mailNotice.Cursor = Cursors.Hand;
+            _mailNotice.Click += (s, e) => ShowMailNoticeErrors();
+            nav.Controls.Add(_mailNotice); // 下に積む：先に足したものが上（案件フォルダの場所の上）
             nav.Controls.Add(_workspace);
             for (var i = items.Count - 1; i >= 0; i--)
             {
@@ -1429,6 +1439,85 @@ namespace AnkenDesk.App
             }
 
             OpenAnken(r.Anken.Id);
+        }
+
+        // ---- 起動時のメール追跡（設定で選んだときだけ。Outlookが起動しているときだけ。MAIL_STARTUP_CATCHUP.md） ----
+
+        private void StartMailCatchUp()
+        {
+            int watches;
+            try
+            {
+                var skip = MailCatchUp.SkipReason(_services.TrackMailOnStartup, watches = MailCatchUp.EnabledWatches(_services.Db));
+                if (skip != null)
+                {
+                    if (skip.Length > 0) ShowMailNotice(skip, new string[0]);
+                    return;
+                }
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) { return; }
+
+            if (!Directory.Exists(_services.WorkspaceRoot))
+            {
+                ShowMailNotice("メール追跡（起動時）：保存ルートが見つからないため、行いませんでした。", new string[0]);
+                return;
+            }
+
+            if (!MailSyncGate.TryEnter()) return;
+            ShowMailNotice("メール追跡（起動時）：実行中…（追跡中の会話 " + watches + "件）", new string[0]);
+            var root = Path.Combine(_services.WorkspaceRoot, "_案件デスク資料");
+            var staging = Path.Combine(AppServices.DataDir(), "mail-staging");
+            var db = _services.Db;
+            var thread = new System.Threading.Thread(() =>
+            {
+                string text;
+                System.Collections.Generic.IReadOnlyList<string> errors = new string[0];
+                try
+                {
+                    using (var source = new AnkenDesk.OutlookAccess.OutlookInbox(attachOnly: true))
+                    {
+                        var result = MailTrackingEngine.Sync(db, new LocalDocumentStore(root), source, staging, DateTimeOffset.Now);
+                        text = MailCatchUp.Describe(result, DateTimeOffset.Now);
+                        errors = result.Errors.ToList();
+                    }
+                }
+                catch (AnkenDesk.OutlookAccess.OutlookNotRunningException)
+                {
+                    text = "メール追跡（起動時）：Outlookが起動していないため、行いませんでした。";
+                }
+                catch (Exception ex)
+                {
+                    text = "メール追跡（起動時）：▲ 失敗しました（ここを押すと詳細）";
+                    errors = new[] { ex.Message };
+                }
+                finally
+                {
+                    MailSyncGate.Exit();
+                }
+
+                try
+                {
+                    if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)(() => ShowMailNotice(text, errors)));
+                }
+                catch (InvalidOperationException) { } // 終了中
+            });
+            thread.SetApartmentState(System.Threading.ApartmentState.STA); // OutlookのCOMはSTAで使う
+            thread.IsBackground = true;
+            thread.Start();
+        }
+
+        private void ShowMailNotice(string text, System.Collections.Generic.IReadOnlyList<string> errors)
+        {
+            _mailNoticeErrors = errors;
+            _mailNotice.Text = text;
+            _mailNotice.Visible = true;
+        }
+
+        private void ShowMailNoticeErrors()
+        {
+            if (_mailNoticeErrors.Count == 0) return;
+            MessageBox.Show(this, string.Join("\r\n", _mailNoticeErrors.Take(30)) + (_mailNoticeErrors.Count > 30 ? "\r\n…ほか" + (_mailNoticeErrors.Count - 30) + "件" : ""),
+                "メール追跡（起動時）のエラー", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

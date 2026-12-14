@@ -47,7 +47,7 @@ namespace AnkenDesk.App
             if (projectId.HasValue) _project.SelectedItem = _project.Items.Cast<SalesProject>().FirstOrDefault(p => p.Id == projectId.Value);
             Reload();
             _automatic.CheckedChanged += (s, e) => { if (_automatic.Checked) _timer.Start(); else _timer.Stop(); };
-            _timer.Tick += (s, e) => { if (Visible && !_busy) Run(Synchronize); };
+            _timer.Tick += (s, e) => { if (Visible && !_busy && !MailSyncGate.IsBusy) Run(Synchronize); };
             FormClosed += (s, e) => _timer.Dispose();
         }
         private void Register()
@@ -66,6 +66,7 @@ namespace AnkenDesk.App
             if (_busy) return;
             if (!Directory.Exists(_services.WorkspaceRoot)) throw new DirectoryNotFoundException("設定された保存ルートが見つかりません。");
             var root = Path.Combine(_services.WorkspaceRoot, "_案件デスク資料"); var limit = (int)_limit.Value;
+            if (!MailSyncGate.TryEnter()) throw new InvalidOperationException("起動時のメール追跡を実行中です。終わってから、もう一度押してください。");
             _busy = true;
             try
             {
@@ -78,7 +79,7 @@ namespace AnkenDesk.App
                     + " / Message-IDなし " + result.WeakIdentity + "\r\n"
                     + (result.Errors.Count == 0 ? "取得範囲を確認した。資料・未分類で「未分類のみ」を外すと保存内容を確認できる。" : string.Join("\r\n", result.Errors));
             }
-            finally { _busy = false; }
+            finally { _busy = false; MailSyncGate.Exit(); }
         }
         private WatchRow Selected() => _grid.CurrentRow?.DataBoundItem as WatchRow ?? throw new InvalidOperationException("追跡する会話を選んでください。");
         private void Toggle() { var row = Selected(); _services.Db.SetMailWatchEnabled(row.Watch.Id, !row.Watch.Enabled); Reload(); }

@@ -6,6 +6,12 @@ using AnkenDesk.Core;
 
 namespace AnkenDesk.OutlookAccess
 {
+    /// <summary>起動中のOutlookにだけつなぐ指定で、Outlookが起動していなかった。</summary>
+    public sealed class OutlookNotRunningException : InvalidOperationException
+    {
+        public OutlookNotRunningException() : base("Outlookが起動していません。") { }
+    }
+
     /// <summary>
     /// クラシック版Outlookの受信箱を読む（COM、レイトバインド）。読むだけで、メールを動かしたり消したりしない。
     /// 1つの失敗で全体を止めない（PDFsorterの MailScanner と同じ作法）。
@@ -27,7 +33,12 @@ namespace AnkenDesk.OutlookAccess
         private dynamic? _ns;
         private bool _startedByUs;
 
-        public OutlookInbox()
+        public OutlookInbox() : this(false)
+        {
+        }
+
+        /// <param name="attachOnly">trueなら、起動中のOutlookにだけつなぐ。起動していなければ <see cref="OutlookNotRunningException"/>（Outlookを起動しない）。</param>
+        public OutlookInbox(bool attachOnly)
         {
             try
             {
@@ -35,6 +46,11 @@ namespace AnkenDesk.OutlookAccess
             }
             catch (COMException)
             {
+                if (attachOnly)
+                {
+                    throw new OutlookNotRunningException();
+                }
+
                 var type = Type.GetTypeFromProgID("Outlook.Application");
                 if (type == null)
                 {

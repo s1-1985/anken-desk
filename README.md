@@ -1,6 +1,7 @@
 # anken-desk
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
+**最新:** メール追跡に「起動時の追補」を追加（設定でON、初期OFF。起動中のOutlookだけ使う）。[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)
 
 **最新:** 営業案件のフォルダを、確認のあとでWork spaceの `_営業案件＼会社＼案件` に作れるようにした。中に作るフォルダは、案件の種類ごとの雛形で決める。DBの版が16に上がる。Windows実機は未確認。[PROJECT_FOLDERS.md](PROJECT_FOLDERS.md)参照。
 
