@@ -82,6 +82,29 @@ namespace AnkenDesk.Core
                 throw new InvalidOperationException("Work spaceの外にはフォルダを作れません。");
             return full;
         }
+
+        /// <summary>
+        /// Work spaceの中で、作る場所までの途中にリンク（ジャンクション・シンボリックリンクなど）があれば拒否する。
+        /// リンクを通ると、記録上はWork spaceの中でも、実際には外にフォルダができるため。
+        /// Work space自体とその上は、設定で選んだ場所なので確かめない。
+        /// </summary>
+        public static void CheckNoLinks(string workspaceRoot, string fullPath)
+        {
+            var root = Path.GetFullPath(workspaceRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var current = Path.GetFullPath(fullPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!current.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Work spaceの外にはフォルダを作れません。");
+            while (current.Length > root.Length)
+            {
+                FileAttributes attributes;
+                try { attributes = File.GetAttributes(current); }
+                catch (FileNotFoundException) { attributes = 0; }
+                catch (DirectoryNotFoundException) { attributes = 0; }
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidOperationException("途中にリンク（ジャンクションなど）があるため、フォルダを作れません。\r\n" + current);
+                current = Path.GetDirectoryName(current) ?? "";
+            }
+        }
     }
 
     /// <summary>フォルダを作る前に確認画面で見せる内容。</summary>

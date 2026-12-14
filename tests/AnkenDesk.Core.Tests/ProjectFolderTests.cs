@@ -208,6 +208,41 @@ namespace AnkenDesk.Core.Tests
             }
         }
 
+        [Fact]
+        public void Folders_are_not_made_through_a_link_that_leads_outside_the_workspace()
+        {
+            using (var t = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(t.Path, "a.db")))
+            {
+                var root = Directory.CreateDirectory(Path.Combine(t.Path, "work")).FullName;
+                var outside = Directory.CreateDirectory(Path.Combine(t.Path, "outside")).FullName;
+                var customer = db.AddClient("ダミーA社　試作").CustomerId!.Value;
+                var project = db.AddSalesProject("ダミー案件", "見積依頼", "", customer, null, null, Now);
+
+                // 「_営業案件」が外を指すリンク：確認の段階で拒否し、外には何も作らない
+                Directory.CreateSymbolicLink(Path.Combine(root, ProjectFolders.Root), outside);
+                Assert.Throws<InvalidOperationException>(() => db.PlanProjectFolder(project.Id, root));
+                Assert.Empty(Directory.GetFileSystemEntries(outside));
+
+                // 確認のあとでリンクに差し替えられた場合も、作る段階で拒否する
+                Directory.Delete(Path.Combine(root, ProjectFolders.Root));
+                var plan = db.PlanProjectFolder(project.Id, root);
+                Directory.CreateSymbolicLink(Path.Combine(root, ProjectFolders.Root), outside);
+                Assert.Throws<InvalidOperationException>(() => db.CreateProjectFolder(plan, root));
+                Assert.Empty(Directory.GetFileSystemEntries(outside));
+                Assert.Equal("", db.GetSalesProject(project.Id)!.FolderPath);
+
+                // 作ったあとで案件のフォルダが外へのリンクに替わったら、フォルダを足せない
+                Directory.Delete(Path.Combine(root, ProjectFolders.Root));
+                db.CreateProjectFolder(db.PlanProjectFolder(project.Id, root), root);
+                var folder = Path.Combine(root, db.GetSalesProject(project.Id)!.FolderPath);
+                Directory.Delete(folder);
+                Directory.CreateSymbolicLink(folder, outside);
+                Assert.Throws<InvalidOperationException>(() => db.AddProjectSubfolder(project.Id, root, "4.打合せ"));
+                Assert.Empty(Directory.GetFileSystemEntries(outside));
+            }
+        }
+
         private static void Execute(string path, string sql)
         {
             using (var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
