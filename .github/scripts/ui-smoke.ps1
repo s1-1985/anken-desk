@@ -4,7 +4,9 @@
 # ボタンはWindowsの窓（HWND）として探して押す。WinFormsのボタンは窓の文字がボタンの文字になる。
 param(
     [Parameter(Mandatory = $true)][string]$Exe,
-    [Parameter(Mandatory = $true)][string]$OutDir
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    # 社内テンプレート無しでビルドしたときは「見積依頼書の既定値」がテンプレート無しの例外を出す。それだけは既知として扱う。
+    [switch]$TemplateMissing
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -73,7 +75,8 @@ function Dialogs([int]$processId, [IntPtr]$main, [string]$step) {
         $title = [W]::Text($h); $text = [W]::AllText($h)
         Note "  別の窓: [$title] $text"
         Shot $h ("{0}-dialog{1}" -f $step, $n)
-        if ($title -match 'エラー|例外|Exception|Error' -or $text -match '例外|Exception|エラーが発生|できませんでした') { $problems.Add("$step : [$title] $text") }
+        if ($TemplateMissing -and $text -match 'テンプレートが見つかりません') { Note '  （既知：テンプレート無しのビルドのため）' }
+        elseif ($title -match 'エラー|例外|Exception|Error' -or $text -match '例外|Exception|エラーが発生|できませんでした') { $problems.Add("$step : [$title] $text") }
         [W]::Close($h); Start-Sleep -Milliseconds 800
     }
     return $n
