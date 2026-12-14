@@ -225,6 +225,109 @@ namespace AnkenDesk.Core
             return CostCalculator.RateFromCostSell(calc.PrimeCost, b, MarginModes.Normalize(mode));
         }
 
+        /// <summary>複数Lot見積の白紙のベース（基準数はLotごとに決めるので0）。</summary>
+        public static CostEstimate NewBase(DateTime today)
+        {
+            var e = CostEstimate.CreateEmpty(today);
+            e.BaseLotSize = 0;
+            return e;
+        }
+
+        /// <summary>新規作成のときの白紙のLot3件（パターン1〜3）。</summary>
+        public static List<CostLotPattern> SeedPatterns(string lotUnit = "個") =>
+            Enumerable.Range(1, 3).Select(i => CostCalculator.CreateBlankPattern("パターン" + i, lotUnit)).ToList();
+
+        /// <summary>Lotを1件足す（上限を超えるなら例外）。</summary>
+        public static List<CostLotPattern> AddPattern(IReadOnlyList<CostLotPattern> patterns, string lotUnit)
+        {
+            if (patterns.Count >= MaxPatterns) throw new InvalidOperationException("Lotは最大" + MaxPatterns + "件までです。");
+            var next = patterns.ToList();
+            next.Add(CostCalculator.CreateBlankPattern("パターン" + (patterns.Count + 1), string.IsNullOrEmpty(lotUnit) ? "個" : lotUnit));
+            return next;
+        }
+
+        /// <summary>Lotを複製して、そのすぐ後ろに入れる（上限を超えるなら例外）。</summary>
+        public static List<CostLotPattern> DuplicatePattern(IReadOnlyList<CostLotPattern> patterns, string id)
+        {
+            if (patterns.Count >= MaxPatterns) throw new InvalidOperationException("Lotは最大" + MaxPatterns + "件までです。");
+            var next = patterns.ToList();
+            var at = next.FindIndex(p => p.Id == id);
+            if (at < 0) return next;
+            var clone = next[at].Clone();
+            clone.Id = CostCalculator.NewId("qp");
+            clone.Label = next[at].Label + "(複製)";
+            next.Insert(at + 1, clone);
+            return next;
+        }
+
+        /// <summary>
+        /// 品番取込（EstiCompareの importIntoMultiPattern）：取り込んだ見積をベースにし、
+        /// 各Lotの工程単価をその見積の単価で置き換える。Lotが無ければ白紙のLot3件を作る。
+        /// Lotの数量・目標単価・利管費などは残す。
+        /// </summary>
+        public static (CostEstimate Base, List<CostLotPattern> Patterns) ImportBase(CostEstimate source, IReadOnlyList<CostLotPattern> patterns)
+        {
+            var cloned = source.Clone();
+            var snapshot = CostCalculator.CreatePatternFromEstimate(cloned, "", cloned.BaseLotSize).ProcessRates;
+            var list = patterns.Count > 0 ? patterns.Select(p => p.Clone()).ToList() : SeedPatterns();
+            foreach (var p in list)
+            {
+                if (string.IsNullOrEmpty(p.LotUnit)) p.LotUnit = cloned.LotUnit;
+                p.ProcessRates = snapshot.ToDictionary(kv => kv.Key, kv => kv.Value.Clone());
+            }
+            return (cloned, list);
+        }
+
+        /// <summary>空の工程行を末尾に1行足す。</summary>
+        public static CostEstimate AddProcessRow(CostEstimate baseEstimate)
+        {
+            var e = baseEstimate.Clone();
+            e.Processes.Add(CostProcessRow.Blank(e.NextProcessIndex));
+            return e;
+        }
+
+        /// <summary>工程を消す：行は残して中身を空にし、全Lotからその工程の単価を外す。</summary>
+        public static (CostEstimate Base, List<CostLotPattern> Patterns) DeleteProcess(CostEstimate baseEstimate, IReadOnlyList<CostLotPattern> patterns, int processIndex)
+        {
+            var e = baseEstimate.Clone();
+            foreach (var p in e.Processes.Where(p => p.Index == processIndex))
+            {
+                p.ProcessName = "";
+                p.WorkContent = "";
+                p.HourlyRate = 0;
+                p.TotalHours = 0;
+                p.YieldPerHour = 0;
+                p.KgPrice = 0;
+                p.LumpSumPrice = 0;
+                p.DirectProcessingCost = 0;
+                p.CalcMode = null;
+            }
+            var list = patterns.Select(pt =>
+            {
+                var c = pt.Clone();
+                c.ProcessRates.Remove(processIndex);
+                return c;
+            }).ToList();
+            return (e, list);
+        }
+
+        /// <summary>Lotの工程の単価（その工程の方式の項目。Lotに上書きが無ければ null）。</summary>
+        public static double? RateOf(CostLotPattern pattern, int processIndex, string mode)
+        {
+            if (!pattern.ProcessRates.TryGetValue(processIndex, out var r) || r == null) return null;
+            switch (mode)
+            {
+                case CostCalcModes.Kg: return r.KgPrice;
+                case CostCalcModes.Lump: return r.LumpSumPrice;
+                case CostCalcModes.Direct: return r.DirectProcessingCost;
+                default: return r.HourlyRate;
+            }
+        }
+
+        /// <summary>最小ロット比（%）：基準Lotの積み上げ単価に対する差。基準Lot自身や計算できないときは null。</summary>
+        public static double? DiscountPercent(double referencePrice, double price, bool isReference) =>
+            !isReference && referencePrice > 0 && price > 0 ? (price - referencePrice) / referencePrice * 100 : (double?)null;
+
         /// <summary>Lotの工程単価を1つ書き換える（そのLotの方式の項目だけ）。</summary>
         public static CostLotPattern SetRate(CostLotPattern pattern, int processIndex, string mode, double value)
         {
