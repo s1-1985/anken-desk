@@ -684,15 +684,47 @@ namespace AnkenDesk.App
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
             layout.Controls.Add(BuildHeader(), 0, 0);
             layout.Controls.Add(BuildTiles(), 0, 1);
-            layout.Controls.Add(BuildProjectDue(), 0, 2);
-            layout.Controls.Add(BuildPinned(), 0, 3);
-            layout.Controls.Add(BuildNewMail(), 0, 4);
-            layout.Controls.Add(BuildBackupReminder(), 0, 5);
+            // 帯（2〜5行目）は設定の並び順で置く（HOME_BANDS.md）。
+            _bandRows[HomeBands.ProjectDue] = new KeyValuePair<Control, RowStyle>(BuildProjectDue(), _projectDueRow!);
+            _bandRows[HomeBands.Pinned] = new KeyValuePair<Control, RowStyle>(BuildPinned(), _pinnedRow!);
+            _bandRows[HomeBands.NewMail] = new KeyValuePair<Control, RowStyle>(BuildNewMail(), _newMailRow!);
+            _bandRows[HomeBands.Backup] = new KeyValuePair<Control, RowStyle>(BuildBackupReminder(), _backupReminderRow!);
+            var bandRow = FirstBandRow;
+            foreach (var band in HomeBands.All) layout.Controls.Add(_bandRows[band.Key].Key, 0, bandRow++);
+            _homeLayout = layout;
+            ApplyBandOrder();
             layout.Controls.Add(BuildTabs(), 0, 6);
             layout.Controls.Add(BuildGrid(), 0, 7);
             layout.Controls.Add(BuildHomeActions(), 0, 8);
             main.Controls.Add(layout);
             return main;
+        }
+
+        private const int FirstBandRow = 2;
+        private readonly Dictionary<string, KeyValuePair<Control, RowStyle>> _bandRows = new Dictionary<string, KeyValuePair<Control, RowStyle>>();
+        private TableLayoutPanel? _homeLayout;
+        private string? _appliedBandOrder;
+
+        // 設定の並び順に、帯の行（コントロールと行の高さ）を入れ替える。高さは各Reloadが行のRowStyleに入れるので、行ごと動かす。
+        private void ApplyBandOrder()
+        {
+            if (_homeLayout == null || _bandRows.Count != HomeBands.All.Count) return;
+            IReadOnlyList<string> order;
+            try { order = HomeBands.Order(_services.Db); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { order = HomeBands.Order((string?)null); }
+            var joined = string.Join(",", order);
+            if (joined == _appliedBandOrder) return;
+            _appliedBandOrder = joined;
+            _homeLayout.SuspendLayout();
+            var row = FirstBandRow;
+            foreach (var key in order)
+            {
+                var band = _bandRows[key];
+                _homeLayout.RowStyles[row] = band.Value;
+                _homeLayout.SetRow(band.Key, row);
+                row++;
+            }
+            _homeLayout.ResumeLayout(true);
         }
 
         private Control BuildHomeActions()
@@ -1318,6 +1350,7 @@ namespace AnkenDesk.App
             ReloadProjectDue(today);
             if (dashboard)
             {
+                ApplyBandOrder();
                 ReloadPinned();
                 ReloadUnassignedDocuments();
                 ReloadNewMail();
