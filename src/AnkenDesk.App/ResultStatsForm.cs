@@ -71,6 +71,12 @@ namespace AnkenDesk.App
             AddProjectTab("営業案件の結果（得意先別）", _projectCustomer, true);
             AddProjectTab("営業案件の結果（種類別）", _projectKind, false);
             AddProjectTab("営業案件の理由・教訓", _lessons, false);
+            var openLesson = UiStyle.CreateButton("選んだ案件を開く", false, 180);
+            openLesson.Click += (s, e) => OpenLessonProject();
+            var lessonActions = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46 };
+            lessonActions.Controls.Add(openLesson);
+            _lessons.Parent!.Controls.Add(lessonActions);
+            _lessons.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; OpenLessonProject(); } };
             _lessons.DoubleClick += (s, e) =>
             {
                 if (_lessons.SelectedItems.Count == 1 && _lessons.SelectedItems[0].Tag is ClosedProject c)
@@ -101,6 +107,27 @@ namespace AnkenDesk.App
         }
 
         // 営業案件のタブ。上に注記（期間は完了日で絞ること）を付ける。
+        // 理由・教訓の一覧で選んだ営業案件の、案件画面を開く（PROJECT_CLOSURE.md）。
+        private void OpenLessonProject()
+        {
+            if (_lessons.SelectedItems.Count != 1 || !(_lessons.SelectedItems[0].Tag is ClosedProject c))
+            {
+                MessageBox.Show(this, "開く案件を1つ選んでください。", "営業案件の理由・教訓", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var id = c.Project.Id;
+            if (_services.Db.GetSalesProject(id) == null)
+            {
+                MessageBox.Show(this, "その案件は見つかりません。一覧を読み直してください。", "営業案件の理由・教訓", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var navigate = _services.NavigateToSalesProject;
+            if (navigate == null) return;
+            BeginInvoke(new Action(() => navigate(id))); // 押したボタンの画面を、その処理中に片づけない
+        }
+
         private void AddProjectTab(string title, ListView list, bool withOverall)
         {
             var page = new TabPage(title);
@@ -111,7 +138,7 @@ namespace AnkenDesk.App
                 Dock = DockStyle.Top,
                 Height = 26,
                 ForeColor = Color.FromArgb(90, 96, 100),
-                Text = "完了している営業案件を、完了日（最後に完了にした日）で期間を絞って数えます。成立率 = 成立 ÷（成立＋不成立）。" + (list == _lessons ? "ダブルクリックで全文。" : ""),
+                Text = "完了している営業案件を、完了日（最後に完了にした日）で期間を絞って数えます。成立率 = 成立 ÷（成立＋不成立）。" + (list == _lessons ? "ダブルクリックで全文。Enterか下のボタンで、その案件の画面を開く。" : ""),
             });
             if (withOverall)
             {

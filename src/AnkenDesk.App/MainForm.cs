@@ -99,6 +99,7 @@ namespace AnkenDesk.App
             _services.NavigateToMemory = OpenMemory;
             _services.NavigateToTodo = OpenTodo;
             _services.NavigateToProgress = OpenProgress;
+            _services.NavigateToSalesProject = id => OpenProjectHub(id, ProjectTab.Overview);
             _services.NavigateToConsultation = OpenConsultation;
             _services.NavigateToConsultationHistory = OpenConsultationHistory;
             _services.NavigateToCostScenario = (scenario, origin) => OpenCost(scenario.Kind, scenario, origin);
