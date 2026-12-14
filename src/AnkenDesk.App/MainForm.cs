@@ -685,12 +685,12 @@ namespace AnkenDesk.App
             layout.Controls.Add(BuildHeader(), 0, 0);
             layout.Controls.Add(BuildTiles(), 0, 1);
             // 帯（2〜5行目）は設定の並び順で置く（HOME_BANDS.md）。
-            _bandRows[HomeBands.ProjectDue] = new KeyValuePair<Control, RowStyle>(BuildProjectDue(), _projectDueRow!);
-            _bandRows[HomeBands.Pinned] = new KeyValuePair<Control, RowStyle>(BuildPinned(), _pinnedRow!);
-            _bandRows[HomeBands.NewMail] = new KeyValuePair<Control, RowStyle>(BuildNewMail(), _newMailRow!);
-            _bandRows[HomeBands.Backup] = new KeyValuePair<Control, RowStyle>(BuildBackupReminder(), _backupReminderRow!);
+            _bandControls[HomeBands.ProjectDue] = BuildProjectDue();
+            _bandControls[HomeBands.Pinned] = BuildPinned();
+            _bandControls[HomeBands.NewMail] = BuildNewMail();
+            _bandControls[HomeBands.Backup] = BuildBackupReminder();
             var bandRow = FirstBandRow;
-            foreach (var band in HomeBands.All) layout.Controls.Add(_bandRows[band.Key].Key, 0, bandRow++);
+            foreach (var band in HomeBands.All) layout.Controls.Add(_bandControls[band.Key], 0, bandRow++);
             _homeLayout = layout;
             ApplyBandOrder();
             layout.Controls.Add(BuildTabs(), 0, 6);
@@ -701,30 +701,59 @@ namespace AnkenDesk.App
         }
 
         private const int FirstBandRow = 2;
-        private readonly Dictionary<string, KeyValuePair<Control, RowStyle>> _bandRows = new Dictionary<string, KeyValuePair<Control, RowStyle>>();
+        private readonly Dictionary<string, Control> _bandControls = new Dictionary<string, Control>();
         private TableLayoutPanel? _homeLayout;
         private string? _appliedBandOrder;
 
-        // 設定の並び順に、帯の行（コントロールと行の高さ）を入れ替える。高さは各Reloadが行のRowStyleに入れるので、行ごと動かす。
+        // 設定の並び順に帯を置き直す。行の高さ（RowStyle）は行の位置に付いたままなので、
+        // 帯ごとの高さの参照先（_projectDueRow ほか）を新しい行に付け替え、今の高さも移す。
+        // RowStyleを別の行へ入れ直すことはできない（同じ表に属するRowStyleは入れ替え不可）。
         private void ApplyBandOrder()
         {
-            if (_homeLayout == null || _bandRows.Count != HomeBands.All.Count) return;
+            if (_homeLayout == null || _bandControls.Count != HomeBands.All.Count) return;
             IReadOnlyList<string> order;
             try { order = HomeBands.Order(_services.Db); }
             catch (Microsoft.Data.Sqlite.SqliteException) { order = HomeBands.Order((string?)null); }
             var joined = string.Join(",", order);
             if (joined == _appliedBandOrder) return;
             _appliedBandOrder = joined;
+            var heights = new Dictionary<string, float>();
+            foreach (var key in order) heights[key] = BandRowStyle(key)?.Height ?? 0;
             _homeLayout.SuspendLayout();
             var row = FirstBandRow;
             foreach (var key in order)
             {
-                var band = _bandRows[key];
-                _homeLayout.RowStyles[row] = band.Value;
-                _homeLayout.SetRow(band.Key, row);
+                var style = _homeLayout.RowStyles[row];
+                style.Height = heights[key];
+                SetBandRowStyle(key, style);
+                _homeLayout.SetRow(_bandControls[key], row);
                 row++;
             }
             _homeLayout.ResumeLayout(true);
+        }
+
+        private RowStyle? BandRowStyle(string key)
+        {
+            switch (key)
+            {
+                case HomeBands.ProjectDue: return _projectDueRow;
+                case HomeBands.Pinned: return _pinnedRow;
+                case HomeBands.NewMail: return _newMailRow;
+                case HomeBands.Backup: return _backupReminderRow;
+                default: throw new ArgumentException("ホームの帯の名前が違います：" + key, nameof(key));
+            }
+        }
+
+        private void SetBandRowStyle(string key, RowStyle style)
+        {
+            switch (key)
+            {
+                case HomeBands.ProjectDue: _projectDueRow = style; break;
+                case HomeBands.Pinned: _pinnedRow = style; break;
+                case HomeBands.NewMail: _newMailRow = style; break;
+                case HomeBands.Backup: _backupReminderRow = style; break;
+                default: throw new ArgumentException("ホームの帯の名前が違います：" + key, nameof(key));
+            }
         }
 
         private Control BuildHomeActions()
