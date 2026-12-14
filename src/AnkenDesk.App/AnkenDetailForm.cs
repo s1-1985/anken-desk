@@ -42,10 +42,12 @@ namespace AnkenDesk.App
         private readonly TabPage _tabFiles = new TabPage("ファイル");
         private readonly TabPage _tabSimilar = new TabPage("過去の類似案件");
         private readonly TabPage _tabChecks = new TabPage("チェック");
+        private readonly TabPage _tabCost = new TabPage("原価見積");
         private Form? _notesView;
         private Form? _galleryView;
         private Form? _similarView;
         private Form? _checksView;
+        private Form? _costView;
         private ToolStripMenuItem? _previewItem;
 
         // 経過の各行に対応する .msg のフルパス（無い行はnull）。行をダブルクリックして開く。
@@ -253,6 +255,7 @@ namespace AnkenDesk.App
             _tabs.Font = new Font("BIZ UDPGothic", 11F);
             _tabs.Padding = new Point(18, 6);
             _tabs.Controls.AddRange(new Control[] { _tabCompare, _tabHistory, _tabNotes, _tabFiles, _tabSimilar, _tabChecks });
+            if (_services.NavigateToNewCostScenario != null) _tabs.Controls.Add(_tabCost); // 本体の中で開いたときだけ（原価見積の画面を本体に重ねて開くため）
             _tabs.SelectedIndexChanged += (s, e) => EnsureTab();
 
             var tabHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 0, 16, 4) };
@@ -351,6 +354,12 @@ namespace AnkenDesk.App
             {
                 BuildChecksTab();
             }
+            else if (tab == _tabCost)
+            {
+                // 開くたびに作り直す（原価見積の画面から戻ったときも、最新の一覧になる）
+                var projectId = _services.Db.ListQuoteProjectLinks().TryGetValue(_ankenId, out var p) ? p : (Guid?)null;
+                ReplaceView(ref _costView, _tabCost, new CostScenarioListForm(_services, CostOrigin.ForQuote(_anken, projectId)));
+            }
 
             if (tab != _tabNotes)
             {
@@ -399,6 +408,13 @@ namespace AnkenDesk.App
         }
 
         // ---- 表示 ----
+
+        /// <summary>原価見積などの画面から戻ったとき。見積を読み直し、原価見積のタブを見ていれば一覧を作り直す。</summary>
+        public void RefreshAfterReturn()
+        {
+            Reload();
+            if (!IsDisposed && _tabs.SelectedTab == _tabCost) EnsureTab();
+        }
 
         private void Reload()
         {

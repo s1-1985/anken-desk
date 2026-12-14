@@ -383,10 +383,19 @@ namespace AnkenDesk.App
             return true;
         }
 
-        /// <summary>新しい新旧比較の営業案件を、あらかじめ選んでおく（案件画面から作るとき）。</summary>
-        public void PresetProject(Guid projectId)
+        /// <summary>白紙の新旧比較に、ひも付け先と品番・品名を入れておく（案件画面・見積詳細から作るとき）。新旧の両方に入れる。</summary>
+        public void PresetNew(CostOrigin origin)
         {
-            LoadProjects(projectId);
+            _ankenId = origin.AnkenId;
+            foreach (var est in new[] { _oldPanel.Estimate, _newPanel.Estimate })
+            {
+                if (origin.PartNumber.Length > 0) est.PartNumber = origin.PartNumber;
+                if (origin.PartName.Length > 0) est.PartName = origin.PartName;
+            }
+
+            LoadProjects(origin.ProjectId);
+            BindCommon();
+            RefreshAll();
             SetDirty(_dirty);
         }
 

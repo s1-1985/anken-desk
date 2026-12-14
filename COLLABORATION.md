@@ -40,6 +40,18 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：原価見積と見積詳細の連携（段階5）
+
+- **Yasuの指示**：見積詳細から原価見積を作る・開く入口を進める（承認済み）。
+- **やったこと**：
+  - App：見積詳細のタブ「原価見積」（本体の中で開いたときだけ）。段階4の `ProjectCostForm` を `CostScenarioListForm` に改名し、`CostOrigin`（営業案件か見積か、品番・品名、戻るボタンの文字）で両方に使う。`ICostScenarioView.PresetProject` を `PresetNew(CostOrigin)` に変え、品番・品名・見積のひも付け（`_ankenId`）も入れる。`AppServices.NavigateToCostScenario`・`NavigateToNewCostScenario` の引数を `CostOrigin` に。`MainForm.RefreshCurrent` が見積詳細に戻ったとき `RefreshAfterReturn` を呼ぶ。
+  - Core：`AnkenDb.ListCostScenariosForAnken`。
+- **変えていないもの**：DB（版14のまま）、見積詳細の既存のタブ・ボタン、原価見積を左メニューから開いたときの動き。
+- **検証（Claude環境）**：Coreテスト667件中654成功・13失敗（テンプレート関連）。既存の成否は全件一致（見積ごとの一覧の確かめは既存のテストに追加。絞り込みを一時的に壊すとそのテストが失敗することを確かめた）。Monoで本体から動かした（MainFormの `DpiChangedAfterParent` は試験用のコピーでだけ外した）。Windows実機は未確認。
+- **次の担当への注意**：
+  - 「別名で保存」は見積のひも付けを引き継がない（段階2からの動き）。ひも付けを外す・付け替える画面はまだ無い。
+  - `MainForm.RefreshCurrent` は、見積詳細に戻ったときに `AnkenDetailForm.RefreshAfterReturn`（見積の読み直し）を呼ぶようになった。ほかの画面から見積詳細へ戻るときも同じ。
+
 ### 2026-12-14 Claude：原価見積と案件画面の連携（段階4）
 
 - **Yasuの指示**：EstiCompare移植のあと、案件画面との連携を進める（承認済み）。

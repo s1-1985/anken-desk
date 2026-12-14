@@ -123,9 +123,10 @@ namespace AnkenDesk.App
             SetDirty(false);
         }
 
-        /// <summary>新しい保存データの営業案件を、あらかじめ選んでおく（案件画面から作るとき）。未変更のまま。</summary>
-        public void PresetProject(Guid projectId)
+        /// <summary>新しい保存データのひも付け先（営業案件・見積）を、あらかじめ入れておく（案件画面・見積詳細から作るとき）。未変更のまま。</summary>
+        public void PresetLink(Guid? projectId, long? ankenId)
         {
+            _ankenId = ankenId;
             LoadProjects(projectId);
             SetDirty(Dirty);
         }

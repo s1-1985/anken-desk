@@ -1063,8 +1063,15 @@ namespace AnkenDesk.App
             return true;
         }
 
-        /// <summary>新しい複数Lot見積の営業案件を、あらかじめ選んでおく（案件画面から作るとき）。</summary>
-        public void PresetProject(Guid projectId) => _bar.PresetProject(projectId);
+        /// <summary>白紙の複数Lot見積に、ひも付け先と品番・品名を入れておく（案件画面・見積詳細から作るとき）。</summary>
+        public void PresetNew(CostOrigin origin)
+        {
+            if (origin.PartNumber.Length > 0) _base.PartNumber = origin.PartNumber;
+            if (origin.PartName.Length > 0) _base.PartName = origin.PartName;
+            BindBase();
+            Rebuild();
+            _bar.PresetLink(origin.ProjectId, origin.AnkenId);
+        }
 
         private void NewSheet()
         {
