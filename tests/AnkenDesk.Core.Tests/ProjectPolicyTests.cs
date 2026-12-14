@@ -116,7 +116,7 @@ namespace AnkenDesk.Core.Tests
             => Assert.Equal(expected, ProjectPolicy.NeedsReason(oldS, newS, oldC, newC));
 
         [Fact]
-        public void A_schema_14_database_and_backup_upgrade_to_15_with_empty_strategy_and_no_history()
+        public void A_schema_14_database_and_backup_upgrade_with_empty_strategy_and_no_history()
         {
             using (var t = new TempDir())
             {
@@ -147,7 +147,7 @@ namespace AnkenDesk.Core.Tests
                     db.UpdateSalesProject(p.Id, p.Revision, p.Name, p.Kind, p.Purpose, "ダミー戦略", "", "", false, null, null, Now);
                     Assert.Single(db.ListPolicyChanges(id));
                 }
-                Assert.Equal(15L, Scalar(dbPath, "PRAGMA user_version"));
+                Assert.Equal(16L, Scalar(dbPath, "PRAGMA user_version"));
 
                 var result = WorkspaceBackup.Restore(package, restores, "restored");
                 var restoredDb = Path.Combine(result.DataDirectory, "anken.db");
@@ -156,7 +156,7 @@ namespace AnkenDesk.Core.Tests
                     Assert.Equal("", db.GetSalesProject(id)!.Strategy);
                     Assert.Empty(db.ListPolicyChanges(id));
                 }
-                Assert.Equal(15L, Scalar(restoredDb, "PRAGMA user_version"));
+                Assert.Equal(16L, Scalar(restoredDb, "PRAGMA user_version"));
             }
         }
 

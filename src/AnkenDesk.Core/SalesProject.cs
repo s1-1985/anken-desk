@@ -16,6 +16,9 @@ namespace AnkenDesk.Core
 
         /// <summary>制約・前提。schema 15以降。</summary>
         public string Constraints { get; internal set; } = "";
+
+        /// <summary>案件のフォルダ（Work spaceからの相対パス）。空はまだ作っていない。schema 16以降。</summary>
+        public string FolderPath { get; internal set; } = "";
         public bool IsClosed { get; internal set; }
         public long Revision { get; internal set; }
         public DateTimeOffset CreatedAt { get; internal set; }

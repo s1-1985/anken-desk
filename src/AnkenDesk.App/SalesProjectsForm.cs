@@ -27,6 +27,10 @@ namespace AnkenDesk.App
         private readonly Label _state = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         private readonly Button _closeOrReopen = UiStyle.CreateButton("完了にする…", false, 170);
         private readonly Button _pin = UiStyle.CreateButton("☆ ホームに固定", false, 190);
+        private readonly Label _folder = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+        private readonly Button _makeFolder = UiStyle.CreateButton("フォルダを作る…", false, 160);
+        private readonly Button _openFolder = UiStyle.CreateButton("フォルダを開く", false, 150);
+        private readonly Button _addFolder = UiStyle.CreateButton("フォルダを足す…", false, 150);
         private readonly DataGridView _events = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
             AllowUserToDeleteRows = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             AutoGenerateColumns = false, RowHeadersVisible = false, AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells };
@@ -141,7 +145,7 @@ namespace AnkenDesk.App
             }, 115));
             upper.Controls.Add(selection, 0, 0);
 
-            var editor = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 8 };
+            var editor = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 9 };
             editor.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
             editor.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
@@ -151,6 +155,7 @@ namespace AnkenDesk.App
             editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
             editor.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
             editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
             editor.Controls.Add(Caption("案件名"), 0, 0); editor.Controls.Add(_name, 1, 0);
             var customerRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = new Padding(0) };
@@ -176,7 +181,8 @@ namespace AnkenDesk.App
             saveRow.Controls.Add(_closeOrReopen);
             _pin.Click += (s, e) => Run(TogglePin);
             saveRow.Controls.Add(_pin);
-            editor.Controls.Add(saveRow, 1, 7);
+            editor.Controls.Add(Caption("フォルダ"), 0, 7); editor.Controls.Add(BuildFolderRow(), 1, 7);
+            editor.Controls.Add(saveRow, 1, 8);
             upper.Controls.Add(editor, 1, 0);
             root.Controls.Add(upper, 0, 1);
             root.Controls.Add(_current, 0, 2);
@@ -294,6 +300,7 @@ namespace AnkenDesk.App
             _strategy.Text = project?.Strategy ?? "";
             _constraints.Text = project?.Constraints ?? "";
             ShowState(project);
+            ShowFolder(project);
             BindCustomers(project == null ? _defaultCustomer : project.CustomerId);
             var isChild = project?.ParentId.HasValue == true;
             _customer.Enabled = !isChild;
@@ -788,6 +795,70 @@ namespace AnkenDesk.App
             try { action(); }
             catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is Microsoft.Data.Sqlite.SqliteException)
             { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            { MessageBox.Show(this, "フォルダを作れませんでした。\r\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        // ---- 案件のフォルダ（DECISIONS.md 05、PROJECT_FOLDERS.md） ----
+
+        private Control BuildFolderRow()
+        {
+            var row = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, Margin = new Padding(0) };
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+            row.Controls.Add(_folder, 0, 0);
+            _makeFolder.Click += (s, e) => Run(MakeFolder);
+            _openFolder.Click += (s, e) => Run(OpenFolder);
+            _addFolder.Click += (s, e) => Run(AddFolder);
+            row.Controls.Add(_makeFolder, 1, 0);
+            row.Controls.Add(_openFolder, 2, 0);
+            row.Controls.Add(_addFolder, 3, 0);
+            return row;
+        }
+
+        private void ShowFolder(SalesProject? project)
+        {
+            var has = project != null && project.FolderPath.Length > 0;
+            _folder.Text = project == null ? "（保存すると作れます）" : has ? project.FolderPath : "未作成（「フォルダを作る…」で作ります）";
+            _makeFolder.Visible = !has;
+            _openFolder.Visible = has;
+            _addFolder.Visible = has;
+            _makeFolder.Enabled = project != null;
+        }
+
+        private void MakeFolder()
+        {
+            if (_active == null) throw new InvalidOperationException("先に案件を保存してください。");
+            if (HasPendingInput) throw new InvalidOperationException("保存していない変更があります。先に「保存」してから、フォルダを作ってください。");
+            var root = _services.WorkspaceRoot;
+            var plan = _services.Db.PlanProjectFolder(_active.Id, root);
+            var subs = plan.Subfolders.Count == 0 ? "（なし。種類「" + _active.Kind + "」の雛形は「種類の登録…」で登録できます）" : string.Join("、", plan.Subfolders);
+            var text = (plan.AlreadyExists ? "次のフォルダは既にあります。この案件のフォルダとして使います（中のファイルは変えません）。" : "次のフォルダを作ります。")
+                + "\r\n\r\n" + plan.FullPath + "\r\n\r\n中に作るフォルダ：" + subs
+                + "\r\n\r\nあとで案件名を変えても、フォルダの名前は変わりません。よろしいですか？";
+            if (MessageBox.Show(this, text, "フォルダを作る", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            _services.Db.CreateProjectFolder(plan, root);
+            _active = _services.Db.GetSalesProject(_active.Id);
+            ShowFolder(_active);
+        }
+
+        private void OpenFolder()
+        {
+            if (_active == null || _active.FolderPath.Length == 0) throw new InvalidOperationException("この案件のフォルダはまだありません。");
+            var full = ProjectFolders.FullPath(_services.WorkspaceRoot, _active.FolderPath);
+            if (!System.IO.Directory.Exists(full)) throw new InvalidOperationException("フォルダが見つかりません。\r\n" + full);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + full + "\"") { UseShellExecute = true });
+        }
+
+        private void AddFolder()
+        {
+            if (_active == null || _active.FolderPath.Length == 0) throw new InvalidOperationException("この案件のフォルダはまだありません。");
+            var name = CostPrompt.Show(this, "フォルダを足す", "案件のフォルダの中に作るフォルダの名前", "", "作る", "名前を入力してください。");
+            if (name == null) return;
+            var made = _services.Db.AddProjectSubfolder(_active.Id, _services.WorkspaceRoot, name);
+            MessageBox.Show(this, "フォルダを作りました。\r\n" + made, "フォルダを足す", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private static FlowLayoutPanel Actions() => new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 96, AutoScroll = true };

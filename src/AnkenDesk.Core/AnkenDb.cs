@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 15;
+        private const int SchemaVersion = 16;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -630,6 +630,17 @@ namespace AnkenDesk.Core
                         + "old_text TEXT NOT NULL, new_text TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)");
                     Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_sales_project_policy_change_project ON sales_project_policy_change(project_id)");
                     Exec(conn, tx, "PRAGMA user_version = 15");
+                }
+
+                if (version < 16)
+                {
+                    // 営業案件のフォルダ（DECISIONS.md 05、PROJECT_FOLDERS.md）。種類ごとのフォルダの雛形と、作ったフォルダの場所。
+                    // フォルダは本人が「フォルダを作る」を押したときだけ作る。移行ではフォルダを作らない。
+                    if (!HasColumn(conn, tx, "project_kind", "folder_template"))
+                        Exec(conn, tx, "ALTER TABLE project_kind ADD COLUMN folder_template TEXT NOT NULL DEFAULT ''");
+                    if (!HasColumn(conn, tx, "sales_project", "folder_path"))
+                        Exec(conn, tx, "ALTER TABLE sales_project ADD COLUMN folder_path TEXT NOT NULL DEFAULT ''");
+                    Exec(conn, tx, "PRAGMA user_version = 16");
                 }
                 tx.Commit();
             }

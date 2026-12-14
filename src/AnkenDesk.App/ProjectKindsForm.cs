@@ -15,6 +15,9 @@ namespace AnkenDesk.App
         private readonly AppServices _services;
         private readonly ListBox _list = new ListBox { Left = 16, Top = 44, Width = 300, Height = 330, IntegralHeight = false };
         private readonly TextBox _name = new TextBox { Left = 16, Top = 388, Width = 300, MaxLength = 100 };
+        // 種類ごとのフォルダの雛形（DECISIONS.md 05）。1行に1つのフォルダ名。
+        private readonly TextBox _template = new TextBox { Left = 500, Top = 70, Width = 340, Height = 270, Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true };
+        private readonly Label _templateCaption = new Label { Left = 500, Top = 44, Width = 340, Height = 24 };
         private readonly System.Collections.Generic.List<(string Old, string New)> _renames = new System.Collections.Generic.List<(string Old, string New)>();
 
         public ProjectKindsForm(AppServices services)
@@ -22,13 +25,21 @@ namespace AnkenDesk.App
             _services = services;
             UiStyle.Apply(this);
             Text = "案件の種類の登録";
-            ClientSize = new Size(500, 500);
+            ClientSize = new Size(860, 500);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;
             MaximizeBox = false;
 
             var help = new Label { Text = "種類は、案件の「種別」の候補になります。上から順に並びます。", Left = 16, Top = 12, Width = 470, Height = 26 };
-            _list.SelectedIndexChanged += (s, e) => _name.Text = _list.SelectedItem as string ?? "";
+            _list.SelectedIndexChanged += (s, e) => { _name.Text = _list.SelectedItem as string ?? ""; ShowTemplate(); };
+            var templateHelp = new Label { Left = 500, Top = 346, Width = 340, Height = 88,
+                Text = "この種類の案件で「フォルダを作る…」を押したとき、案件のフォルダの中に作るフォルダです（1行に1つ）。作ったフォルダは、雛形を変えても変わりません。" };
+            var saveTemplate = Button("雛形を保存", false, 690, 440, () =>
+            {
+                var kind = Selected();
+                _services.Db.SetProjectKindFolderTemplate(kind, _template.Text);
+                return kind;
+            });
 
             var add = Button("追加", true, 330, 44, () => _services.Db.AddProjectKind(_name.Text));
             var rename = Button("名前を変更", false, 330, 92, () =>
@@ -56,7 +67,7 @@ namespace AnkenDesk.App
             close.Click += (s, e) => Close();
             CancelButton = close;
 
-            Controls.AddRange(new Control[] { help, _list, _name, add, rename, delete, up, down, close });
+            Controls.AddRange(new Control[] { help, _list, _name, add, rename, delete, up, down, close, _templateCaption, _template, templateHelp, saveTemplate });
             Load += (s, e) => Reload(null);
         }
 
@@ -70,6 +81,14 @@ namespace AnkenDesk.App
             }
 
             return result;
+        }
+
+        private void ShowTemplate()
+        {
+            var kind = _list.SelectedItem as string;
+            _template.Enabled = kind != null;
+            _templateCaption.Text = kind == null ? "フォルダの雛形（種類を選ぶ）" : "「" + kind + "」のフォルダの雛形";
+            _template.Text = kind == null ? "" : string.Join("\r\n", _services.Db.GetProjectKindFolderTemplate(kind));
         }
 
         private string Selected() => _list.SelectedItem as string ?? throw new InvalidOperationException("一覧から種類を選んでください。");
@@ -118,6 +137,7 @@ namespace AnkenDesk.App
             var index = select == null ? -1 : kinds.ToList().IndexOf(select);
             if (index >= 0) _list.SelectedIndex = index;
             else _name.Text = "";
+            ShowTemplate();
         }
     }
 }

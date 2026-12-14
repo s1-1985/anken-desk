@@ -361,10 +361,10 @@ namespace AnkenDesk.Core
             + "p.parent_id,p.customer_id,COALESCE(u.name,''),p.due_date,"
             + "(SELECT COUNT(*) FROM sales_project ch WHERE ch.parent_id=p.id),"
             + "(SELECT COUNT(*) FROM project_part pp WHERE pp.project_id=p.id),"
-            + "p.strategy,p.constraint_text "
+            + "p.strategy,p.constraint_text,p.folder_path "
             + "FROM sales_project p LEFT JOIN customer u ON u.id=p.customer_id";
 
-        // ProjectSelectの全列（0〜16）を読む。
+        // ProjectSelectの全列（0〜17）を読む。
         private static SalesProject ReadProject(SqliteDataReader reader)
         {
             var project = ReadProjectBase(reader);
@@ -376,6 +376,7 @@ namespace AnkenDesk.Core
             project.PartCount = reader.GetInt32(14);
             project.Strategy = reader.GetString(15);
             project.Constraints = reader.GetString(16);
+            project.FolderPath = reader.GetString(17);
             return project;
         }
 
