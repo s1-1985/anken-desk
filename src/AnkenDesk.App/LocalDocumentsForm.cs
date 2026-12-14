@@ -50,6 +50,7 @@ namespace AnkenDesk.App
             layout.Controls.Add(drop, 0, 0);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
             actions.Controls.Add(Button("ファイルを取り込む", Browse, 190));
+            if (_scope != null) actions.Controls.Add(Button("案件のフォルダから取り込む…", ImportFromProjectFolder, 260)); // PROJECT_FOLDER_INTAKE.md
             actions.Controls.Add(Button("読み直す", Reload, 120));
             actions.Controls.Add(Button("中断処理・整合性を確認", Recover, 230));
             actions.Controls.Add(_onlyUnassigned);
@@ -131,6 +132,41 @@ namespace AnkenDesk.App
             });
             Reload();
             if (failures.Count > 0) MessageBox.Show(this, string.Join("\r\n", failures), "取込・分類の確認事項", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        // 営業案件のフォルダ（Work space＼_営業案件＼…）に置いたファイルのうち、まだ取り込んでいないものを取り込み、この案件の資料にする。
+        private void ImportFromProjectFolder()
+        {
+            var id = Project().Id;
+            var project = _services.Db.GetSalesProject(id) ?? throw new InvalidOperationException("案件が見つかりません。"); // フォルダの場所は最新を読む
+            var root = _services.WorkspaceRoot;
+            var others = new List<string>();
+            foreach (var p in _services.Db.ListSalesProjects().Where(p => p.Id != id && p.FolderPath.Length > 0))
+            {
+                try { others.Add(ProjectFolders.FullPath(root, p.FolderPath)); }
+                catch (InvalidOperationException) { } // Work spaceの外を指す記録は、比べる必要がない
+            }
+            var plan = Background.Run(this, "案件のフォルダの中を確かめています（まだ取り込みません）。", () => ProjectFolderIntake.Plan(Store(), project, root, others));
+            var skipped = plan.Items.Where(i => !i.WillImport).GroupBy(i => i.Status).Select(g => g.Key + " " + g.Count() + "件").ToList();
+            var summary = "フォルダ：" + plan.FolderPath + "\r\n"
+                + (skipped.Count > 0 ? "取り込まない：" + string.Join("・", skipped) + "\r\n" : "")
+                + (plan.Excluded.Count > 0 ? "読まなかった：" + plan.Excluded.Count + "件（一時ファイル・隠しファイル・リンク・中の案件のフォルダなど）\r\n" : "")
+                + (plan.Truncated ? "▲ ファイルが" + ProjectFolderIntake.MaxFiles + "件を超えたため、途中までしか数えていません。\r\n" : "");
+            if (plan.ImportCount == 0)
+            {
+                MessageBox.Show(this, "取り込むファイルはありません。\r\n\r\n" + summary, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var list = plan.Items.Where(i => i.WillImport).Take(20).Select(i => "・" + i.RelativePath + "（" + i.Status + "／分類：" + i.Category + "）");
+            var more = plan.ImportCount > 20 ? "\r\n…ほか" + (plan.ImportCount - 20) + "件" : "";
+            if (MessageBox.Show(this, plan.ImportCount + "件を資料の保管庫へ取り込み、「" + project.Name + "」の資料にしますか？\r\n元のファイルは動かさず、変更もしません。\r\n\r\n"
+                + string.Join("\r\n", list) + more + "\r\n\r\n" + summary, Text,
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            var result = Background.Run(this, "案件のフォルダから原本を保全しています。", () => ProjectFolderIntake.Import(Store(), project, plan, DateTimeOffset.Now));
+            Reload();
+            _status.Text = "案件のフォルダから " + result.Imported + "件取り込んだ。分類は「関連付け・分類」で直せる。" + (result.Errors.Count > 0 ? "\r\n▲ 確認が要るもの " + result.Errors.Count + "件" : "");
+            if (result.Errors.Count > 0)
+                MessageBox.Show(this, string.Join("\r\n", result.Errors.Take(30)) + (result.Errors.Count > 30 ? "\r\n…ほか" + (result.Errors.Count - 30) + "件" : ""),
+                    "取り込みの確認事項", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         private void Reload()
         {

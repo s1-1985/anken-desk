@@ -17,6 +17,12 @@ namespace AnkenDesk.Core
             using (_files.Lock()) return CurrentAssignments(ReadAssignments()).Where(a => a.Active).ToList();
         }
 
+        /// <summary>各資料と案件の今の関連。本人が外した関連（Active=false）も含める。取り込み直しで外した関連を戻さないために使う。</summary>
+        public IReadOnlyList<DocumentAssignment> ListAssignmentsIncludingRemoved()
+        {
+            using (_files.Lock()) return CurrentAssignments(ReadAssignments()).ToList();
+        }
+
         /// <summary>新しい関連/分類、または訂正を追記する。同じ関連の再実行ではイベントを増やさない。</summary>
         public void Assign(string receiptId, SalesProject project, string category, string reason, DateTimeOffset now)
         { ChangeAssignment(receiptId, project, category, reason, now, true); }
