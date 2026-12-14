@@ -52,6 +52,16 @@ public static class W {
         foreach (var h in Children(parent)) { var t = Text(h); if (IsWindowVisible(h) && t.Length > 0) parts.Add(t); }
         return string.Join(" / ", parts);
     }
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
+    public static List<IntPtr> VisibleTabs(IntPtr parent) {
+        var list = new List<IntPtr>();
+        foreach (var h in Children(parent)) if (IsWindowVisible(h) && Class(h).IndexOf("SysTabControl32", StringComparison.OrdinalIgnoreCase) >= 0) list.Add(h);
+        return list;
+    }
+    static int Ask(IntPtr h, uint m) { IntPtr r; if (SendMessageTimeout(h, m, IntPtr.Zero, IntPtr.Zero, 2, 3000, out r) == IntPtr.Zero) return -2; return (int)r.ToInt64(); }
+    public static int TabCount(IntPtr h) { return Ask(h, 0x1304); }   // TCM_GETITEMCOUNT
+    public static int CurTab(IntPtr h) { return Ask(h, 0x130B); }     // TCM_GETCURSEL
+    public static void SelectTab(IntPtr h, int i) { PostMessage(h, 0x1330, new IntPtr(i), IntPtr.Zero); }   // TCM_SETCURFOCUS（選んだことを画面へ知らせる）
     public static void Click(IntPtr h) { PostMessage(h, 0x00F5, IntPtr.Zero, IntPtr.Zero); }
     public static void Close(IntPtr h) { PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
     public static bool Shot(IntPtr h, string path) {
@@ -84,6 +94,31 @@ function Dialogs([int]$processId, [IntPtr]$main, [string]$step) {
         [W]::Close($h); Start-Sleep -Milliseconds 800
     }
     return $n
+}
+
+# 見えているタブを順に開いて写し、元のタブへ戻す。開いたときに中の画面を作るタブが多いので、落ちないかを見る。
+# 入れ子のタブ（タブの中のタブ）は、外側を元へ戻したあとで回る。
+function WalkTabs([IntPtr]$main, [string]$step) {
+    $k = 0
+    foreach ($t in [W]::VisibleTabs($main)) {
+        $k++
+        if ($p.HasExited) { return }
+        if (-not [W]::IsWindowVisible($t)) { continue }
+        $count = [W]::TabCount($t); $start = [W]::CurTab($t)
+        if ($count -lt 2 -or $start -lt 0) { continue }
+        for ($i = 0; $i -lt $count; $i++) {
+            if ($i -eq $start) { continue }
+            [W]::SelectTab($t, $i); Start-Sleep -Seconds 2
+            if ($p.HasExited) { $problems.Add("$step のタブ$($i + 1)を開いたらアプリが終了した（終了コード $($p.ExitCode)）"); return }
+            $name = '{0}-tabs{1}-{2}' -f $step, $k, ($i + 1)
+            $cur = [W]::CurTab($t)
+            if ($cur -ne $i) { $problems.Add("$step のタブ$($i + 1)に切り替わらない（いまの番号 $($cur + 1)）") }
+            Shot $main $name
+            Dialogs $p.Id $main $name | Out-Null
+        }
+        [W]::SelectTab($t, $start); Start-Sleep -Seconds 1
+        Note "$step : タブの組$k（$count 枚）を順に開いた"
+    }
 }
 
 # 借りたWindowsは毎回まっさらなので、既定のデータ（空）で起動する。--data-dir は既存のデータしか受け付けない。
@@ -160,9 +195,9 @@ if ($main -ne [IntPtr]::Zero) {
     # 押すのは開く・読み直すだけ。保存・削除・書き出し・外部接続・一括処理は押さない。
     if ($DataDir) {
         $actions = @(
-            @('ホーム（要対応）', 'ダミー案件A 筐体の見直し', '40-固定した案件を開く'),
+            @('ホーム（要対応）', 'ダミー案件A 筐体の見直し', '40-固定した案件を開く', 'tabs'),
             @('ホーム（要対応）', '期限の近い案件を見る', '41-期限の近い案件'),
-            @('案件一覧', '案件を開く', '42-案件を開く'),
+            @('案件一覧', '案件を開く', '42-案件を開く', 'tabs'),
             @('調達先マスター', '調達先の実績を見る', '43-調達先の実績'),
             @('営業案件', '読み直す', '44-営業案件を読み直す')
         )
@@ -179,6 +214,22 @@ if ($main -ne [IntPtr]::Zero) {
             Shot $main $a[2]
             Dialogs $p.Id $main $a[2] | Out-Null
             Note "$($a[2]) : 押した"
+            if ($a.Count -gt 3) { WalkTabs $main $a[2] }
+        }
+        # タブのある画面は、タブもすべて開く
+        $tabScreens = @(
+            @('見積の新旧比較（原価内訳）', '45-見積の新旧比較'),
+            @('AI相談（手動連携）', '46-AI相談'),
+            @('勝敗・粗利の集計', '47-勝敗粗利の集計'),
+            @('得意先・種別', '48-得意先種別')
+        )
+        foreach ($t in $tabScreens) {
+            if ($p.HasExited) { $problems.Add("$($t[1]) の前にアプリが終了した（終了コード $($p.ExitCode)）"); break }
+            $nav = [W]::FindButton($main, $t[0])
+            if ($nav -eq [IntPtr]::Zero) { $problems.Add("$($t[0]) のボタンが見つからない"); continue }
+            [W]::Click($nav); Start-Sleep -Seconds 3
+            Dialogs $p.Id $main ($t[1] + '-nav') | Out-Null
+            WalkTabs $main $t[1]
         }
     }
     if (-not $p.HasExited) { $p.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3; if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force } }
