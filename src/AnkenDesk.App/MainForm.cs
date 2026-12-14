@@ -527,7 +527,39 @@ namespace AnkenDesk.App
         private Control BuildNav()
         {
             // 左メニューの幅。最長の「見積書メールを品番へ取り込む」（太字の選択時）が1行に収まるように、250から290へ広げた（2026-12-11）。
-            var nav = new Panel { Dock = DockStyle.Left, Width = 290, BackColor = Color.White, Padding = new Padding(12), AutoScroll = true };
+            // 狭い画面では、上の「« メニューを畳む」で細くして表に幅を回せる（2026-12-14、NavMenu）。
+            var outer = new Panel { Dock = DockStyle.Left, Width = NavMenu.ExpandedWidth, BackColor = Color.White };
+            var nav = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(12, 0, 12, 12), AutoScroll = true };
+            var toggle = new Button
+            {
+                Dock = DockStyle.Top,
+                Height = 34,
+                FlatStyle = FlatStyle.Flat,
+                TextAlign = ContentAlignment.MiddleLeft,
+                ForeColor = Color.FromArgb(90, 96, 100),
+                BackColor = Color.White,
+                TabStop = false,
+            };
+            toggle.FlatAppearance.BorderSize = 0;
+            var tips = new ToolTip();
+            void ApplyNav(bool collapsed)
+            {
+                nav.Visible = !collapsed;
+                outer.Width = collapsed ? NavMenu.CollapsedWidth : NavMenu.ExpandedWidth;
+                toggle.Text = collapsed ? "»" : "« メニューを畳む";
+                toggle.TextAlign = collapsed ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
+                tips.SetToolTip(toggle, collapsed ? "メニューを広げる" : "メニューを畳んで、表に幅を回す");
+            }
+            bool initial;
+            try { initial = NavMenu.IsCollapsed(_services.Db); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { initial = false; }
+            toggle.Click += (s, e) =>
+            {
+                var collapsed = nav.Visible;
+                ApplyNav(collapsed);
+                try { NavMenu.Set(_services.Db, collapsed); }
+                catch (Microsoft.Data.Sqlite.SqliteException) { /* 覚えておけなくても、畳む・広げるはできる */ }
+            };
 
             var brand = new Label
             {
@@ -597,7 +629,10 @@ namespace AnkenDesk.App
             nav.Controls.Add(spacer);
             nav.Controls.Add(sub);
             nav.Controls.Add(brand);
-            return nav;
+            outer.Controls.Add(nav);
+            outer.Controls.Add(toggle); // Dock Top：あとから足したので一番上
+            ApplyNav(initial);
+            return outer;
         }
 
         // 本体の表示を切り替えるメニュー（別の窓は開かない）。選ばれている間は、色と太字で示す。
