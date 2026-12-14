@@ -156,6 +156,31 @@ if ($main -ne [IntPtr]::Zero) {
         $b = [W]::FindButton($main, 'ホーム（要対応）')
         if ($b -ne [IntPtr]::Zero) { [W]::Click($b); Start-Sleep -Seconds 2; Dialogs $p.Id $main '31' | Out-Null; Shot $main '31-home-again' }
     }
+    # ダミーデータの回だけ：画面の中のボタンをいくつか押して、落ちないかを見る。
+    # 押すのは開く・読み直すだけ。保存・削除・書き出し・外部接続・一括処理は押さない。
+    if ($DataDir) {
+        $actions = @(
+            @('ホーム（要対応）', 'ダミー案件A 筐体の見直し', '40-固定した案件を開く'),
+            @('ホーム（要対応）', '期限の近い案件を見る', '41-期限の近い案件'),
+            @('案件一覧', '案件を開く', '42-案件を開く'),
+            @('調達先マスター', '調達先の実績を見る', '43-調達先の実績'),
+            @('営業案件', '読み直す', '44-営業案件を読み直す')
+        )
+        foreach ($a in $actions) {
+            if ($p.HasExited) { $problems.Add("$($a[2]) の前にアプリが終了した（終了コード $($p.ExitCode)）"); break }
+            $nav = [W]::FindButton($main, $a[0])
+            if ($nav -eq [IntPtr]::Zero) { $problems.Add("$($a[0]) のボタンが見つからない"); continue }
+            [W]::Click($nav); Start-Sleep -Seconds 3
+            Dialogs $p.Id $main ($a[2] + '-nav') | Out-Null
+            $b = [W]::FindButton($main, $a[1])
+            if ($b -eq [IntPtr]::Zero) { Note "$($a[2]) : 「$($a[1])」が見つからない"; $problems.Add("「$($a[1])」のボタンが見つからない"); continue }
+            [W]::Click($b); Start-Sleep -Seconds 3
+            if ($p.HasExited) { $problems.Add("「$($a[1])」を押したらアプリが終了した（終了コード $($p.ExitCode)）"); break }
+            Shot $main $a[2]
+            Dialogs $p.Id $main $a[2] | Out-Null
+            Note "$($a[2]) : 押した"
+        }
+    }
     if (-not $p.HasExited) { $p.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3; if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force } }
 }
 
