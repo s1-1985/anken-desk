@@ -40,6 +40,15 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：営業案件のフォルダ、レビュー指摘3件の修正
+
+- **きっかけ**：PR #79（マージ済み）へのCodexの指摘（P2×3）。Yasuの「どんどん進めて」で修正。
+- **やったこと**：`ProjectFolders.CheckNoLinks`（Work spaceより下の途中のリンクを拒否。`PlanProjectFolder`・`AddProjectSubfolder` で呼ぶ。`CreateProjectFolder` は内部で計画を作り直すので同じ確認を通る）。`SalesProjectsForm.MakeFolder` は作成後に `LoadProject`。`ProjectKindsForm` は雛形の書きかけを保持し、種類の切替・追加・閉じるときに保存／破棄／取りやめを聞く。
+- **検証（Claude環境）**：Coreテスト687件中674成功・13失敗（テンプレート関連）。Monoで修正前後を比較。Windows実機は未確認。
+- **次の担当への注意**：
+  - Work spaceの中に新しくフォルダやファイルを作る処理は、`ProjectFolders.FullPath`（外を拒否）と `CheckNoLinks`（途中のリンクを拒否）の両方を通す。既存の `DocumentStoreFiles.CheckAncestors` はドライブの根元まで確かめるので、Work spaceがOneDriveの中にあると拒否する恐れがある（推論）。案件フォルダでは使っていない。
+  - 入力欄のある画面で、DBの値だけを読み直して `_active` を差し替えない。版（Revision）だけ新しくなり、古い入力値で他の画面の変更を上書きする。読み直すなら入力欄ごと。
+
 ### 2026-12-14 Claude：営業案件のフォルダと種類ごとの雛形（DECISIONS.md 05）
 
 - **Yasuの決定**：品番の見積フォルダ（固定15個）は変えない。営業案件に種類ごとの雛形を持たせ、必要時に作る。置き場所は `Work space＼_営業案件＼会社＼案件`（中の案件は親の中）。細部は[PROJECT_FOLDERS.md](PROJECT_FOLDERS.md)の表。
