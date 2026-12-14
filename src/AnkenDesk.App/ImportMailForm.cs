@@ -155,6 +155,8 @@ namespace AnkenDesk.App
             _grid.MultiSelect = false;
             _grid.AutoGenerateColumns = false;
             _grid.DefaultCellStyle.Padding = new Padding(2);
+            // 見出しの高さを文字に合わせる。既定の高さのままだと見出しの文字の下半分が切れる
+            _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             Col("受信日時", 150);
             Col("差出人", 200);
             var subject = Col("件名", 300);
