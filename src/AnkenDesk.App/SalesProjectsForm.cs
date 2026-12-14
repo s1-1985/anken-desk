@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -96,10 +96,13 @@ namespace AnkenDesk.App
             _kind.Items.AddRange(_services.Db.ListProjectKinds().Cast<object>().ToArray());
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1, RowCount = 4 };
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
-            // 上段（入力欄）を広めにとる。目的・戦略・制約の3つの複数行欄が、1行分の高さに潰れないようにする
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
+            // 上段（入力欄）は高さを固定する。割合にすると、狭い画面（1366×768など）で
+            // 目的・戦略・制約の複数行欄と状態の行が潰れて消えた（2026-12-14の自動確認の写真）。
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 480));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            // 画面が低いときは潰さずに縦スクロールさせる（下段の品番一覧にも最低200pxを残す）
+            AutoScrollMinSize = new Size(0, 32 + 60 + 480 + 45 + 200);
             root.Controls.Add(new Label { Dock = DockStyle.Fill,
                 Text = "案件名を入力して「保存」したあと、「品番を登録」で見積を1品番ずつ追加できます。\r\n登録済みの見積も関連付けできます。既存の見積・価格・フォルダは移動しません。" }, 0, 0);
 

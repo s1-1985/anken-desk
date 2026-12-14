@@ -1,4 +1,4 @@
-# 共同開発の進め方と引き継ぎ（Claude ⇄ ChatGPT）
+﻿# 共同開発の進め方と引き継ぎ（Claude ⇄ ChatGPT）
 
 2026-12-11 作成。開発はClaude（Claude Code）とChatGPT（Codex）の2者で並行して進める。最終判断はユーザー本人。本書は、作業の重複・衝突・引き継ぎ漏れを防ぐための約束である。仕様の正本は[DECISIONS.md](DECISIONS.md)、進捗の入口は[STATUS.md](STATUS.md)のまま変えない。
 
@@ -39,6 +39,11 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 どちらもLinux上の.NET SDK 8.0.428で、Windows実機・Outlookは確認できない。実機確認はユーザーが行う。確認前に「動いた」と書かない。
 
 ## 5. 引き継ぎ記録（新しいものを上）
+
+### 2026-12-14 Claude：営業案件の概要を小さい画面で潰さない
+
+- `SalesProjectsForm` のルートの行を「60 / 480固定 / 45 / 残り」に変え、`AutoScrollMinSize` で高さ817px未満なら縦スクロールにした。
+- 確認は CI の `seed-small-02-営業案件.png` と通常サイズの写真。
 
 ### 2026-12-14 Claude：自動確認で小さい画面の写真も撮る
 
