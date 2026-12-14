@@ -42,13 +42,16 @@ namespace AnkenDesk.App
             Text = "資料・未分類";
             ClientSize = new Size(1080, 760);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(16) };
-            foreach (var height in new[] { 70, 100, 165 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+            // ボタンの行と分類の行は、中身の折り返しに合わせた高さにする（固定の高さだと、広い画面では空きが出て、狭い画面ではスクロールバーが出ていた）
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
             var drop = new Label { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle,
                 Text = "ここへファイルをドロップ、または「ファイルを取り込む」で原本をコピーする。\r\n同じ内容は原本を共用し、受領履歴は別に残す。元ファイルは変更しない。メールは案件画面の「メール」タブでも取り込める。" };
             layout.Controls.Add(drop, 0, 0);
-            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
             actions.Controls.Add(Button("ファイルを取り込む", Browse, 190));
             if (_scope != null) actions.Controls.Add(Button("案件のフォルダから取り込む…", ImportFromProjectFolder, 260)); // PROJECT_FOLDER_INTAKE.md
             actions.Controls.Add(Button("読み直す", Reload, 120));
@@ -57,7 +60,7 @@ namespace AnkenDesk.App
             actions.Controls.Add(new Label { Text = "絞り込み", AutoSize = true }); actions.Controls.Add(_search);
             actions.Controls.Add(Button("ローカル本文検索", SearchBody, 180));
             layout.Controls.Add(actions, 0, 1);
-            var classification = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
+            var classification = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(3, 3, 3, 8) };
             classification.Controls.Add(new Label { Text = "関連先・分類", AutoSize = true });
             classification.Controls.Add(_project);
             _category.Items.AddRange(LocalDocumentStore.Categories.Cast<object>().ToArray()); _category.SelectedItem = "図面・仕様書";
