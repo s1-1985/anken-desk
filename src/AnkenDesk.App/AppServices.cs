@@ -28,6 +28,8 @@ namespace AnkenDesk.App
 
         private static string? _alternateDataDirectory;
         public static bool IsAlternateData => _alternateDataDirectory != null;
+        /// <summary>別データ起動（--data-dir）の置き場所。既定のデータなら null。</summary>
+        public static string? AlternateDataDirectory => _alternateDataDirectory;
         public static void ConfigureDataDirectory(string[] args)
         {
             var resolved = DataDirectoryArguments.Resolve(args, DataDir());
