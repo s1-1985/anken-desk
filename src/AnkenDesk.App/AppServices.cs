@@ -17,6 +17,8 @@ namespace AnkenDesk.App
         public Action<Guid?>? NavigateToMemory { get; set; }
         public Action<Guid?>? NavigateToTodo { get; set; }
         public Action<Guid?>? NavigateToProgress { get; set; }
+        /// <summary>営業案件の案件画面（概要・品番）を開く。勝敗・粗利の集計の理由・教訓の一覧から使う。</summary>
+        public Action<Guid>? NavigateToSalesProject { get; set; }
         public Action<Guid?>? NavigateToConsultation { get; set; }
         public Action<Guid?>? NavigateToConsultationHistory { get; set; }
 
