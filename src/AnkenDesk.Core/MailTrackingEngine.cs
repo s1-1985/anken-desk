@@ -17,11 +17,16 @@ namespace AnkenDesk.Core
             if (maxCount < 1 || maxCount > 100000) throw new ArgumentOutOfRangeException(nameof(maxCount));
             var result = new MailSyncResult();
             var scans = new Dictionary<string, MailScanPage>();
-            foreach (var watch in db.ListMailWatches().Where(w => w.Enabled))
+            var watches = db.ListMailWatches();
+            foreach (var watch in watches.Where(w => w.Enabled))
             {
                 try
                 {
                     var project = db.GetSalesProject(watch.ProjectId) ?? throw new InvalidDataException("追跡先の案件がありません。");
+                    // 別の会話の候補（DECISIONS.md 04）：この案件で登録済みの会話（停止中を含む）は候補にしない
+                    var watched = new HashSet<string>(watches.Where(w => w.ProjectId == watch.ProjectId && w.StoreId == watch.StoreId).Select(w => w.ConversationId));
+                    var partNumbers = db.ListProjectQuotes(project.Id).Select(q => q.PartNumber)
+                        .Concat(db.ListProjectParts(project.Id).Select(p => p.PartNumber)).ToList();
                     var folders = source.TrackingFolders(watch.StoreId);
                     if (folders.Count == 0) throw new InvalidDataException("追跡するフォルダがありません。");
                     foreach (var folder in folders.GroupBy(f => f.FolderId).Select(g => g.First()))
@@ -38,11 +43,18 @@ namespace AnkenDesk.Core
                         var complete = page.Complete && page.Errors.Count == 0;
                         foreach (var error in page.Errors) result.Errors.Add(folder.Name + ": " + error);
                         if (!page.Complete && page.Errors.Count == 0) result.Errors.Add(folder.Name + ": 走査が未完了のため取得位置を進めません。");
+                        var conversation = page.Mails.Where(m => m.ConversationId == watch.ConversationId).ToList();
+                        var knownSubjects = conversation.Select(m => m.Subject).Concat(new[] { watch.AnchorSubject }).ToList();
+                        var participants = conversation.Where(m => !m.IsSent).Select(m => m.SenderAddress).ToList();
                         foreach (var mail in page.Mails)
                         {
                             if (mail.StoreId != folder.StoreId || mail.FolderId != folder.FolderId)
                             { complete = false; result.Errors.Add("走査中にメールの格納先が変わりました。再取得します。"); continue; }
-                            if (mail.ConversationId != watch.ConversationId) continue;
+                            if (mail.ConversationId != watch.ConversationId)
+                            {
+                                if (!FindCandidate(db, watch, watched, mail, knownSubjects, partNumbers, participants, since, now, result)) complete = false;
+                                continue;
+                            }
                             try
                             {
                                 if (mail.ReadErrors.Count > 0) throw new InvalidDataException(string.Join(" / ", mail.ReadErrors));
@@ -62,6 +74,27 @@ namespace AnkenDesk.Core
                 catch (Exception ex) when (Recoverable(ex)) { result.Errors.Add(watch.AnchorSubject + ": " + ex.Message); }
             }
             return result;
+        }
+
+        // 候補なら記録する。記録に失敗したらfalse（取得位置を進めず、次回また調べる）。メールの保存はしない。
+        private static bool FindCandidate(AnkenDb db, MailWatch watch, HashSet<string> watched, InboundMail mail, List<string> knownSubjects,
+            List<string> partNumbers, List<string> participants, DateTimeOffset since, DateTimeOffset now, MailSyncResult result)
+        {
+            if (string.IsNullOrWhiteSpace(mail.ConversationId) || watched.Contains(mail.ConversationId) || mail.ReadErrors.Count > 0) return true;
+            var at = new DateTimeOffset(mail.ReceivedAt);
+            if (at < since || at > now) return true;
+            var reasons = MailThreadMatcher.Reasons(mail, knownSubjects, partNumbers, participants);
+            if (reasons.Count == 0) return true;
+            try
+            {
+                if (db.RecordMailCandidate(watch.ProjectId, mail, watch.Since, reasons, now)) result.NewCandidates++;
+                return true;
+            }
+            catch (Exception ex) when (Recoverable(ex))
+            {
+                result.Errors.Add(mail.Subject + "（候補の記録）: " + ex.Message);
+                return false;
+            }
         }
 
         private static bool Archive(AnkenDb db, LocalDocumentStore documents, ITrackingMailSource source, string stageRoot,

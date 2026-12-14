@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** メール追跡で、登録した会話とは別の会話を、件名・品番から候補に出し、承認したものだけ追跡に加えるようにした。DBの版が17に上がる。Windows・Outlook実機は未確認。[MAIL_THREAD_CANDIDATES.md](MAIL_THREAD_CANDIDATES.md)参照。
+
 **最新:** 営業案件のフォルダを、確認のあとでWork spaceの `_営業案件＼会社＼案件` に作れるようにした。中に作るフォルダは、案件の種類ごとの雛形で決める。DBの版が16に上がる。Windows実機は未確認。[PROJECT_FOLDERS.md](PROJECT_FOLDERS.md)参照。
 
 **最新:** 案件画面に「戦略・方針」「制約・前提」の欄と「方針の変更履歴」タブを追加した。戦略・制約を書き換えると理由を尋ね、変更前・変更後と一緒に残す。DBの版が15に上がる。Windows実機は未確認。[PROJECT_POLICY.md](PROJECT_POLICY.md)参照。

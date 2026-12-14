@@ -210,9 +210,9 @@ namespace AnkenDesk.Core
         {
             using (var cmd = db.CreateCommand()) { cmd.Transaction = transaction; cmd.CommandText = sql; if (root != null) cmd.Parameters.AddWithValue("$root", root); return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture); }
         }
-        // schema 11〜15で作った控えも復元できる（復元先の初回起動で16へ移行する）。作成は起動時に移行済みの16で行う。
+        // schema 11〜16で作った控えも復元できる（復元先の初回起動で17へ移行する）。作成は起動時に移行済みの17で行う。
         private static void CheckSchema(long version)
-        { if (version < 11 || version > 16) throw new InvalidDataException("このバックアップ形式はDB schema 11〜16を対象とします。"); }
+        { if (version < 11 || version > 17) throw new InvalidDataException("このバックアップ形式はDB schema 11〜17を対象とします。"); }
         private static void CheckDatabase(SqliteConnection db, long schema)
         {
             using (var cmd = db.CreateCommand())

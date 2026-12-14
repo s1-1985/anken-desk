@@ -147,7 +147,7 @@ namespace AnkenDesk.Core.Tests
                     db.UpdateSalesProject(p.Id, p.Revision, p.Name, p.Kind, p.Purpose, "ダミー戦略", "", "", false, null, null, Now);
                     Assert.Single(db.ListPolicyChanges(id));
                 }
-                Assert.Equal(16L, Scalar(dbPath, "PRAGMA user_version"));
+                Assert.Equal(17L, Scalar(dbPath, "PRAGMA user_version"));
 
                 var result = WorkspaceBackup.Restore(package, restores, "restored");
                 var restoredDb = Path.Combine(result.DataDirectory, "anken.db");
@@ -156,7 +156,7 @@ namespace AnkenDesk.Core.Tests
                     Assert.Equal("", db.GetSalesProject(id)!.Strategy);
                     Assert.Empty(db.ListPolicyChanges(id));
                 }
-                Assert.Equal(16L, Scalar(restoredDb, "PRAGMA user_version"));
+                Assert.Equal(17L, Scalar(restoredDb, "PRAGMA user_version"));
             }
         }
 
