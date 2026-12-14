@@ -194,14 +194,14 @@ namespace AnkenDesk.Core.Tests
                     Assert.Empty(db.ListCostScenarios());
                     db.AddCostScenario(CostScenarioKinds.Compare, "x", "", CostScenarioData.ForCompare(Est("A", 1), Est("A", 1)), null, null, Now);
                 }
-                Assert.Equal(16L, Scalar(path, "PRAGMA user_version"));
+                Assert.Equal(17L, Scalar(path, "PRAGMA user_version"));
                 var package14 = WorkspaceBackup.Create(path, workspace, Path.Combine(t.Path, "app", "mail-staging"), backups, Now.AddMinutes(1));
-                Assert.Equal(16, WorkspaceBackup.Verify(package14).Schema);
+                Assert.Equal(17, WorkspaceBackup.Verify(package14).Schema);
 
                 var restored = WorkspaceBackup.Restore(package, restores, "r13");
                 var restoredDb = Path.Combine(restored.DataDirectory, "anken.db");
                 using (var db = new AnkenDb(restoredDb)) Assert.Empty(db.ListCostScenarios());
-                Assert.Equal(16L, Scalar(restoredDb, "PRAGMA user_version"));
+                Assert.Equal(17L, Scalar(restoredDb, "PRAGMA user_version"));
             }
         }
 

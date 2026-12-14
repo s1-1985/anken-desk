@@ -173,7 +173,7 @@ namespace AnkenDesk.Core.Tests
         }
 
         [Fact]
-        public void A_schema_15_database_and_backup_upgrade_to_16_without_making_folders()
+        public void A_schema_15_database_and_backup_upgrade_without_making_folders()
         {
             using (var t = new TempDir())
             {
@@ -198,13 +198,13 @@ namespace AnkenDesk.Core.Tests
                     Assert.Equal("", db.GetSalesProject(id)!.FolderPath);
                     Assert.Empty(db.GetProjectKindFolderTemplate("見積依頼"));
                 }
-                Assert.Equal(16L, Scalar(dbPath, "PRAGMA user_version"));
+                Assert.Equal(17L, Scalar(dbPath, "PRAGMA user_version"));
                 Assert.Empty(Directory.GetDirectories(workspace)); // 移行ではフォルダを作らない
 
                 var result = WorkspaceBackup.Restore(package, restores, "restored");
                 var restoredDb = Path.Combine(result.DataDirectory, "anken.db");
                 using (var db = new AnkenDb(restoredDb)) Assert.Equal("", db.GetSalesProject(id)!.FolderPath);
-                Assert.Equal(16L, Scalar(restoredDb, "PRAGMA user_version"));
+                Assert.Equal(17L, Scalar(restoredDb, "PRAGMA user_version"));
             }
         }
 
