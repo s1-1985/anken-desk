@@ -20,6 +20,12 @@ namespace AnkenDesk.App
         public Action<Guid?>? NavigateToConsultation { get; set; }
         public Action<Guid?>? NavigateToConsultationHistory { get; set; }
 
+        /// <summary>保存した原価見積を、その種類の画面で開く（案件画面の「原価見積」タブから）。</summary>
+        public Action<CostScenario, Guid>? NavigateToCostScenario { get; set; }
+
+        /// <summary>原価見積を新しく作る画面を、営業案件を選んだ状態で開く（種類、営業案件）。</summary>
+        public Action<string, Guid>? NavigateToNewCostScenario { get; set; }
+
         private static string? _alternateDataDirectory;
         public static bool IsAlternateData => _alternateDataDirectory != null;
         public static void ConfigureDataDirectory(string[] args)

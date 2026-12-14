@@ -40,6 +40,19 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-14 Claude：原価見積と案件画面の連携（段階4）
+
+- **Yasuの指示**：EstiCompare移植のあと、案件画面との連携を進める（承認済み）。
+- **やったこと**：
+  - App：案件画面のタブ「原価見積」（`ProjectCostForm`、`ProjectTab.Cost`）。`ICostScenarioView`（`OpenSaved`・`PresetProject`）を3つの原価見積の画面に実装。`MainForm.OpenCost` が、その種類の画面を案件画面の上に重ね、`CostReturnStrip` で「← 案件画面へ戻る」の帯を付ける。`AppServices.NavigateToCostScenario`・`NavigateToNewCostScenario`。
+  - Core：`AnkenDb.ListCostScenariosForProject`（案件に直接＋案件の見積にひも付けたもの。子の案件は含めない）、`CostScenario.CanOpen`。
+- **変えていないもの**：DB（版14のまま）、原価見積の画面を左メニューから開いたときの動き。
+- **検証（Claude環境）**：Coreテスト667件中654成功・13失敗（テンプレート関連）。既存665件の成否は全件一致、新規2件成功。見積経由のひも付けを外すと新しいテストが失敗することを確かめた。Monoで本体から動かした（MainFormの `DpiChangedAfterParent` はMonoに無いので、試験用のコピーでだけその1行を外した。リポジトリは変えていない）。Windows実機は未確認。
+- **次の担当への注意**：
+  - このPRはPR #73のブランチから分岐している（#72 → #73 → このPRの順にマージ）。
+  - 原価見積の保存データの `anken_id`（見積へのひも付け）は、画面から設定する口がまだ無い。一覧は対応済みなので、見積詳細から作る口を足せば、そのまま案件画面にも出る。
+  - 案件画面に新しいタブを足すときは、`ProjectTab` と `TabTitles` と `CreateView` の3か所。新規（未保存）の案件では、概要以外のタブは作られない（`EnsureView`）。
+
 ### 2026-12-14 Claude：EstiCompareの移植 第3段階b（複数品番同時比較の画面）
 
 - **Yasuの指示**：EstiCompareは「AIまでは搭載しなくていい」「100％移植」。第3段階aに続けて着手。

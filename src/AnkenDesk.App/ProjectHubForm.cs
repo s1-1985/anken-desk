@@ -18,6 +18,7 @@ namespace AnkenDesk.App
         Consultation,
         ConsultationHistory,
         Todo,
+        Cost,
     }
 
     /// <summary>
@@ -52,6 +53,7 @@ namespace AnkenDesk.App
             (ProjectTab.Consultation, "相談準備"),
             (ProjectTab.ConsultationHistory, "相談履歴"),
             (ProjectTab.Todo, "ToDo"),
+            (ProjectTab.Cost, "原価見積"),
         };
 
         private readonly AppServices _services;
@@ -275,6 +277,8 @@ namespace AnkenDesk.App
                     return new ProjectConsultationForm(_services, id);
                 case ProjectTab.ConsultationHistory:
                     return new ProjectConsultationHistoryForm(_services, id);
+                case ProjectTab.Cost:
+                    return new ProjectCostForm(_services, id!.Value); // 新規（未保存）の案件では作らない（EnsureView）
                 default:
                     return new ExistingTodoForm(_services, id);
             }

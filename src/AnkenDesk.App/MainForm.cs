@@ -48,6 +48,9 @@ namespace AnkenDesk.App
         private Button? _navMailImport;
         private Button? _navDocuments;
         private Button? _navTodo;
+        private Button? _navCostCompare;
+        private Button? _navCostMultiLot;
+        private Button? _navCostBatch;
         private Control? _current;
         private Button? _currentNav;
         private bool _closingEmbedded;
@@ -79,6 +82,8 @@ namespace AnkenDesk.App
             _services.NavigateToProgress = OpenProgress;
             _services.NavigateToConsultation = OpenConsultation;
             _services.NavigateToConsultationHistory = OpenConsultationHistory;
+            _services.NavigateToCostScenario = (scenario, projectId) => OpenCost(scenario.Kind, scenario, projectId);
+            _services.NavigateToNewCostScenario = (kind, projectId) => OpenCost(kind, null, projectId);
             UiStyle.Apply(this);
             Text = AppInfo.Title + (AppServices.IsAlternateData ? " ［復元・別データ］" : "");
             var screen = Screen.PrimaryScreen.WorkingArea;
@@ -434,6 +439,44 @@ namespace AnkenDesk.App
             AttachEmbedded(new ProjectProgressForm(_services, projectId), _currentNav);
         }
 
+        /// <summary>
+        /// 原価見積の画面を、案件画面の上に重ねて開く（案件画面の「原価見積」タブから）。保存データを開くか、営業案件を選んだ新規。
+        /// 「← 案件画面へ戻る」で閉じると、ひとつ前（案件画面）へ戻り、一覧を読み直す。
+        /// </summary>
+        private void OpenCost(string kind, CostScenario? scenario, Guid projectId)
+        {
+            Form view;
+            Button? nav;
+            switch (kind)
+            {
+                case CostScenarioKinds.MultiLot:
+                    view = new CostMultiLotForm(_services);
+                    nav = _navCostMultiLot;
+                    break;
+                case CostScenarioKinds.Batch:
+                    view = new CostBatchForm(_services);
+                    nav = _navCostBatch;
+                    break;
+                default:
+                    view = new CostCompareForm(_services);
+                    nav = _navCostCompare;
+                    break;
+            }
+
+            var costView = (ICostScenarioView)view;
+            if (scenario != null && !costView.OpenSaved(scenario))
+            {
+                view.Dispose();
+                MessageBox.Show(this, "この保存データは中身を読めないため、開けません。", "開けない", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (scenario == null) costView.PresetProject(projectId);
+            CostReturnStrip.Attach(view, _services.Db.GetSalesProject(projectId)?.Name ?? "");
+            if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
+            AttachEmbedded(view, nav);
+        }
+
         private void OpenDocuments(Guid? projectId)
         {
             if (projectId.HasValue)
@@ -476,9 +519,9 @@ namespace AnkenDesk.App
                 (_navSalesProjects = ViewNavForm("営業案件", () => new ProjectHubForm(_services, LatestOpenProjectId()))),
                 (_navList = ViewNavButton("案件一覧", false, () => ShowListView())),
                 (_navRemind = ViewNavButton("催促が必要な案件", false, () => OpenReminderBatch())),
-                ViewNavForm("見積の新旧比較（原価内訳）", () => new CostCompareForm(_services)),
-                ViewNavForm("複数Lot見積（数量別の単価）", () => new CostMultiLotForm(_services)),
-                ViewNavForm("複数品番同時比較（一斉改定）", () => new CostBatchForm(_services)),
+                (_navCostCompare = ViewNavForm("見積の新旧比較（原価内訳）", () => new CostCompareForm(_services))),
+                (_navCostMultiLot = ViewNavForm("複数Lot見積（数量別の単価）", () => new CostMultiLotForm(_services))),
+                (_navCostBatch = ViewNavForm("複数品番同時比較（一斉改定）", () => new CostBatchForm(_services))),
                 ViewNavForm("横断検索", () => new SearchForm(_services)),
                 Section("資料"),
                 (_navDocuments = ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services))),

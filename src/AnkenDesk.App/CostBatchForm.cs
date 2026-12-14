@@ -13,7 +13,7 @@ namespace AnkenDesk.App
     /// 客先の一斉価格改定などで、複数の品番を横に並べて編集し、「揃える」で建値・利管費率・工程の単価を統一し、
     /// 品番ごとに目標単価へ一発整合する。表は、列が品番（最大10件）、行が項目。
     /// </summary>
-    internal sealed class CostBatchForm : Form, ILeaveConfirm
+    internal sealed class CostBatchForm : Form, ILeaveConfirm, ICostScenarioView
     {
         private const int LabelColumn = 0;
         private static readonly Color SectionColor = ColorTranslator.FromHtml("#E9EEF6");
@@ -970,6 +970,17 @@ namespace AnkenDesk.App
             Rebuild();
             _bar.Bind(scenario);
         }
+
+        /// <summary>保存データを開く（案件画面から）。開けない中身なら偽。</summary>
+        public bool OpenSaved(CostScenario scenario)
+        {
+            if (scenario.Kind != CostScenarioKinds.Batch || !scenario.CanOpen) return false;
+            LoadSheet(scenario, scenario.Data.BatchParts!, scenario.Data.SupplierGroup);
+            return true;
+        }
+
+        /// <summary>新しい複数品番同時比較の営業案件を、あらかじめ選んでおく（案件画面から作るとき）。</summary>
+        public void PresetProject(Guid projectId) => _bar.PresetProject(projectId);
 
         private void NewSheet()
         {
