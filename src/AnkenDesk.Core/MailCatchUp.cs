@@ -22,9 +22,12 @@ namespace AnkenDesk.Core
         public static int EnabledWatches(AnkenDb db) => db.ListMailWatches().Count(w => w.Enabled);
 
         /// <summary>結果の短い表示（左メニューの下に出す）。</summary>
-        public static string Describe(MailSyncResult result, DateTimeOffset finishedAt)
+        public static string Describe(MailSyncResult result, DateTimeOffset finishedAt) => Describe(result, finishedAt, "起動時");
+
+        /// <summary>結果の短い表示。label は「起動時」「定期」など（MAIL_PERIODIC_TRACKING.md）。</summary>
+        public static string Describe(MailSyncResult result, DateTimeOffset finishedAt, string label)
         {
-            var head = "メール追跡（起動時） " + finishedAt.ToLocalTime().ToString("HH:mm") + "\r\n";
+            var head = "メール追跡（" + label + "） " + finishedAt.ToLocalTime().ToString("HH:mm") + "\r\n";
             var body = "取得 " + result.Imported + "件・保存済み " + result.AlreadySaved + "件";
             if (result.NewCandidates > 0) body += "・別の会話の候補 " + result.NewCandidates + "件（メール追跡の画面で確認）"; // MAIL_THREAD_CANDIDATES.md
             return head + body + (result.Errors.Count == 0 ? "" : "\r\n▲ エラー " + result.Errors.Count + "件（ここを押すと詳細）");

@@ -15,6 +15,8 @@ namespace AnkenDesk.App
         private readonly TextBox _cc;
         private readonly CheckBox _category;
         private readonly CheckBox _trackOnStartup;
+        private readonly CheckBox _trackPeriodically;
+        private readonly ComboBox _trackInterval;
         private readonly TextBox _company;
         private readonly TextBox _person;
         private readonly TextBox _contact;
@@ -81,14 +83,24 @@ namespace AnkenDesk.App
                 Left = 16, Top = y + 102, Width = 688, Height = 30, Checked = services.TrackMailOnStartup,
                 Text = "起動時に、登録した会話のメールを追跡する（起動中のOutlookだけ使う）",
             };
-            y += 34;
+            _trackPeriodically = new CheckBox
+            {
+                Left = 16, Top = y + 136, Width = 520, Height = 30, Checked = services.TrackMailPeriodically,
+                Text = "アプリを開いている間、定期的に追跡する（起動中のOutlookだけ使う）",
+            };
+            _trackInterval = new ComboBox { Left = 544, Top = y + 138, Width = 160, DropDownStyle = ComboBoxStyle.DropDownList };
+            foreach (var minutes in MailPeriodicTracking.IntervalChoices) _trackInterval.Items.Add(minutes + "分ごと");
+            _trackInterval.SelectedIndex = MailPeriodicTracking.IntervalChoices.ToList().IndexOf(services.TrackMailIntervalMinutes);
+            _trackInterval.Enabled = _trackPeriodically.Checked;
+            _trackPeriodically.CheckedChanged += (s, e) => _trackInterval.Enabled = _trackPeriodically.Checked;
+            y += 68;
             _company = new TextBox { Left = 16, Top = y + 134, Width = 340, Text = services.CompanyName };
             _person = new TextBox { Left = 364, Top = y + 134, Width = 340, Text = services.PersonName };
             _contact = new TextBox { Left = 16, Top = y + 196, Width = 688, Text = services.Contact };
             Controls.AddRange(new Control[]
             {
                 new Label { Text = "見積依頼メールのCC（既定。空なら付けません。複数は「;」で区切る）", Left = 16, Top = y - 34, Width = 688, Height = 24 },
-                _cc, _category, _trackOnStartup,
+                _cc, _category, _trackOnStartup, _trackPeriodically, _trackInterval,
                 new Label { Text = "客先見積書に載せる自社名", Left = 16, Top = y + 108, Width = 340, Height = 24 },
                 new Label { Text = "担当者名", Left = 364, Top = y + 108, Width = 340, Height = 24 },
                 _company, _person,
@@ -198,6 +210,8 @@ namespace AnkenDesk.App
             _services.DefaultCc = _cc.Text;
             _services.MarkCategory = _category.Checked;
             _services.TrackMailOnStartup = _trackOnStartup.Checked;
+            _services.TrackMailPeriodically = _trackPeriodically.Checked;
+            _services.TrackMailIntervalMinutes = MailPeriodicTracking.IntervalChoices[_trackInterval.SelectedIndex];
             _services.CompanyName = _company.Text;
             _services.PersonName = _person.Text;
             _services.Contact = _contact.Text;

@@ -69,6 +69,8 @@ namespace AnkenDesk.App
         private readonly Label _workspace = new Label();
         private readonly Label _mailNotice = new Label(); // 起動時のメール追跡の結果（DECISIONS.md 24の一部）
         private System.Collections.Generic.IReadOnlyList<string> _mailNoticeErrors = new string[0];
+        private readonly System.Windows.Forms.Timer _mailTimer = new System.Windows.Forms.Timer { Interval = 60000 }; // 定期のメール追跡の判定（1分ごと。MAIL_PERIODIC_TRACKING.md）
+        private DateTimeOffset _lastMailRun = DateTimeOffset.Now; // 前回、起動時/定期の追跡を始めた時刻（まだなら起動した時刻）
 
         private HomeFilter _filter = HomeFilter.NeedsAction;
         private IReadOnlyList<HomeRow> _allRows = new List<HomeRow>();
@@ -150,9 +152,12 @@ namespace AnkenDesk.App
                 _hover.HidePreview();
             };
             Deactivate += (s, e) => _hover.HidePreview();
-            Shown += (s, e) => BeginInvoke((Action)StartMailCatchUp);
+            Shown += (s, e) => { BeginInvoke((Action)StartMailCatchUp); _mailTimer.Start(); };
+            _mailTimer.Tick += (s, e) => StartPeriodicMailTracking();
             FormClosed += (s, e) =>
             {
+                _mailTimer.Stop();
+                _mailTimer.Dispose();
                 _hoverTimer.Stop();
                 _hover.Dispose();
                 _pinnedTips.Dispose();
@@ -1441,7 +1446,7 @@ namespace AnkenDesk.App
             OpenAnken(r.Anken.Id);
         }
 
-        // ---- 起動時のメール追跡（設定で選んだときだけ。Outlookが起動しているときだけ。MAIL_STARTUP_CATCHUP.md） ----
+        // ---- 起動時・定期のメール追跡（設定で選んだときだけ。Outlookが起動しているときだけ。MAIL_STARTUP_CATCHUP.md、MAIL_PERIODIC_TRACKING.md） ----
 
         private void StartMailCatchUp()
         {
@@ -1463,8 +1468,36 @@ namespace AnkenDesk.App
                 return;
             }
 
+            RunMailTracking("起動時", watches, 0);
+        }
+
+        /// <summary>1分ごとに呼ばれ、間隔が過ぎていれば定期の追跡を始める。行わないときは黙って次の回を待つ。</summary>
+        private void StartPeriodicMailTracking()
+        {
+            if (MailSyncGate.IsBusy) return; // 起動時・「今すぐ追跡」・追跡画面の5分ごとの追跡が動いている
+            bool enabled;
+            int interval, watches;
+            try
+            {
+                enabled = _services.TrackMailPeriodically;
+                if (!enabled) return;
+                interval = _services.TrackMailIntervalMinutes;
+                watches = MailCatchUp.EnabledWatches(_services.Db);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) { return; }
+
+            if (!MailPeriodicTracking.IsDue(enabled, watches, interval, _lastMailRun, DateTimeOffset.Now)) return;
+            if (!Directory.Exists(_services.WorkspaceRoot)) return; // 起動時の追跡・設定画面で知らせる。定期では毎回は出さない
+            RunMailTracking("定期", watches, interval);
+        }
+
+        /// <summary>裏のSTAスレッドで MailTrackingEngine.Sync を1回行い、結果を左メニューの下に出す。intervalMinutes は定期のときだけ（0は起動時）。</summary>
+        private void RunMailTracking(string label, int watches, int intervalMinutes)
+        {
             if (!MailSyncGate.TryEnter()) return;
-            ShowMailNotice("メール追跡（起動時）：実行中…（追跡中の会話 " + watches + "件）", new string[0]);
+            _lastMailRun = DateTimeOffset.Now;
+            var periodic = intervalMinutes > 0;
+            if (!periodic) ShowMailNotice("メール追跡（起動時）：実行中…（追跡中の会話 " + watches + "件）", new string[0]); // 定期では前回の結果を残したまま裏で行う
             var root = Path.Combine(_services.WorkspaceRoot, "_案件デスク資料");
             var staging = Path.Combine(AppServices.DataDir(), "mail-staging");
             var db = _services.Db;
@@ -1477,17 +1510,19 @@ namespace AnkenDesk.App
                     using (var source = new AnkenDesk.OutlookAccess.OutlookInbox(attachOnly: true))
                     {
                         var result = MailTrackingEngine.Sync(db, new LocalDocumentStore(root), source, staging, DateTimeOffset.Now);
-                        text = MailCatchUp.Describe(result, DateTimeOffset.Now);
+                        text = MailCatchUp.Describe(result, DateTimeOffset.Now, label);
                         errors = result.Errors.ToList();
                     }
                 }
                 catch (AnkenDesk.OutlookAccess.OutlookNotRunningException)
                 {
-                    text = "メール追跡（起動時）：Outlookが起動していないため、行いませんでした。";
+                    text = periodic
+                        ? MailPeriodicTracking.DescribeOutlookNotRunning(DateTimeOffset.Now, intervalMinutes)
+                        : "メール追跡（起動時）：Outlookが起動していないため、行いませんでした。";
                 }
                 catch (Exception ex)
                 {
-                    text = "メール追跡（起動時）：▲ 失敗しました（ここを押すと詳細）";
+                    text = "メール追跡（" + label + "）：▲ 失敗しました（ここを押すと詳細）";
                     errors = new[] { ex.Message };
                 }
                 finally
@@ -1517,7 +1552,7 @@ namespace AnkenDesk.App
         {
             if (_mailNoticeErrors.Count == 0) return;
             MessageBox.Show(this, string.Join("\r\n", _mailNoticeErrors.Take(30)) + (_mailNoticeErrors.Count > 30 ? "\r\n…ほか" + (_mailNoticeErrors.Count - 30) + "件" : ""),
-                "メール追跡（起動時）のエラー", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                "メール追跡のエラー", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

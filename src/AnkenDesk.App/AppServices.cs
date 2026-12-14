@@ -109,6 +109,20 @@ namespace AnkenDesk.App
             set { Db.SetSetting(MailCatchUp.SettingKey, value ? "1" : "0"); }
         }
 
+        /// <summary>アプリを開いている間、登録した会話のメールを定期的に追跡するか（初期値: しない）。Outlookが起動しているときだけ行う。MAIL_PERIODIC_TRACKING.md</summary>
+        public bool TrackMailPeriodically
+        {
+            get { return Db.GetSetting(MailPeriodicTracking.SettingKey) == "1"; }
+            set { Db.SetSetting(MailPeriodicTracking.SettingKey, value ? "1" : "0"); }
+        }
+
+        /// <summary>定期的な追跡の間隔（分。15/30/60。初期値30）。</summary>
+        public int TrackMailIntervalMinutes
+        {
+            get { return MailPeriodicTracking.ParseInterval(Db.GetSetting(MailPeriodicTracking.IntervalKey)); }
+            set { Db.SetSetting(MailPeriodicTracking.IntervalKey, MailPeriodicTracking.ParseInterval(value.ToString()).ToString()); }
+        }
+
         /// <summary>客先見積書に載せる、自社の名前・担当者・連絡先。</summary>
         public string CompanyName
         {
