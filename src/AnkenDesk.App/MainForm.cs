@@ -1049,9 +1049,36 @@ namespace AnkenDesk.App
         private void StartupWork()
         {
             RunAutoBackupIfDue();
+            if (StartWindow == StartupWindow.Normal) WarnIfWorkspaceTooDeep();
             if (StartWindow == StartupWindow.Tray) HideToTray(); // 自動の控えの進み具合は見せてから、しまう
             StartMailCatchUp();
         }
+
+        // 今の保存先が深すぎると、名前の長い案件で案件フォルダを作れない（WorkspacePathLimit）。
+        // 同じ保存先については一度だけ知らせる。自動起動（最小化・トレイ）のときは出さず、次の通常の起動で知らせる。
+        private void WarnIfWorkspaceTooDeep()
+        {
+            string root;
+            string? message;
+            try
+            {
+                root = _services.WorkspaceRoot;
+                message = WorkspacePathLimit.Check(root);
+                if (message == null || string.Equals(_services.Db.GetSetting(WorkspaceDepthWarnedKey), root, StringComparison.OrdinalIgnoreCase)) return;
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException || ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException || ex is System.Security.SecurityException)
+            { return; }
+            MessageBox.Show(this,
+                "今の保存先は深い場所にあるため、名前の長い案件では案件フォルダを作れないことがあります。\r\n\r\n"
+                + message + "\r\n\r\n今の保存先: " + root
+                + "\r\n\r\n保存先は「設定・DBの控え」で変えられますが、今のフォルダの中身は移りません。"
+                + "\r\nこの案内は、同じ保存先では次から出しません。",
+                "保存先の深さ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            try { _services.Db.SetSetting(WorkspaceDepthWarnedKey, root); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { }
+        }
+
+        private const string WorkspaceDepthWarnedKey = "workspace_depth_warned";
 
         private void RunAutoBackupIfDue()
         {
