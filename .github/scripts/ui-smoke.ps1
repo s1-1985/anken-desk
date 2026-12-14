@@ -253,6 +253,28 @@ if ($main -ne [IntPtr]::Zero) {
                 Shot $main $name
             }
             Note "小さい画面（1366×768）: $n 画面を写した"
+            # 左メニューを畳むと、表に幅が回ることを写す。畳んだまま見積の新旧比較を開き、最後に広げ直す
+            if (-not $p.HasExited) {
+                $b = [W]::FindButton($main, '見積の新旧比較（原価内訳）')
+                if ($b -ne [IntPtr]::Zero) { [W]::Click($b); Start-Sleep -Seconds 2 }
+                $fold = [W]::FindButton($main, '« メニューを畳む')
+                if ($fold -eq [IntPtr]::Zero) { $problems.Add('左メニューの「« メニューを畳む」が見つからない') }
+                else {
+                    [W]::Click($fold); Start-Sleep -Seconds 2
+                    if ($p.HasExited) { $problems.Add("左メニューを畳んだらアプリが終了した（終了コード $($p.ExitCode)）") }
+                    else {
+                        Shot $main 'small-collapsed-見積の新旧比較'
+                        if ([W]::FindButton($main, '見積の新旧比較（原価内訳）') -ne [IntPtr]::Zero) { $problems.Add('左メニューを畳んでも、メニューの項目が見えたまま') }
+                        $open = [W]::FindButton($main, '»')
+                        if ($open -eq [IntPtr]::Zero) { $problems.Add('畳んだ左メニューの「»」（広げる）が見つからない') }
+                        else {
+                            [W]::Click($open); Start-Sleep -Seconds 2
+                            if ([W]::FindButton($main, 'ホーム（要対応）') -eq [IntPtr]::Zero) { $problems.Add('左メニューを広げ直しても、メニューの項目が出ない') }
+                            else { Note '左メニュー：畳む・広げるを確かめた' }
+                        }
+                    }
+                }
+            }
         }
     }
     if (-not $p.HasExited) { $p.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3; if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force } }
