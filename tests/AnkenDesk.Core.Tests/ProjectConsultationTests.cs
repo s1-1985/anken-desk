@@ -192,5 +192,44 @@ namespace AnkenDesk.Core.Tests
                 Assert.Single(f.Store.ListProjectMemory(f.Project.Id));
             }
         }
+        [Fact]
+        public void Strategy_and_constraints_are_included_only_when_chosen_and_marked_as_the_owners_policy()
+        {
+            using (var f = new Fixture())
+            {
+                var current = f.Db.GetSalesProject(f.Project.Id)!;
+                f.Db.UpdateSalesProject(f.Project.Id, current.Revision, current.Name, current.Kind, current.Purpose,
+                    "STRATEGY-OPT-IN", "CONSTRAINT-OPT-IN", "", false, null, null, Now);
+                var progress = f.Progress();
+                Assert.Equal("STRATEGY-OPT-IN", progress.Project.Strategy);
+                Assert.Equal("CONSTRAINT-OPT-IN", progress.Project.Constraints);
+                var none = new Dictionary<string, long>(); var docs = new Dictionary<string, string>();
+
+                var plain = f.Build();
+                Assert.DoesNotContain("STRATEGY-OPT-IN", plain);
+                Assert.DoesNotContain("CONSTRAINT-OPT-IN", plain);
+
+                var strategyOnly = f.Store.BuildProjectConsultationContext(progress, Array.Empty<long>(), none, docs, false, true, false, Now);
+                Assert.Contains("STRATEGY-OPT-IN", strategyOnly);
+                Assert.Contains("合意・決定済みの事実ではない", strategyOnly);
+                Assert.DoesNotContain("CONSTRAINT-OPT-IN", strategyOnly);
+                Assert.DoesNotContain("PURPOSE-OPT-IN", strategyOnly);
+
+                var both = f.Store.BuildProjectConsultationContext(progress, Array.Empty<long>(), none, docs, false, true, true, Now);
+                Assert.Contains("STRATEGY-OPT-IN", both);
+                Assert.Contains("CONSTRAINT-OPT-IN", both);
+            }
+        }
+
+        [Fact]
+        public void Empty_strategy_is_shown_as_not_written_when_chosen()
+        {
+            using (var f = new Fixture())
+            {
+                var text = f.Store.BuildProjectConsultationContext(f.Progress(), Array.Empty<long>(), new Dictionary<string, long>(),
+                    new Dictionary<string, string>(), false, true, true, Now);
+                Assert.Equal(2, text.Split(new[] { "（未記入）" }, StringSplitOptions.None).Length - 1);
+            }
+        }
     }
 }
