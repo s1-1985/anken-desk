@@ -6,7 +6,11 @@ param(
     [Parameter(Mandatory = $true)][string]$Exe,
     [Parameter(Mandatory = $true)][string]$OutDir,
     # 社内テンプレート無しでビルドしたときは「見積依頼書の既定値」がテンプレート無しの例外を出す。それだけは既知として扱う。
-    [switch]$TemplateMissing
+    [switch]$TemplateMissing,
+    # ダミーデータで起動するときのデータフォルダ（tools/AnkenDesk.CiSeed で作る）。空なら既定のデータ（空）。
+    [string]$DataDir = '',
+    # 写真と記録の名前の頭に付ける（空のデータの回と、ダミーデータの回を分ける）。
+    [string]$Prefix = ''
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -64,7 +68,7 @@ New-Item -ItemType Directory -Force $OutDir | Out-Null
 $log = New-Object System.Collections.Generic.List[string]
 $problems = New-Object System.Collections.Generic.List[string]
 function Note([string]$s) { Write-Host $s; $log.Add($s) }
-function Shot([IntPtr]$h, [string]$name) { if (-not [W]::Shot($h, (Join-Path $OutDir "$name.png"))) { Note "  写真なし: $name" } }
+function Shot([IntPtr]$h, [string]$name) { $name = $Prefix + $name; if (-not [W]::Shot($h, (Join-Path $OutDir "$name.png"))) { Note "  写真なし: $name" } }
 
 # 本体以外の窓（メッセージ・エラー・ダイアログ）を写して閉じる
 function Dialogs([int]$processId, [IntPtr]$main, [string]$step) {
@@ -84,7 +88,12 @@ function Dialogs([int]$processId, [IntPtr]$main, [string]$step) {
 
 # 借りたWindowsは毎回まっさらなので、既定のデータ（空）で起動する。--data-dir は既存のデータしか受け付けない。
 Note "起動: $Exe"
-$p = Start-Process -FilePath $Exe -PassThru
+if ($DataDir) {
+    Note "データ: $DataDir"
+    $p = Start-Process -FilePath $Exe -ArgumentList @('--data-dir', ('"' + $DataDir + '"')) -PassThru
+} else {
+    $p = Start-Process -FilePath $Exe -PassThru
+}
 $main = [IntPtr]::Zero
 for ($i = 0; $i -lt 60 -and $main -eq [IntPtr]::Zero; $i++) {
     Start-Sleep -Seconds 1
@@ -150,11 +159,12 @@ if ($main -ne [IntPtr]::Zero) {
     if (-not $p.HasExited) { $p.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3; if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force } }
 }
 
-$log | Set-Content -Encoding UTF8 (Join-Path $OutDir 'ui-smoke.txt')
+$logFile = Join-Path $OutDir ($Prefix + 'ui-smoke.txt')
+$log | Set-Content -Encoding UTF8 $logFile
 if ($problems.Count -gt 0) {
     foreach ($x in $problems) { Write-Host "::error::$x" }
-    $problems | Add-Content -Encoding UTF8 (Join-Path $OutDir 'ui-smoke.txt')
+    $problems | Add-Content -Encoding UTF8 $logFile
     exit 1
 }
-Write-Host '画面の起動確認: 問題なし'
+Write-Host ('画面の起動確認' + $(if ($DataDir) { '（ダミーデータ）' } else { '' }) + ': 問題なし')
 exit 0

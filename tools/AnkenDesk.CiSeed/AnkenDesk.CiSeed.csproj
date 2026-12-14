@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Windowsの自動確認（WINDOWS_CI.md）で、画面の写真を撮る前にダミーのデータを作る。アプリ本体には入らない。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AnkenDesk.Core\AnkenDesk.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -50,6 +50,17 @@ jobs:
         shell: powershell
         run: ./.github/scripts/ui-smoke.ps1 -Exe "$PWD\src\AnkenDesk.App\bin\Release\net48\AnkenDesk.exe" -OutDir "$PWD\ui-screens" -TemplateMissing:(-not (Test-Path src\AnkenDesk.Core\Resources\QuoteRequestTemplate.xlsx))
 
+      - name: Make dummy data for the second UI smoke
+        if: success() || failure()
+        shell: pwsh
+        run: dotnet run --project tools/AnkenDesk.CiSeed -c Release -p:AllowMissingQuoteRequestTemplate=true -- "${{ runner.temp }}\seed\data" "${{ runner.temp }}\seed\ws"
+
+      - name: UI smoke with dummy data
+        if: success() || failure()
+        timeout-minutes: 10
+        shell: powershell
+        run: ./.github/scripts/ui-smoke.ps1 -Exe "$PWD\src\AnkenDesk.App\bin\Release\net48\AnkenDesk.exe" -OutDir "$PWD\ui-screens" -DataDir "${{ runner.temp }}\seed\data" -Prefix 'seed-' -TemplateMissing:(-not (Test-Path src\AnkenDesk.Core\Resources\QuoteRequestTemplate.xlsx))
+
       - name: Print screens to the log
         if: success() || failure()
         shell: pwsh

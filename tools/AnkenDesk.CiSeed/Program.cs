@@ -1,0 +1,62 @@
+using System;
+using System.IO;
+using AnkenDesk.Core;
+
+namespace AnkenDesk.CiSeed
+{
+    /// <summary>
+    /// 自動確認用のダミーデータを作る（WINDOWS_CI.md）。実在の取引先名・品番・単価は使わない。
+    /// 使い方: AnkenDesk.CiSeed &lt;データフォルダ&gt; &lt;保存先フォルダ&gt;
+    /// データフォルダに anken.db を作り、アプリを --data-dir で起動できるようにする。
+    /// </summary>
+    internal static class Program
+    {
+        private static int Main(string[] args)
+        {
+            if (args.Length != 2) { Console.Error.WriteLine("使い方: AnkenDesk.CiSeed <データフォルダ> <保存先フォルダ>"); return 2; }
+            var data = Path.GetFullPath(args[0]);
+            var workspace = Path.GetFullPath(args[1]);
+            if (File.Exists(Path.Combine(data, "anken.db"))) { Console.Error.WriteLine("既にデータがあります: " + data); return 2; }
+            Directory.CreateDirectory(data);
+            Directory.CreateDirectory(workspace);
+
+            var now = DateTimeOffset.Now;
+            var today = DateTime.Today;
+            using (var db = new AnkenDb(Path.Combine(data, "anken.db")))
+            {
+                db.SetSetting("workspace_root", workspace);
+
+                var customerA = db.AddCustomer("ダミー得意先A");
+                var customerB = db.AddCustomer("ダミー得意先B");
+                var clientA = db.AddClient("ダミー得意先A・量産", customerA.Id);
+                var clientB = db.AddClient("ダミー得意先B・試作", customerB.Id);
+                var supplier1 = db.AddSupplier("ダミー調達先1", "調達1", "supplier1@example.invalid", "");
+                var supplier2 = db.AddSupplier("ダミー調達先2", "調達2", "supplier2@example.invalid", "");
+
+                var projectA = db.AddSalesProject("ダミー案件A 筐体の見直し", "技術", "ダミーの目的", customerA.Id, null, today.AddDays(3), now);
+                var projectB = db.AddSalesProject("ダミー案件B 期限切れの確認用", "営業", "", customerB.Id, null, today.AddDays(-1), now);
+                db.AddSalesProject("ダミー案件C 期限なし", "技術", "", customerA.Id, null, null, now);
+                db.SetProjectPinned(projectA.Id, true);
+
+                // 回答期限が「期限超過・本日・3日以内・先」になる見積を、調達先付きで作る
+                var offsets = new[] { -2, 0, 2, 10, 20 };
+                for (var i = 0; i < offsets.Length; i++)
+                {
+                    var input = new AnkenInput
+                    {
+                        ClientId = i % 2 == 0 ? clientA.Id : clientB.Id,
+                        RequestDate = today.AddDays(-7),
+                        PartNumber = "DUMMY-" + (i + 1).ToString("000"),
+                        PartName = "ダミー部品" + (i + 1),
+                        ReplyDueDate = today.AddDays(offsets[i]),
+                    };
+                    var anken = db.InsertAnken(input, "dummy-" + (i + 1).ToString("000"), i % 2 == 0 ? projectA.Id : projectB.Id);
+                    db.AddSupplierToAnken(anken.Id, supplier1.Id);
+                    if (i % 2 == 0) db.AddSupplierToAnken(anken.Id, supplier2.Id);
+                }
+            }
+            Console.WriteLine("ダミーデータを作った: " + data);
+            return 0;
+        }
+    }
+}
