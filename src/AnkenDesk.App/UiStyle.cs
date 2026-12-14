@@ -20,6 +20,10 @@ namespace AnkenDesk.App
             form.ForeColor = Text;
             form.StartPosition = FormStartPosition.CenterParent;
 
+            // 一覧（DataGridView）の行が無いところは、既定だと濃い灰色になり「使えない欄」に見える。
+            // 色を指定していない一覧だけ白にする。あとから足された一覧も同じにする。
+            form.Load += (s, e) => WhitenEmptyGridArea(form);
+
             // 画面より大きいとき（小さいモニター・ノートPC）は、画面に収めて、スクロールで全部の操作ができるようにする。
             // 収まるときは、何も変えない（今の見た目のまま）。
             form.Load += (s, e) =>
@@ -34,6 +38,21 @@ namespace AnkenDesk.App
                 form.Size = new Size(System.Math.Min(form.Width, wa.Width), System.Math.Min(form.Height, wa.Height));
                 form.Location = new Point(wa.Left + (wa.Width - form.Width) / 2, wa.Top + (wa.Height - form.Height) / 2);
             };
+        }
+
+        private static void WhitenEmptyGridArea(Control control)
+        {
+            var grid = control as DataGridView;
+            if (grid != null && grid.BackgroundColor == SystemColors.AppWorkspace)
+            {
+                grid.BackgroundColor = Color.White;
+            }
+
+            control.ControlAdded += (s, e) => WhitenEmptyGridArea(e.Control);
+            foreach (Control child in control.Controls)
+            {
+                WhitenEmptyGridArea(child);
+            }
         }
 
         public static Button CreateButton(string text, bool primary, int width)
