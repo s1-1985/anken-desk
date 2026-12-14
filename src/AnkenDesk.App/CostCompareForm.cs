@@ -47,6 +47,7 @@ namespace AnkenDesk.App
         private bool _dirty;
         private bool _binding;
         private long? _ankenId;
+        private CostQuoteLink _quoteLink = null!;
 
         public CostCompareForm(AppServices services)
         {
@@ -104,7 +105,7 @@ namespace AnkenDesk.App
 
         private Control BuildTop()
         {
-            var top = new Panel { Dock = DockStyle.Top, Height = 150, Padding = new Padding(12, 8, 12, 0) };
+            var top = new Panel { Dock = DockStyle.Top, Height = 192, Padding = new Padding(12, 8, 12, 0) };
             top.Controls.Add(new Label { Text = "見積の新旧比較（原価内訳）", Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold), Left = 12, Top = 6, Width = 460, Height = 40 });
             _state.SetBounds(480, 14, 700, 28);
             _state.Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold);
@@ -122,12 +123,15 @@ namespace AnkenDesk.App
             _notes.SetBounds(870, 52, 200, 30);
             _notes.TextChanged += (s, e) => { if (!_binding) SetDirty(true); };
             top.Controls.Add(_notes);
+            _quoteLink = new CostQuoteLink(_services) { Left = 12, Top = 90 };
+            _quoteLink.Changed += (s, e) => OnQuoteLinkChanged();
+            top.Controls.Add(_quoteLink);
 
             var x = 12;
             void Add(string text, bool primary, int width, Action action, string tip)
             {
                 var b = UiStyle.CreateButton(text, primary, width);
-                b.SetBounds(x, 96, width, UiStyle.ButtonHeight);
+                b.SetBounds(x, 138, width, UiStyle.ButtonHeight);
                 b.Click += (s, e) => action();
                 new ToolTip().SetToolTip(b, tip);
                 top.Controls.Add(b);
@@ -362,6 +366,21 @@ namespace AnkenDesk.App
             }
         }
 
+        // 見積のひも付け（保存すると反映）。表示の欄も合わせる。
+        private void SetAnkenLink(long? ankenId)
+        {
+            _ankenId = ankenId;
+            _quoteLink.SetAnken(ankenId);
+        }
+
+        // 「見積を選ぶ…」「外す」。選んだ見積が営業案件に入っていて、営業案件の欄が空なら、その案件も入れる。
+        private void OnQuoteLinkChanged()
+        {
+            _ankenId = _quoteLink.AnkenId;
+            if (_ankenId.HasValue && _quoteLink.PickedProjectId.HasValue && SelectedProjectId == null) LoadProjects(_quoteLink.PickedProjectId);
+            SetDirty(true);
+        }
+
         private Guid? SelectedProjectId => (_project.SelectedItem as ProjectItem)?.Project?.Id;
 
         // ─── 保存・開く ─────────────────────────────────────────────────────
@@ -386,7 +405,7 @@ namespace AnkenDesk.App
         /// <summary>白紙の新旧比較に、ひも付け先と品番・品名を入れておく（案件画面・見積詳細から作るとき）。新旧の両方に入れる。</summary>
         public void PresetNew(CostOrigin origin)
         {
-            _ankenId = origin.AnkenId;
+            SetAnkenLink(origin.AnkenId);
             foreach (var est in new[] { _oldPanel.Estimate, _newPanel.Estimate })
             {
                 if (origin.PartNumber.Length > 0) est.PartNumber = origin.PartNumber;
@@ -416,7 +435,7 @@ namespace AnkenDesk.App
                 {
                     // 開いていた保存データを一覧で削除した：画面の内容は残し、まだ保存していない比較として扱う。
                     _scenario = null;
-                    _ankenId = null;
+                    SetAnkenLink(null);
                     SetDirty(true);
                 }
 
@@ -435,7 +454,7 @@ namespace AnkenDesk.App
         private void LoadScenario(CostScenario? scenario, CostEstimate oldEst, CostEstimate newEst)
         {
             _scenario = scenario;
-            _ankenId = scenario?.AnkenId;
+            SetAnkenLink(scenario?.AnkenId);
             _oldPanel.Estimate = CostJson.Normalize(oldEst.Clone());
             _newPanel.Estimate = CostJson.Normalize(newEst.Clone());
             _binding = true;
@@ -479,7 +498,7 @@ namespace AnkenDesk.App
                 CostScenario saved;
                 if (_scenario == null || asNew)
                 {
-                    saved = _services.Db.AddCostScenario(CostScenarioKinds.Compare, name, _notes.Text, data, SelectedProjectId, asNew ? null : _ankenId, DateTimeOffset.Now);
+                    saved = _services.Db.AddCostScenario(CostScenarioKinds.Compare, name, _notes.Text, data, SelectedProjectId, _ankenId, DateTimeOffset.Now);
                 }
                 else
                 {
@@ -487,7 +506,7 @@ namespace AnkenDesk.App
                 }
 
                 _scenario = saved;
-                _ankenId = saved.AnkenId;
+                SetAnkenLink(saved.AnkenId);
                 _binding = true;
                 try
                 {

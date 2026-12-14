@@ -2,6 +2,8 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 
+**最新:** 原価見積の保存欄に「見積」の行を追加した（ひも付けた見積の表示・選び直し・外す。別名で保存でも引き継ぐ）。Windows実機は未確認。[COST_ESTIMATE.md](COST_ESTIMATE.md)参照。
+
 **最新:** 見積詳細に「原価見積」タブを追加した。品番・品名を入れて新旧比較・複数Lot・複数品番を作り、その見積にひも付ける。Windows実機は未確認。[COST_ESTIMATE.md](COST_ESTIMATE.md)参照。
 
 **最新:** 案件画面に「原価見積」タブを追加した。営業案件にひも付けた新旧比較・複数Lot・複数品番を、そこから開く・新しく作る。Windows実機は未確認。[COST_ESTIMATE.md](COST_ESTIMATE.md)参照。

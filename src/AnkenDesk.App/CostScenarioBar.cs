@@ -24,6 +24,7 @@ namespace AnkenDesk.App
         private readonly Label _state = new Label();
         private CostScenario? _scenario;
         private long? _ankenId;
+        private readonly CostQuoteLink _quoteLink;
         private bool _binding;
         private int _buttonX = 12;
 
@@ -36,7 +37,7 @@ namespace AnkenDesk.App
             _kind = kind;
             _what = what;
             Dock = DockStyle.Top;
-            Height = 150;
+            Height = 192;
             Padding = new Padding(12, 8, 12, 0);
 
             Controls.Add(new Label { Text = title, Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold), Left = 12, Top = 6, Width = 460, Height = 40 });
@@ -56,6 +57,9 @@ namespace AnkenDesk.App
             _notes.SetBounds(870, 52, 200, 30);
             _notes.TextChanged += (s, e) => { if (!_binding) MarkDirty(); };
             Controls.Add(_notes);
+            _quoteLink = new CostQuoteLink(services) { Left = 12, Top = 90 };
+            _quoteLink.Changed += (s, e) => OnQuoteLinkChanged();
+            Controls.Add(_quoteLink);
 
             LoadProjects(null);
             SetDirty(false);
@@ -77,7 +81,7 @@ namespace AnkenDesk.App
         public Button AddButton(string text, bool primary, int width, Action action, string tip)
         {
             var b = UiStyle.CreateButton(text, primary, width);
-            b.SetBounds(_buttonX, 96, width, UiStyle.ButtonHeight);
+            b.SetBounds(_buttonX, 138, width, UiStyle.ButtonHeight);
             b.Click += (s, e) => action();
             new ToolTip().SetToolTip(b, tip);
             Controls.Add(b);
@@ -107,7 +111,7 @@ namespace AnkenDesk.App
         public void Bind(CostScenario? scenario)
         {
             _scenario = scenario;
-            _ankenId = scenario?.AnkenId;
+            SetAnkenLink(scenario?.AnkenId);
             _binding = true;
             try
             {
@@ -126,7 +130,7 @@ namespace AnkenDesk.App
         /// <summary>新しい保存データのひも付け先（営業案件・見積）を、あらかじめ入れておく（案件画面・見積詳細から作るとき）。未変更のまま。</summary>
         public void PresetLink(Guid? projectId, long? ankenId)
         {
-            _ankenId = ankenId;
+            SetAnkenLink(ankenId);
             LoadProjects(projectId);
             SetDirty(Dirty);
         }
@@ -152,7 +156,7 @@ namespace AnkenDesk.App
                 {
                     // 開いていた保存データを一覧で削除した：画面の内容は残し、まだ保存していないものとして扱う。
                     _scenario = null;
-                    _ankenId = null;
+                    SetAnkenLink(null);
                     SetDirty(true);
                 }
 
@@ -184,10 +188,10 @@ namespace AnkenDesk.App
             {
                 var data = DataProvider();
                 CostScenario saved = _scenario == null || asNew
-                    ? _services.Db.AddCostScenario(_kind, name, _notes.Text, data, SelectedProjectId, asNew ? null : _ankenId, DateTimeOffset.Now)
+                    ? _services.Db.AddCostScenario(_kind, name, _notes.Text, data, SelectedProjectId, _ankenId, DateTimeOffset.Now)
                     : _services.Db.UpdateCostScenario(_scenario.Id, _scenario.Revision, name, _notes.Text, data, SelectedProjectId, _ankenId, DateTimeOffset.Now);
                 _scenario = saved;
-                _ankenId = saved.AnkenId;
+                SetAnkenLink(saved.AnkenId);
                 _binding = true;
                 try
                 {
@@ -244,6 +248,21 @@ namespace AnkenDesk.App
             {
                 _binding = false;
             }
+        }
+
+        // 見積のひも付け（保存すると反映）。表示の欄も合わせる。
+        private void SetAnkenLink(long? ankenId)
+        {
+            _ankenId = ankenId;
+            _quoteLink.SetAnken(ankenId);
+        }
+
+        // 「見積を選ぶ…」「外す」。選んだ見積が営業案件に入っていて、営業案件の欄が空なら、その案件も入れる。
+        private void OnQuoteLinkChanged()
+        {
+            _ankenId = _quoteLink.AnkenId;
+            if (_ankenId.HasValue && _quoteLink.PickedProjectId.HasValue && SelectedProjectId == null) LoadProjects(_quoteLink.PickedProjectId);
+            MarkDirty();
         }
 
         private Guid? SelectedProjectId => (_project.SelectedItem as ProjectItem)?.Project?.Id;
