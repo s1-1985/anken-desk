@@ -22,17 +22,21 @@ namespace AnkenDesk.App
             UiStyle.Apply(this);
             Text = "過去の類似案件　" + Home.Title(anken);
             ClientSize = new Size(1180, 720);
+            // 案件の画面のタブに入れたときは、広い画面なら一覧を右と下へ広げる。狭い画面ではこの大きさを保ってスクロールにする
+            AutoScrollMinSize = new Size(1180, 720);
 
             Controls.Add(new Label { Text = "過去の類似案件", Font = new Font("BIZ UDPGothic", 18F, FontStyle.Bold), Left = 16, Top = 10, Width = 500, Height = 40 });
             Controls.Add(new Label
             {
                 Text = "品番「" + anken.PartNumber + "」と、同じ・近い品番の過去の案件です（空白やハイフンの違いは無視）。案件を選ぶと、そのときの単価が下に出ます。",
                 Left = 16, Top = 52, Width = 1148, Height = 28, ForeColor = Color.FromArgb(90, 96, 100),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             });
 
             _found = SimilarAnkens.Find(services.Db, anken);
 
             _ankens.SetBounds(16, 88, 1148, 250);
+            _ankens.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _ankens.View = View.Details;
             _ankens.FullRowSelect = true;
             _ankens.HideSelection = false;
@@ -62,6 +66,7 @@ namespace AnkenDesk.App
 
             Controls.Add(new Label { Text = "そのときの単価（仕入）", Font = new Font("BIZ UDPGothic", 12F, FontStyle.Bold), Left = 16, Top = 350, Width = 500, Height = 28 });
             _prices.SetBounds(16, 382, 1148, 270);
+            _prices.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             _prices.View = View.Details;
             _prices.FullRowSelect = true;
             _prices.Columns.Add("調達先", 240);
@@ -73,13 +78,16 @@ namespace AnkenDesk.App
             Controls.Add(_prices);
 
             _hint.SetBounds(16, 660, 700, 30);
+            _hint.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             Controls.Add(_hint);
 
             var open = UiStyle.CreateButton("この案件を開く", true, 200);
             open.Left = 760; open.Top = 664;
+            open.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             open.Click += (s, e) => OpenSelected();
             var close = UiStyle.CreateButton("閉じる", false, 140);
             close.Left = 1024; close.Top = 664;
+            close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             close.Click += (s, e) => Close();
             Controls.AddRange(new Control[] { open, close });
             CancelButton = close;

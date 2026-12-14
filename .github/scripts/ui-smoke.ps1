@@ -85,6 +85,7 @@ function Dialogs([int]$processId, [IntPtr]$main, [string]$step) {
     $n = 0
     foreach ($h in [W]::TopWindows($processId)) {
         if ($h -eq $main) { continue }
+        if ([W]::Class($h) -match 'tooltips_class32') { continue }   # 見出しなどのツールチップは窓として数えない
         $n++
         $title = [W]::Text($h); $text = [W]::AllText($h)
         Note "  別の窓: [$title] $text"
