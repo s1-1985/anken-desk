@@ -569,21 +569,21 @@ namespace AnkenDesk.App
             _policyChanges = _active == null ? new List<ProjectPolicyChange>() : _services.Db.ListPolicyChanges(_active.Id);
             foreach (var c in _policyChanges)
             {
-                _policy.Rows.Add(c.At.LocalDateTime.ToString("yyyy/MM/dd HH:mm"), c.FieldLabel, OneLine(c.OldText, "（空）"), OneLine(c.NewText, "（空）"),
+                var row = _policy.Rows.Add(c.At.LocalDateTime.ToString("yyyy/MM/dd HH:mm"), c.FieldLabel, OneLine(c.OldText, "（空）"), OneLine(c.NewText, "（空）"),
                     OneLine(c.Reason, "（記入なし）"));
+                _policy.Rows[row].Tag = c; // 見出しで並べ替えても、行から元の記録を引けるようにする
             }
             ShowPolicyDetail();
         }
 
         private void ShowPolicyDetail()
         {
-            var index = _policy.CurrentRow?.Index ?? -1;
-            if (index < 0 || index >= _policyChanges.Count)
+            // 行の番号ではなく、行に持たせた記録を読む（見出しで並べ替えると、番号と一覧の順がずれるため）
+            if (!(_policy.CurrentRow?.Tag is ProjectPolicyChange c))
             {
                 _policyDetail.Text = _policyChanges.Count == 0 ? "まだ変更の記録はありません。" : "";
                 return;
             }
-            var c = _policyChanges[index];
             _policyDetail.Text = c.At.LocalDateTime.ToString("yyyy/MM/dd HH:mm") + "　" + c.FieldLabel
                 + "\r\n\r\n【変更前】\r\n" + Lines(c.OldText, "（空）")
                 + "\r\n\r\n【変更後】\r\n" + Lines(c.NewText, "（空）")
@@ -677,7 +677,8 @@ namespace AnkenDesk.App
             _lessons.Rows.Clear();
             foreach (var l in _shownLessons)
             {
-                _lessons.Rows.Add(l.Match, l.At.LocalDateTime.ToString("yyyy/MM/dd"), l.Path, l.CustomerLabel, l.Kind, l.Outcome, l.Reason, l.Lesson);
+                var row = _lessons.Rows.Add(l.Match, l.At.LocalDateTime.ToString("yyyy/MM/dd"), l.Path, l.CustomerLabel, l.Kind, l.Outcome, l.Reason, l.Lesson);
+                _lessons.Rows[row].Tag = l; // 見出しで並べ替えても、行から元の教訓を引けるようにする
             }
 
             if (_lessonsPage != null) _lessonsPage.Text = _shownLessons.Count > 0 ? "過去の教訓（" + _shownLessons.Count + "件）" : "過去の教訓";
@@ -685,9 +686,8 @@ namespace AnkenDesk.App
 
         private ProjectLesson SelectedLesson()
         {
-            var index = _lessons.CurrentRow?.Index ?? -1;
-            if (index < 0 || index >= _shownLessons.Count) throw new InvalidOperationException("一覧から教訓を選んでください。");
-            return _shownLessons[index];
+            // 行の番号ではなく、行に持たせた教訓を読む（見出しで並べ替えると、番号と一覧の順がずれるため）
+            return _lessons.CurrentRow?.Tag as ProjectLesson ?? throw new InvalidOperationException("一覧から教訓を選んでください。");
         }
 
         private void ShowLessonText()
