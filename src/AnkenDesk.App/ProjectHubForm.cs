@@ -278,7 +278,7 @@ namespace AnkenDesk.App
                 case ProjectTab.ConsultationHistory:
                     return new ProjectConsultationHistoryForm(_services, id);
                 case ProjectTab.Cost:
-                    return new ProjectCostForm(_services, id!.Value); // 新規（未保存）の案件では作らない（EnsureView）
+                    return new CostScenarioListForm(_services, CostOrigin.ForProject(id!.Value, _services.Db.GetSalesProject(id.Value)?.Name ?? "")); // 新規（未保存）の案件では作らない（EnsureView）
                 default:
                     return new ExistingTodoForm(_services, id);
             }

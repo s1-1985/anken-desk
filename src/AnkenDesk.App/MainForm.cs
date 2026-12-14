@@ -82,8 +82,8 @@ namespace AnkenDesk.App
             _services.NavigateToProgress = OpenProgress;
             _services.NavigateToConsultation = OpenConsultation;
             _services.NavigateToConsultationHistory = OpenConsultationHistory;
-            _services.NavigateToCostScenario = (scenario, projectId) => OpenCost(scenario.Kind, scenario, projectId);
-            _services.NavigateToNewCostScenario = (kind, projectId) => OpenCost(kind, null, projectId);
+            _services.NavigateToCostScenario = (scenario, origin) => OpenCost(scenario.Kind, scenario, origin);
+            _services.NavigateToNewCostScenario = (kind, origin) => OpenCost(kind, null, origin);
             UiStyle.Apply(this);
             Text = AppInfo.Title + (AppServices.IsAlternateData ? " ［復元・別データ］" : "");
             var screen = Screen.PrimaryScreen.WorkingArea;
@@ -320,6 +320,10 @@ namespace AnkenDesk.App
             {
                 hub.RefreshActive();
             }
+            else if (_current is AnkenDetailForm detail)
+            {
+                detail.RefreshAfterReturn();
+            }
         }
 
         // 左のメニューから案件画面を開くときに最初に表示する案件：進行中で、最近更新したもの。無ければ新規。
@@ -440,10 +444,10 @@ namespace AnkenDesk.App
         }
 
         /// <summary>
-        /// 原価見積の画面を、案件画面の上に重ねて開く（案件画面の「原価見積」タブから）。保存データを開くか、営業案件を選んだ新規。
-        /// 「← 案件画面へ戻る」で閉じると、ひとつ前（案件画面）へ戻り、一覧を読み直す。
+        /// 原価見積の画面を、いまの画面（案件画面・見積詳細）の上に重ねて開く（「原価見積」タブから）。保存データを開くか、ひも付け先を入れた新規。
+        /// 帯の戻るボタンで閉じると、ひとつ前の画面へ戻り、一覧を読み直す。
         /// </summary>
-        private void OpenCost(string kind, CostScenario? scenario, Guid projectId)
+        private void OpenCost(string kind, CostScenario? scenario, CostOrigin origin)
         {
             Form view;
             Button? nav;
@@ -471,8 +475,8 @@ namespace AnkenDesk.App
                 return;
             }
 
-            if (scenario == null) costView.PresetProject(projectId);
-            CostReturnStrip.Attach(view, _services.Db.GetSalesProject(projectId)?.Name ?? "");
+            if (scenario == null) costView.PresetNew(origin);
+            CostReturnStrip.Attach(view, origin);
             if (_current != null) _returnStack.Push(Tuple.Create(_current, _currentNav));
             AttachEmbedded(view, nav);
         }

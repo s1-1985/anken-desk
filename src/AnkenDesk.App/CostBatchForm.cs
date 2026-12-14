@@ -979,8 +979,20 @@ namespace AnkenDesk.App
             return true;
         }
 
-        /// <summary>新しい複数品番同時比較の営業案件を、あらかじめ選んでおく（案件画面から作るとき）。</summary>
-        public void PresetProject(Guid projectId) => _bar.PresetProject(projectId);
+        /// <summary>白紙の複数品番同時比較に、ひも付け先を入れておく。見積詳細から作るときは、その品番を1件目（基準）に置く。</summary>
+        public void PresetNew(CostOrigin origin)
+        {
+            if (origin.PartNumber.Length > 0 && _parts.Count == 0)
+            {
+                var part = CostBatch.NewBlankPart(DateTime.Today);
+                part.Estimate.PartNumber = origin.PartNumber;
+                part.Estimate.PartName = origin.PartName;
+                _parts = CostBatch.AddPart(_parts, part);
+                Rebuild();
+            }
+
+            _bar.PresetLink(origin.ProjectId, origin.AnkenId);
+        }
 
         private void NewSheet()
         {

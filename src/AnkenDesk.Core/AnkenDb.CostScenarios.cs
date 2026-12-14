@@ -41,6 +41,10 @@ namespace AnkenDesk.Core
                 .ToList();
         }
 
+        /// <summary>見積（品番）にひも付けた原価内訳を、更新の新しい順に返す（見積詳細のタブ用）。</summary>
+        public IReadOnlyList<CostScenario> ListCostScenariosForAnken(long ankenId) =>
+            ListCostScenarios().Where(s => s.AnkenId == ankenId).ToList();
+
         public CostScenario? GetCostScenario(Guid id)
         {
             using (var conn = Open())

@@ -131,6 +131,14 @@ namespace AnkenDesk.Core.Tests
                 Assert.Equal(new[] { viaQuote.Id, direct.Id }, db.ListCostScenariosForProject(project.Id).Select(s => s.Id));
                 Assert.Equal(new[] { "中の案件" }, db.ListCostScenariosForProject(child.Id).Select(s => s.Name));
                 Assert.Empty(db.ListCostScenariosForProject(Guid.NewGuid()));
+
+                // 見積（品番）ごと：その見積にひも付けたものだけ。案件に直接ひも付けたもの・別の見積のものは含めない。
+                input.PartNumber = "DUMMY-002";
+                var otherQuote = db.InsertAnken(input, "dummy-002", null);
+                var onOther = db.AddCostScenario(CostScenarioKinds.MultiLot, "別の見積", "", CostScenarioData.ForMultiLot(Est("DUMMY-002", 3600), CostMultiLot.SeedPatterns()), null, otherQuote.Id, Now);
+                Assert.Equal(new[] { viaQuote.Id }, db.ListCostScenariosForAnken(quote.Id).Select(s => s.Id));
+                Assert.Equal(new[] { onOther.Id }, db.ListCostScenariosForAnken(otherQuote.Id).Select(s => s.Id));
+                Assert.Empty(db.ListCostScenariosForAnken(quote.Id + 1000));
             }
         }
 
