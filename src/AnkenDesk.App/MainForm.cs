@@ -73,6 +73,13 @@ namespace AnkenDesk.App
         private readonly Label _workspace = new Label();
         private readonly Label _mailNotice = new Label(); // 起動時のメール追跡の結果（DECISIONS.md 24の一部）
         private System.Collections.Generic.IReadOnlyList<string> _mailNoticeErrors = new string[0];
+        private readonly System.Windows.Forms.Timer _mailTimer = new System.Windows.Forms.Timer { Interval = 60000 }; // 定期のメール追跡の判定（1分ごと。MAIL_PERIODIC_TRACKING.md）
+        private DateTimeOffset _lastMailRun = DateTimeOffset.Now; // 前回、起動時/定期の追跡を始めた時刻（まだなら起動した時刻）
+        private NotifyIcon? _tray; // 閉じるボタンでしまったときのトレイのアイコン（TRAY_RESIDENT.md）
+        private bool _exitRequested; // トレイの「終了」を選んだ
+        private bool _trayNoticeShown; // トレイにしまった案内は、起動ごとに一度だけ
+        private System.Threading.EventWaitHandle? _showRequest; // 2つ目の起動から「前に出して」を受け取る
+        private System.Threading.RegisteredWaitHandle? _showRequestWait;
 
         private HomeFilter _filter = HomeFilter.NeedsAction;
         private IReadOnlyList<HomeRow> _allRows = new List<HomeRow>();
@@ -154,9 +161,17 @@ namespace AnkenDesk.App
                 _hover.HidePreview();
             };
             Deactivate += (s, e) => _hover.HidePreview();
-            Shown += (s, e) => BeginInvoke((Action)StartMailCatchUp);
+            Shown += (s, e) => { BeginInvoke((Action)StartMailCatchUp); _mailTimer.Start(); };
+            _mailTimer.Tick += (s, e) => StartPeriodicMailTracking();
+            FormClosing += (s, e) => HideToTrayIfChosen(e);
+            ListenForShowRequests();
             FormClosed += (s, e) =>
             {
+                _mailTimer.Stop();
+                _mailTimer.Dispose();
+                _showRequestWait?.Unregister(null);
+                _showRequest?.Dispose();
+                _tray?.Dispose(); // アイコンをトレイに残さない
                 _hoverTimer.Stop();
                 _hover.Dispose();
                 _pinnedTips.Dispose();
@@ -1548,7 +1563,7 @@ namespace AnkenDesk.App
             OpenAnken(r.Anken.Id);
         }
 
-        // ---- 起動時のメール追跡（設定で選んだときだけ。Outlookが起動しているときだけ。MAIL_STARTUP_CATCHUP.md） ----
+        // ---- 起動時・定期のメール追跡（設定で選んだときだけ。Outlookが起動しているときだけ。MAIL_STARTUP_CATCHUP.md、MAIL_PERIODIC_TRACKING.md） ----
 
         private void StartMailCatchUp()
         {
@@ -1570,8 +1585,36 @@ namespace AnkenDesk.App
                 return;
             }
 
+            RunMailTracking("起動時", watches, 0);
+        }
+
+        /// <summary>1分ごとに呼ばれ、間隔が過ぎていれば定期の追跡を始める。行わないときは黙って次の回を待つ。</summary>
+        private void StartPeriodicMailTracking()
+        {
+            if (MailSyncGate.IsBusy) return; // 起動時・「今すぐ追跡」・追跡画面の5分ごとの追跡が動いている
+            bool enabled;
+            int interval, watches;
+            try
+            {
+                enabled = _services.TrackMailPeriodically;
+                if (!enabled) return;
+                interval = _services.TrackMailIntervalMinutes;
+                watches = MailCatchUp.EnabledWatches(_services.Db);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) { return; }
+
+            if (!MailPeriodicTracking.IsDue(enabled, watches, interval, _lastMailRun, DateTimeOffset.Now)) return;
+            if (!Directory.Exists(_services.WorkspaceRoot)) return; // 起動時の追跡・設定画面で知らせる。定期では毎回は出さない
+            RunMailTracking("定期", watches, interval);
+        }
+
+        /// <summary>裏のSTAスレッドで MailTrackingEngine.Sync を1回行い、結果を左メニューの下に出す。intervalMinutes は定期のときだけ（0は起動時）。</summary>
+        private void RunMailTracking(string label, int watches, int intervalMinutes)
+        {
             if (!MailSyncGate.TryEnter()) return;
-            ShowMailNotice("メール追跡（起動時）：実行中…（追跡中の会話 " + watches + "件）", new string[0]);
+            _lastMailRun = DateTimeOffset.Now;
+            var periodic = intervalMinutes > 0;
+            if (!periodic) ShowMailNotice("メール追跡（起動時）：実行中…（追跡中の会話 " + watches + "件）", new string[0]); // 定期では前回の結果を残したまま裏で行う
             var root = Path.Combine(_services.WorkspaceRoot, "_案件デスク資料");
             var staging = Path.Combine(AppServices.DataDir(), "mail-staging");
             var db = _services.Db;
@@ -1584,17 +1627,19 @@ namespace AnkenDesk.App
                     using (var source = new AnkenDesk.OutlookAccess.OutlookInbox(attachOnly: true))
                     {
                         var result = MailTrackingEngine.Sync(db, new LocalDocumentStore(root), source, staging, DateTimeOffset.Now);
-                        text = MailCatchUp.Describe(result, DateTimeOffset.Now);
+                        text = MailCatchUp.Describe(result, DateTimeOffset.Now, label);
                         errors = result.Errors.ToList();
                     }
                 }
                 catch (AnkenDesk.OutlookAccess.OutlookNotRunningException)
                 {
-                    text = "メール追跡（起動時）：Outlookが起動していないため、行いませんでした。";
+                    text = periodic
+                        ? MailPeriodicTracking.DescribeOutlookNotRunning(DateTimeOffset.Now, intervalMinutes)
+                        : "メール追跡（起動時）：Outlookが起動していないため、行いませんでした。";
                 }
                 catch (Exception ex)
                 {
-                    text = "メール追跡（起動時）：▲ 失敗しました（ここを押すと詳細）";
+                    text = "メール追跡（" + label + "）：▲ 失敗しました（ここを押すと詳細）";
                     errors = new[] { ex.Message };
                 }
                 finally
@@ -1613,6 +1658,88 @@ namespace AnkenDesk.App
             thread.Start();
         }
 
+        // ---- タスクトレイ（設定で選んだときだけ。TRAY_RESIDENT.md） ----
+
+        private void HideToTrayIfChosen(FormClosingEventArgs e)
+        {
+            if (e.Cancel) return;
+            bool enabled, periodic;
+            try
+            {
+                enabled = _services.CloseToTray;
+                periodic = _services.TrackMailPeriodically;
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException) { return; } // 設定が読めなければ従来どおり終了する
+
+            if (!TrayResident.ShouldHide(enabled, e.CloseReason == CloseReason.UserClosing, _exitRequested)) return;
+            e.Cancel = true;
+            _hover.HidePreview();
+            var tray = EnsureTray();
+            tray.Visible = true;
+            Hide();
+            if (!_trayNoticeShown)
+            {
+                _trayNoticeShown = true;
+                tray.ShowBalloonTip(8000, "案件デスク", TrayResident.HiddenNotice(periodic), ToolTipIcon.Info);
+            }
+        }
+
+        private NotifyIcon EnsureTray()
+        {
+            if (_tray != null) return _tray;
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("開く", null, (s, e) => RestoreFromTray());
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("終了", null, (s, e) => ExitFromTray());
+            _tray = new NotifyIcon
+            {
+                Icon = Icon ?? System.Drawing.SystemIcons.Application,
+                Text = "案件デスク",
+                ContextMenuStrip = menu,
+            };
+            _tray.DoubleClick += (s, e) => RestoreFromTray();
+            _tray.BalloonTipClicked += (s, e) => RestoreFromTray();
+            return _tray;
+        }
+
+        private void RestoreFromTray()
+        {
+            if (IsDisposed) return;
+            Show();
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate();
+            if (_tray != null) _tray.Visible = false;
+        }
+
+        private void ExitFromTray()
+        {
+            _exitRequested = true;
+            RestoreFromTray(); // 案件画面などの「保存していない変更」の確認が出たときに見えるように
+            Close();
+            if (!IsDisposed) _exitRequested = false; // 確認で取りやめた
+        }
+
+        // 2つ目の起動（Program.TryBecomeSingleInstance）からの知らせで、このウィンドウを前に出す。
+        private void ListenForShowRequests()
+        {
+            try
+            {
+                _showRequest = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, TrayResident.ShowRequestName(AppServices.DataDir()));
+                _showRequestWait = System.Threading.ThreadPool.RegisterWaitForSingleObject(_showRequest, (state, timedOut) =>
+                {
+                    try
+                    {
+                        if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)RestoreFromTray);
+                    }
+                    catch (InvalidOperationException) { } // 終了中
+                }, null, System.Threading.Timeout.Infinite, false);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException || ex is System.Threading.WaitHandleCannotBeOpenedException)
+            {
+                _showRequest = null; // 知らせを受け取れなくても動く。2つ目の起動は案内を出して終わる
+            }
+        }
+
         private void ShowMailNotice(string text, System.Collections.Generic.IReadOnlyList<string> errors)
         {
             _mailNoticeErrors = errors;
@@ -1624,7 +1751,7 @@ namespace AnkenDesk.App
         {
             if (_mailNoticeErrors.Count == 0) return;
             MessageBox.Show(this, string.Join("\r\n", _mailNoticeErrors.Take(30)) + (_mailNoticeErrors.Count > 30 ? "\r\n…ほか" + (_mailNoticeErrors.Count - 30) + "件" : ""),
-                "メール追跡（起動時）のエラー", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                "メール追跡のエラー", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }
