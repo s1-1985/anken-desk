@@ -16,8 +16,6 @@ $A = [System.Windows.Automation.AutomationElement]
 $Scope = [System.Windows.Automation.TreeScope]
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
-$data = Join-Path $env:RUNNER_TEMP 'ankendesk-data'
-New-Item -ItemType Directory -Force $data | Out-Null
 $log = New-Object System.Collections.Generic.List[string]
 $problems = New-Object System.Collections.Generic.List[string]
 function Note([string]$s) { Write-Host $s; $log.Add($s) }
@@ -51,7 +49,7 @@ function Dialogs([int]$processId, $main, [string]$step) {
         $title = $w.Current.Name; $text = Texts $w
         Note "  別の窓: [$title] $text"
         Shot $w ("{0}-dialog{1}" -f $step, $found)
-        if ($title -match 'エラー|例外|Exception|Error' -or $text -match '例外|Exception|エラーが発生') { $problems.Add("$step : [$title] $text") }
+        if ($title -match 'エラー|例外|Exception|Error' -or $text -match '例外|Exception|エラーが発生|できませんでした') { $problems.Add("$step : [$title] $text") }
         try { ($w.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)).Close() } catch { [System.Windows.Forms.SendKeys]::SendWait('{ESC}') }
         Start-Sleep -Milliseconds 800
     }
@@ -68,8 +66,9 @@ function Click($root, [string]$name) {
     return $true
 }
 
-Note "起動: $Exe --data-dir $data"
-$p = Start-Process -FilePath $Exe -ArgumentList @('--data-dir', "`"$data`"") -PassThru
+# 借りたWindowsは毎回まっさらなので、既定のデータ（空）で起動する。--data-dir は既存のデータしか受け付けない。
+Note "起動: $Exe"
+$p = Start-Process -FilePath $Exe -PassThru
 $main = $null
 for ($i = 0; $i -lt 60 -and $main -eq $null; $i++) {
     Start-Sleep -Seconds 1
@@ -77,7 +76,13 @@ for ($i = 0; $i -lt 60 -and $main -eq $null; $i++) {
     $p.Refresh()
     if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $main = $A::FromHandle($p.MainWindowHandle) }
 }
-if ($main -eq $null) {
+if ($main -ne $null -and $main.Current.ClassName -eq '#32770') {
+    # 本体より先にメッセージが出た（起動時のエラーなど）
+    $problems.Add('起動時にメッセージが出た: ' + (Texts $main))
+    Shot $main '00-start-message'
+    $main = $null
+    if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+} elseif ($main -eq $null) {
     if (-not $p.HasExited) { Dialogs $p.Id ([System.Windows.Automation.AutomationElement]::RootElement) '00-start' | Out-Null }
     $problems.Add('本体の窓が出なかった（終了コード: ' + $(if ($p.HasExited) { $p.ExitCode } else { '動作中' }) + '）')
 } else {
