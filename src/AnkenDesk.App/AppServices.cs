@@ -123,6 +123,13 @@ namespace AnkenDesk.App
             set { Db.SetSetting(MailPeriodicTracking.IntervalKey, MailPeriodicTracking.ParseInterval(value.ToString()).ToString()); }
         }
 
+        /// <summary>閉じるボタンで終了せず、タスクトレイにしまうか（初期値: しない＝従来どおり終了）。TRAY_RESIDENT.md</summary>
+        public bool CloseToTray
+        {
+            get { return Db.GetSetting(TrayResident.SettingKey) == "1"; }
+            set { Db.SetSetting(TrayResident.SettingKey, value ? "1" : "0"); }
+        }
+
         /// <summary>客先見積書に載せる、自社の名前・担当者・連絡先。</summary>
         public string CompanyName
         {
