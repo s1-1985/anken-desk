@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Drawing;
@@ -670,7 +670,8 @@ namespace AnkenDesk.App
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 9 };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
+            _tilesRow = new RowStyle(SizeType.Absolute, TilesHeight);
+            layout.RowStyles.Add(_tilesRow);
             _projectDueRow = new RowStyle(SizeType.Absolute, 0);
             layout.RowStyles.Add(_projectDueRow);
             _pinnedRow = new RowStyle(SizeType.Absolute, 0);
@@ -697,7 +698,38 @@ namespace AnkenDesk.App
             layout.Controls.Add(BuildGrid(), 0, 7);
             layout.Controls.Add(BuildHomeActions(), 0, 8);
             main.Controls.Add(layout);
+            main.Resize += (s, e) => ApplyHomeCompact(main.ClientSize);
             return main;
+        }
+
+        // 狭い画面（1366×768など）では、ホームの一覧が1〜2行しか見えなかった（2026-12-14の自動確認の写真）。
+        // 低いときはタイルの説明文を隠してタイルを低くし、狭いときは一覧の固定幅の列を細くして「案件」列に幅を回す。
+        private const int TilesHeight = 112;
+        private const int CompactTilesHeight = 80;
+        internal const int CompactBelowHeight = 820;
+        internal const int CompactBelowWidth = 1150;
+        private RowStyle? _tilesRow;
+        private readonly List<Label> _tileNotes = new List<Label>();
+        private readonly List<(DataGridViewColumn Column, int Wide, int Narrow)> _gridWidths = new List<(DataGridViewColumn, int, int)>();
+        private bool? _compactHeight;
+        private bool? _compactWidth;
+
+        private void ApplyHomeCompact(Size size)
+        {
+            if (size.Width <= 0 || size.Height <= 0) return;
+            var low = size.Height < CompactBelowHeight;
+            if (_compactHeight != low && _tilesRow != null)
+            {
+                _compactHeight = low;
+                _tilesRow.Height = low ? CompactTilesHeight : TilesHeight;
+                foreach (var note in _tileNotes) note.Visible = !low;
+            }
+            var narrow = size.Width < CompactBelowWidth;
+            if (_compactWidth != narrow)
+            {
+                _compactWidth = narrow;
+                foreach (var (column, wide, small) in _gridWidths) column.Width = narrow ? small : wide;
+            }
         }
 
         private const int FirstBandRow = 2;
@@ -1213,7 +1245,7 @@ namespace AnkenDesk.App
             return t;
         }
 
-        private static Control Tile(string caption, Label number, string note)
+        private Control Tile(string caption, Label number, string note)
         {
             var p = new Panel { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White, Margin = new Padding(0, 0, 8, 0), Padding = new Padding(10, 6, 4, 4) };
             var tag = new Label { Text = caption, Dock = DockStyle.Top, Height = 26, Font = new Font("BIZ UDPGothic", 11F, FontStyle.Bold), ForeColor = UiStyle.Primary };
@@ -1221,6 +1253,7 @@ namespace AnkenDesk.App
             number.Height = 34;
             number.Font = new Font("BIZ UDPGothic", 19F, FontStyle.Bold);
             var n = new Label { Text = note, Dock = DockStyle.Top, Height = 24, ForeColor = Color.FromArgb(90, 96, 100) };
+            _tileNotes.Add(n);
             p.Controls.Add(n);
             p.Controls.Add(number);
             p.Controls.Add(tag);
@@ -1285,13 +1318,13 @@ namespace AnkenDesk.App
             _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(247, 248, 246);
             _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
 
-            var state = AddColumn("状態", 150);
-            AddColumn("回答期限", 140);
-            AddColumn("得意先・種別", 200);
+            var state = AddColumn("状態", 150, 125);
+            AddColumn("回答期限", 140, 110);
+            AddColumn("得意先・種別", 200, 150);
             var wide = AddColumn("案件", 300);
             wide.MinimumWidth = 110;
             wide.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            AddColumn("回答状況", 240);
+            AddColumn("回答状況", 240, 175);
             var action = new DataGridViewButtonColumn
             {
                 HeaderText = "次の操作",
@@ -1301,6 +1334,7 @@ namespace AnkenDesk.App
                 SortMode = DataGridViewColumnSortMode.NotSortable,
             };
             _grid.Columns.Add(action);
+            _gridWidths.Add((action, 140, 115));
             // 拡大表示では、実際に描画するフォントとDPIで旧来の列幅に必要分を足す。
             void FitStatusAndAction()
             {
@@ -1355,10 +1389,11 @@ namespace AnkenDesk.App
             return host;
         }
 
-        private DataGridViewColumn AddColumn(string header, int width)
+        private DataGridViewColumn AddColumn(string header, int width, int narrowWidth = 0)
         {
             var col = new DataGridViewTextBoxColumn { HeaderText = header, Width = width, SortMode = DataGridViewColumnSortMode.NotSortable };
             _grid.Columns.Add(col);
+            if (narrowWidth > 0) _gridWidths.Add((col, width, narrowWidth));
             return col;
         }
 
