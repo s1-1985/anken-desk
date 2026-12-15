@@ -27,8 +27,8 @@ namespace AnkenDesk.App
         private readonly TextBox _title = new TextBox { Dock = DockStyle.Fill };
         private readonly TextBox _body = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true };
         private readonly TextBox _source = new TextBox { Dock = DockStyle.Fill };
-        private readonly CheckBox _hasExpiry = new CheckBox { Text = "有効期限あり", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
-        private readonly DateTimePicker _expiry = new DateTimePicker { Format = DateTimePickerFormat.Short, Width = 160 };
+        private readonly CheckBox _hasExpiry = new CheckBox { Text = "この日まで有効", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
+        private readonly DateTimePicker _expiry = new DateTimePicker { Format = DateTimePickerFormat.Short, Width = 130 };
         private readonly TextBox _reason = new TextBox { Dock = DockStyle.Fill };
         private readonly Label _editing = new Label { Dock = DockStyle.Fill, AutoEllipsis = true };
         private readonly Button _archive;
@@ -45,19 +45,19 @@ namespace AnkenDesk.App
             ClientSize = new Size(1180, 720);
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(12) };
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
 
             // 左：探す・一覧
             var left = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = new Padding(0, 0, 12, 0) };
-            left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            left.RowStyles.Add(new RowStyle(SizeType.Absolute, 50)); // 説明（狭い画面では折り返す）
             left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             left.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             left.Controls.Add(new Label
             {
-                Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(3, 3, 3, 8),
-                Text = "案件をまたいで使う知識（取引先・材料・工法・規格・法令・社内規定・調査結果）。直すと新しい版になり、前の版も残る。\r\n有効期限が切れたもの（▲）と30日以内のもの（○）が先に並ぶ。AI・外部通信なし。",
+                Dock = DockStyle.Fill, AutoEllipsis = true, Margin = new Padding(3, 3, 3, 4),
+                Text = "案件をまたいで使う知識。直すと新しい版になり、前の版も残る。\r\n期限切れ（▲）と30日以内（○）が先に並ぶ。AI・外部通信なし。",
             }, 0, 0);
             var filters = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
             _filterCategory.Items.Add(AllCategories);
@@ -81,12 +81,12 @@ namespace AnkenDesk.App
             _grid.RowHeadersVisible = false;
             _grid.BackgroundColor = Color.White;
             // 題名だけ幅を伸び縮みさせ、ほかは固定幅にする（狭い画面でも版・直した日が見切れないように）。
-            foreach (var column in new[] { new[] { "Category", "分類", "80" }, new[] { "Title", "題名", "0" }, new[] { "Expiry", "期限", "95" },
-                new[] { "State", "状態", "185" }, new[] { "Revision", "版", "45" }, new[] { "Updated", "直した日", "95" } })
+            foreach (var column in new[] { new[] { "Category", "分類", "72" }, new[] { "Title", "題名", "0" }, new[] { "Expiry", "期限", "88" },
+                new[] { "State", "状態", "170" }, new[] { "Revision", "版", "36" }, new[] { "Updated", "直した日", "88" } })
             {
                 var width = int.Parse(column[2]);
                 _grid.Columns.Add(width == 0
-                    ? new DataGridViewTextBoxColumn { DataPropertyName = column[0], HeaderText = column[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 160 }
+                    ? new DataGridViewTextBoxColumn { DataPropertyName = column[0], HeaderText = column[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 120 }
                     : new DataGridViewTextBoxColumn { DataPropertyName = column[0], HeaderText = column[1], Width = width });
             }
             left.Controls.Add(_grid, 0, 2);
@@ -95,7 +95,7 @@ namespace AnkenDesk.App
 
             // 右：中身
             var right = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 9 };
-            right.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
+            right.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 84));
             right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             right.RowStyles.Add(new RowStyle(SizeType.Absolute, 34)); // 編集中
             right.RowStyles.Add(new RowStyle(SizeType.Absolute, 40)); // 分類
@@ -115,7 +115,6 @@ namespace AnkenDesk.App
             AddRow(right, 4, "出典", _source);
             var expiry = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(0) };
             expiry.Controls.Add(_hasExpiry); expiry.Controls.Add(_expiry);
-            expiry.Controls.Add(new Label { Text = "この日まで有効", AutoSize = true, Margin = new Padding(6, 9, 3, 3) });
             AddRow(right, 5, "有効期限", expiry);
             AddRow(right, 6, "直した理由", _reason);
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
