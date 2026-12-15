@@ -40,6 +40,14 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-15 Claude：営業案件の確認事項（DECISIONS 12の非AI部分、schema 19）
+
+- Core：`ProjectQuestion.cs`（`ProjectQuestion`・`ProjectQuestionInput`・`ProjectQuestionState`）、`AnkenDb.Questions.cs`（追加・直す・案件ごとの一覧・期限切れの一覧）。直すときは`expectedRevision`で古い画面からの上書きを拒否する。回答済みには回答と回答日が必須。
+- DB：schema 18→19。`sales_project_question`を追加するだけ。PR #117（schema 18）の上に積んだ。テストの`user_version`の期待値も19に直した（次にschemaを上げる人も同じ箇所を直す）。
+- App：`ProjectQuestionsForm`（案件画面の「確認事項」タブ、`IProjectScopedView`）、`OverdueQuestionsForm`（ホームの帯から開く一覧）。ホームの帯は新設せず「営業案件の期限」の帯にまとめた（`HomeBands`の表示名を変えた。キーは同じ）。
+- Windows CI：`CiSeed`に案件A・Bの確認事項（期限超過・本日・期限なし・回答済み・不要）を入れ、`ui-smoke.ps1`にホームの「確認事項を見る」を足した。案件画面のタブは固定した案件Aで全部開く。
+- 検証：このコンテナのCoreテスト 751件中738件成功（失敗13件は既知のテンプレート関連、#117と成否一致、新しい5件は成功）。Monoで追加・回答済み・確認・絞り込み・期限切れ一覧・案件画面のタブを操作。Windows実機は未確認。
+
 ### 2026-12-15 Claude：共通知識ライブラリ（DECISIONS 27、schema 18）
 
 - Core：`Knowledge.cs`（`KnowledgeEntry`・`KnowledgeInput`）、`AnkenDb.Knowledge.cs`（追加・改訂・廃止・一覧・版の履歴）。改訂は`expectedRevision`で古い版からの上書きを拒否し、理由を必須にした。

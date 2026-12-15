@@ -104,7 +104,7 @@ namespace AnkenDesk.Core.Tests
                     Assert.Empty(db.ListKnowledge(null, null, true, Today));
                     db.AddKnowledge(Input("ダミー知識"), Now);
                 }
-                Assert.Equal(18L, Scalar(dbPath, "PRAGMA user_version"));
+                Assert.Equal(19L, Scalar(dbPath, "PRAGMA user_version"));
                 using (var db = new AnkenDb(dbPath)) Assert.Single(db.ListKnowledge(null, null, true, Today)); // 開き直しても残る
             }
         }

@@ -127,7 +127,7 @@ namespace AnkenDesk.Core.Tests
                     Assert.Empty(db.ListMailCandidates(null));
                     Assert.NotNull(db.LastMigrationBackupPath);
                 }
-                Assert.Equal(18L, Scalar(dbPath, "PRAGMA user_version"));
+                Assert.Equal(19L, Scalar(dbPath, "PRAGMA user_version"));
             }
         }
 
