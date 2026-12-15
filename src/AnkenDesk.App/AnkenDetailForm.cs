@@ -123,7 +123,10 @@ namespace AnkenDesk.App
 
             // 狭い画面では2行に折り返す（「状態」が右端で切れないように）
             var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 56), Padding = new Padding(12, 4, 12, 4), WrapContents = true };
-            toolbar.Controls.AddRange(new Control[] { answer, mailRequest, mailReminder, menuRequest, menuAnswer, menuCalc, menuAnken, statusCaption, _statusBox });
+            // 「状態」と選択欄は、折り返しても離れないように1つにまとめる
+            var statusGroup = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Margin = new Padding(0) };
+            statusGroup.Controls.AddRange(new Control[] { statusCaption, _statusBox });
+            toolbar.Controls.AddRange(new Control[] { answer, mailRequest, mailReminder, menuRequest, menuAnswer, menuCalc, menuAnken, statusGroup });
 
             // 案件の情報帯
             var band = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = Color.White };
