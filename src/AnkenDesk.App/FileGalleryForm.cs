@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -45,26 +45,27 @@ namespace AnkenDesk.App
             });
 
             Controls.Add(new Label { Text = "フォルダ", Left = 16, Top = 62, Width = 70, Height = 28 });
-            _folder.SetBounds(90, 58, 330, 32);
+            _folder.SetBounds(90, 58, 200, 32);
             _folder.Items.Add("すべて");
             _folder.Items.AddRange(FolderNames.Subfolders);
             _folder.SelectedIndex = 0;
             _folder.SelectedIndexChanged += (s, e) => LoadFiles();
             Controls.Add(_folder);
 
-            var open = UiStyle.CreateButton("開く", true, 130);
-            open.Left = 440; open.Top = 54;
+            var open = UiStyle.CreateButton("開く", true, 100);
+            open.Left = 300; open.Top = 54;
             open.Click += (s, e) => OpenSelected();
-            var enlarge = UiStyle.CreateButton("PDFを大きく見る", false, 200);
-            enlarge.Left = 580; enlarge.Top = 54;
+            var enlarge = UiStyle.CreateButton("PDFを大きく見る", false, 170);
+            enlarge.Left = 406; enlarge.Top = 54;
             enlarge.Click += (s, e) => Enlarge();
-            var reload = UiStyle.CreateButton("読み直す", false, 130);
-            reload.Left = 790; reload.Top = 54;
+            var reload = UiStyle.CreateButton("読み直す", false, 110);
+            reload.Left = 582; reload.Top = 54;
             reload.Click += (s, e) => LoadFiles();
             Controls.AddRange(new Control[] { open, enlarge, reload });
 
             _status.SetBounds(16, 102, 1208, 26);
             _status.ForeColor = Color.FromArgb(90, 96, 100);
+            _status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             Controls.Add(_status);
 
             _list.SetBounds(16, 132, 1208, h - 190);

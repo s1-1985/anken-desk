@@ -85,7 +85,7 @@ IDはDECISIONS.mdの32項目。実装欄はコードを確認できた範囲で�
 | 19 | AIなし | 利用履歴・推定量・枠不明の表示・モデル選択。手動MDでは不明と記録 |
 | 20 | 見積依頼書・比較表・客先見積Excel | 承認済みテンプレート管理、返信/Word/PPT/PDF等。依頼書テンプレート欠落を先に復旧 |
 | 21 | 品名・備考・メモ、営業案件の目的・メモ／戦略・方針／制約・前提と変更の履歴・理由（[PROJECT_POLICY.md](PROJECT_POLICY.md)） | 相談準備への受け渡しは2026-12-14に追加（選んだときだけ） |
-| 22 | なし | 複数相談、案件記憶の共有、後からの案件紐付け |
+| 22 | 自由相談の保存と、後からの案件への紐付け（[FREE_CONSULTATION.md](FREE_CONSULTATION.md)）。案件の相談は従来から複数保存できる | 案件内の会話の続き（複数のやり取りを1つの相談にまとめる）、案件記憶の共有 |
 | 23 | GlobalSearch: 案件・メモ・件名・回答・ファイル名 | 資料本文のローカル全文検索。現状を全文検索済みとしない |
 | 24 | 手動起動、COM処理はSTA。起動時の追補（設定でON、起動中のOutlookだけ使う。[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)）、アプリを開いている間の定期的な追跡（設定でON、15/30/60分。[MAIL_PERIODIC_TRACKING.md](MAIL_PERIODIC_TRACKING.md)）、閉じるボタンでタスクトレイにしまう設定と二重起動の防止（[TRAY_RESIDENT.md](TRAY_RESIDENT.md)）、Windowsにサインインしたときの自動起動（設定でON。[AUTO_START.md](AUTO_START.md)） | アプリを閉じている間の収集 |
 | 25 | ファイルコピー | 音声/録音/文字起こしの取り込みと議事録化。公式プラン経路の非対応機能に注意 |

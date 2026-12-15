@@ -47,6 +47,21 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 - 変えていないもの：DB、追跡の範囲と保存、送信の仕組み（`OutlookMailGateway`）。
 - 検証：ビルドとCoreテスト（733件中720成功、失敗はテンプレート関連13件）。Outlookの動きは未確認。
 - 次の担当への注意：返信の元を探す範囲は追跡と同じ（既定の受信トレイだけ）。振り分け先のフォルダにも広げるなら、追跡の範囲と一緒に変える。
+### 2026-12-15 Claude：自由相談を保存し、後から案件に紐付ける
+
+- 変更：Core `FreeConsultationRecord.cs`・`LocalDocumentStore.FreeConsultations.cs`（新規）、`LocalDocumentStore.ConsultationHistory.cs`（案件の相談を書く処理を `WriteProjectConsultation` に切り出し）、`LocalDocumentStore.Backup.cs`。App `ManualAiForm.cs`・`FreeConsultationLinkDialog.cs`（新規）・`MainForm.cs`（1行）。CI `AnkenDesk.CiSeed`。
+- 注意：自由相談は保管庫の `自由相談記録/` に置く。`相談記録/` は案件の相談専用で、全件が案件の索引を持つ前提の検査がある。自由相談をそこへ置かないこと。紐付けは「同じ相談IDの案件の相談記録を作る」形で、自由相談の記録は消さない。
+- 別セッションの小さい画面の調整とは、`ManualAiForm` の4番目のタブ以外は重ならない。本ファイル・STATUS.md・README.md は先頭の追記で衝突しうる。
+
+### 2026-12-15 Claude：勝敗・粗利の集計「理由・教訓」の説明を折り返す
+
+- 変更：`ResultStatsForm.cs`（理由・教訓タブの説明欄の高さ）。
+
+### 2026-12-15 Claude：案件画面とタブを小さい画面でも確かめる
+
+- 変更：`ui-smoke.ps1`（小さい画面でタブも写す）、`AnkenDetailForm.cs`（上段の折り返し、回答状況の幅）、`FileGalleryForm.cs`（ボタンの位置と幅）。
+- 別セッションのPR #116〜#119（メール返信・知識・フォルダ点検）とは機能が重ならない。`ui-smoke.ps1` と本ファイル・STATUS.md は衝突しうる。
+
 ### 2026-12-15 Claude：小さい画面で残りの画面の右端が切れないようにする
 
 - `CostBatchForm.BuildToolbar` と `WorkspaceExplorerForm` の上の列を `FlowLayoutPanel`（AutoSize・折り返し）にした。後者は TableLayoutPanel の1行目を AutoSize にした。
