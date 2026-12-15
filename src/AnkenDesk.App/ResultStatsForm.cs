@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -136,7 +136,7 @@ namespace AnkenDesk.App
             page.Controls.Add(new Label
             {
                 Dock = DockStyle.Top,
-                Height = 26,
+                Height = list == _lessons ? 44 : 26, // 理由・教訓は説明が長いので、狭い画面では2行に折り返す
                 ForeColor = Color.FromArgb(90, 96, 100),
                 Text = "完了している営業案件を、完了日（最後に完了にした日）で期間を絞って数えます。成立率 = 成立 ÷（成立＋不成立）。" + (list == _lessons ? "ダブルクリックで全文。Enterか下のボタンで、その案件の画面を開く。" : ""),
             });

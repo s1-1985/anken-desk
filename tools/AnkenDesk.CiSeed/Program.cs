@@ -60,6 +60,13 @@ namespace AnkenDesk.CiSeed
                 db.AddKnowledge(new KnowledgeInput { Category = "社内規定", Title = "ダミー規定の改訂予定", Body = "ダミーの本文", Source = "ダミー資料", ValidUntil = today.AddDays(10) }, now);
                 var knowledge = db.AddKnowledge(new KnowledgeInput { Category = "材料", Title = "ダミー材料の特性", Body = "ダミーの本文（版1）", Source = "ダミー資料" }, now);
                 db.ReviseKnowledge(knowledge.Id, 1, new KnowledgeInput { Category = "材料", Title = "ダミー材料の特性", Body = "ダミーの本文（版2）", Source = "ダミー資料", Reason = "ダミーの改訂理由" }, now);
+
+                // 自由相談（DECISIONS 22）：1件は案件Aに紐付け、1件は未紐付けのまま
+                var store = new LocalDocumentStore(Path.Combine(workspace, "_案件デスク資料"));
+                var linked = new ManualAiExchange("ダミーの自由相談（案件に紐付け済み）", "ダミーの参考情報", now.AddMinutes(-30));
+                store.SaveFreeConsultation(linked, "ダミーの回答", true, now.AddMinutes(-20));
+                store.LinkFreeConsultation(linked.RequestId.ToString("N"), projectA, true);
+                store.SaveFreeConsultation(new ManualAiExchange("ダミーの自由相談（未紐付け）", "", now.AddMinutes(-10)), "ダミーの回答", true, now.AddMinutes(-5));
             }
             Console.WriteLine("ダミーデータを作った: " + data);
             return 0;
