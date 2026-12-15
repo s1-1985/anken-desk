@@ -40,6 +40,13 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-15 Claude：追跡中の会話への返信（DECISIONS 08の一部）
+
+- Yasuの指示：「ひとまずclaudecodeではなくここで作業を続ける。どんどん進めて」（2026-12-15）。#86〜#115の記録を読んでから着手した。
+- やったこと：`OutlookInbox.OpenReply(MailWatch, replyAll)`（`OutlookInbox.Reply.cs`）。登録ストアの受信トレイを新しい順にたどり、会話IDが同じ最新のメールに `Reply`/`ReplyAll` して `Display` する。送らない。下書きを開いたら、自分で起動したOutlookでも閉じない（`_keepOpen`）。`MailTrackingForm` にボタン2つ、ボタン行を `AutoSize` に。
+- 変えていないもの：DB、追跡の範囲と保存、送信の仕組み（`OutlookMailGateway`）。
+- 検証：ビルドとCoreテスト（733件中720成功、失敗はテンプレート関連13件）。Outlookの動きは未確認。
+- 次の担当への注意：返信の元を探す範囲は追跡と同じ（既定の受信トレイだけ）。振り分け先のフォルダにも広げるなら、追跡の範囲と一緒に変える。
 ### 2026-12-15 Claude：案件をまたいで記憶・判断を探す
 
 - 変更：Core `LocalDocumentStore.MemorySearch.cs`（新規。`SearchProjectMemory`）、App `SearchForm.cs`（結果を「見積・品番」「案件の記憶・判断」の2タブに分けた）。テスト `MemorySearchTests`。
