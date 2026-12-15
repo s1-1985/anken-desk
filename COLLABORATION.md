@@ -40,6 +40,31 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-15 Claude：セッションの区切り（次のセッションへの引き継ぎ）
+
+Yasuの指示で、このセッション（12月6日から続いたもの）の作業をここで止める。次のセッションは、まず本節と開いているPRを確認する。
+
+- **PRの状態（2026-12-15 10:50ごろ）**：#116（返信の下書き）と#118（相談準備に共通知識、#117のブランチへ）はマージ済み。開いているのは次の3本。
+  - #117 共通知識ライブラリ（base: main、schema 18。#118を含む）。**#125より先にマージする。**
+  - #119 Explorerでの変更の点検（base: main）。
+  - #125 案件の確認事項（base: #117のブランチ、schema 19）。**Windows CIの結果を未確認。**次のセッションで結果と画面写真を確かめる：案件画面の「確認事項」タブ、`41b-期限切れの確認事項`、1366×768、「ホームの表示」の帯の名前が切れないか、太字の状態欄が描かれているか（Monoでは描かれなかった）。#117のマージ後、baseをmainに付け替える。
+  - 3本とも、#116のマージで起きた文書の衝突を、mainと#117のブランチを取り込んで解いた。
+- **マージのたびに**：残りのPRは文書（STATUS・README・COLLABORATION・GAP_ANALYSIS）の先頭への追記で衝突する。mainを取り込み、GAP_ANALYSISの表の行が重複していないか確かめてからプッシュする（過去に07・08が重複した）。
+- **schema**：main 17 → #117 で 18 → #125 で 19。次にschemaを上げる人は20にし、テストの`user_version`の期待値（CostScenario・Knowledge・MailThreadCandidate・ProjectClosure・ProjectFolder・ProjectHierarchy・ProjectPolicy・ProjectQuestion・WorkspaceBackup）と`WorkspaceBackup.CheckSchema`も直す。
+- **Yasuの返事待ち**：
+  - 古い版のアプリのフォルダが消せない件。リソースモニターで掴んでいるプログラムを調べる手順と、再起動してから消す方法を伝えた。エラーの文言を待っている。業務データの `%LOCALAPPDATA%\AnkenDesk` は消さないよう伝えた。
+  - 試用版zip（main＋#116〜#119、テンプレートなし）の動作の感想。
+  - #125で私が決めたこと（削除なしで「不要」にする、期限切れは翌日から、完了案件はホームに出さない）への可否。
+- **次の候補（未着手）**：DECISIONS 07の次の段階（他の案件の記憶を相談準備へ渡す）、DECISIONS 26の型費・試作費の試算（計算式をYasuに聞く必要あり）。どちらもYasuの指示を待ってから着手する。
+- **使用量について**：Yasuがキャンペーンのクレジットの扱いを確認中。セッションの記録では `isUsingOverage: false`（超過の従量課金には切り替わっていない）だった。確認が済むまで、予約による自動の見直し（send_later）は入れない。
+
+### 2026-12-15 Claude：営業案件の確認事項（DECISIONS 12の非AI部分、schema 19）
+
+- Core：`ProjectQuestion.cs`（`ProjectQuestion`・`ProjectQuestionInput`・`ProjectQuestionState`）、`AnkenDb.Questions.cs`（追加・直す・案件ごとの一覧・期限切れの一覧）。直すときは`expectedRevision`で古い画面からの上書きを拒否する。回答済みには回答と回答日が必須。
+- DB：schema 18→19。`sales_project_question`を追加するだけ。PR #117（schema 18）の上に積んだ。テストの`user_version`の期待値も19に直した（次にschemaを上げる人も同じ箇所を直す）。
+- App：`ProjectQuestionsForm`（案件画面の「確認事項」タブ、`IProjectScopedView`）、`OverdueQuestionsForm`（ホームの帯から開く一覧）。ホームの帯は新設せず「営業案件の期限」の帯にまとめた（`HomeBands`の表示名を変えた。キーは同じ）。
+- Windows CI：`CiSeed`に案件A・Bの確認事項（期限超過・本日・期限なし・回答済み・不要）を入れ、`ui-smoke.ps1`にホームの「確認事項を見る」を足した。案件画面のタブは固定した案件Aで全部開く。
+- 検証：このコンテナのCoreテスト 751件中738件成功（失敗13件は既知のテンプレート関連、#117と成否一致、新しい5件は成功）。Monoで追加・回答済み・確認・絞り込み・期限切れ一覧・案件画面のタブを操作。Windows実機は未確認。
 ### 2026-12-15 Claude：相談準備に共通知識を渡す（DECISIONS 27の続き）
 
 - Core：`AnkenDb.KnowledgeForConsultation(IReadOnlyDictionary<Guid,int>)`（選んだ版と一致しない・廃止・6件以上は断る）。`LocalDocumentStore.BuildProjectConsultationContext`に`IReadOnlyList<KnowledgeEntry>? knowledge`を取る多重定義を追加（null＝節を出さない）。既存の多重定義はnullで転送するので、呼び出し側の変更は不要。

@@ -94,7 +94,7 @@ namespace AnkenDesk.Core.Tests
                     Assert.Equal("見積依頼", projects[single].Kind);
                     Assert.Equal(AnkenDb.DefaultProjectKinds.Concat(new[] { "独自の種類" }).ToArray(), db.ListProjectKinds().ToArray());
                 }
-                Assert.Equal(18L, Scalar(path, "PRAGMA user_version"));
+                Assert.Equal(19L, Scalar(path, "PRAGMA user_version"));
             }
         }
 
@@ -388,7 +388,7 @@ namespace AnkenDesk.Core.Tests
                     Assert.Equal("ダミーA社", restored.CustomerName);
                     Assert.Equal("見積依頼", restored.Kind);
                 }
-                Assert.Equal(18L, Scalar(Path.Combine(result.DataDirectory, "anken.db"), "PRAGMA user_version"));
+                Assert.Equal(19L, Scalar(Path.Combine(result.DataDirectory, "anken.db"), "PRAGMA user_version"));
             }
         }
 
