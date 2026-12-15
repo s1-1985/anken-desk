@@ -40,6 +40,17 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-16 Claude：#119へのCodexの指摘4件を直す
+
+- 4件とも、コードを読んで実際に起きることを確かめた。3件はテストで再現し、直す前の`FolderAudit.cs`では3件とも失敗、直した後は成功する。
+  1. 登録フォルダより上（得意先・種別のフォルダなど）のリンク：`LinkBetween`で品番フォルダからWork spaceの手前までをさかのぼって調べ、見つけたら走査しない。
+  2. 下の一覧で選んで「場所を開く」：フォーカスではなく、最後に選んだ一覧（`_lastGrid`）で判定する。画面の操作なのでテストは無い。
+  3. Work spaceがドライブ直下：`Normalize`がドライブ直下では区切りを残す。`IsUnder`・`Relative`も合わせた。
+  4. 大文字・小文字だけの名前の変更：一致した組でも綴りが違えば「名前・場所が変わった」として出す。
+- 変更：`FolderAudit.cs`、`FolderAuditForm.cs`、`FolderAuditTests.cs`（3件追加）、`FOLDER_AUDIT.md`。
+- 検証：このコンテナのCoreテスト762件中749件成功（失敗13件は既知のテンプレート関連）。Appはビルドが通る。Windows実機は未確認。
+- `ProjectFolders.CheckNoLinks`にも、ドライブ直下で同じ正規化の問題がある。今回は触っていない。
+
 ### 2026-12-15 Claude：フォルダの点検（DECISIONS 18）
 
 - Core：`FolderAudit.cs`。`Scan`（読むだけ）、`Diff`（大きさ＋更新日時が1対1で一致する組だけを「名前・場所が変わった」とする）、`Suggest`（名前の語→15個のフォルダ）、`MoveMisplaced`（品番フォルダ直下→15個のどれか。上書きせず「 (2)」、点検後に変わったファイルは断る、途中のリンクは`ProjectFolders.CheckNoLinks`で断る）、`Load`/`Save`（`folder-audit.json`、一時ファイルから置換）、`ReplacePath`。
