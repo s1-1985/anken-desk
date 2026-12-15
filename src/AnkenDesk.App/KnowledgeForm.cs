@@ -82,7 +82,7 @@ namespace AnkenDesk.App
             _grid.BackgroundColor = Color.White;
             // 題名だけ幅を伸び縮みさせ、ほかは固定幅にする（狭い画面でも版・直した日が見切れないように）。
             foreach (var column in new[] { new[] { "Category", "分類", "80" }, new[] { "Title", "題名", "0" }, new[] { "Expiry", "期限", "95" },
-                new[] { "State", "状態", "150" }, new[] { "Revision", "版", "45" }, new[] { "Updated", "直した日", "95" } })
+                new[] { "State", "状態", "185" }, new[] { "Revision", "版", "45" }, new[] { "Updated", "直した日", "95" } })
             {
                 var width = int.Parse(column[2]);
                 _grid.Columns.Add(width == 0
