@@ -48,6 +48,12 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 - Windows CI：`ui-smoke.ps1`の画面一覧に追加し、`CiSeed`にダミーの知識3件（期限切れ・30日以内・版2）を入れた。
 - 次の段階（未着手）：案件画面・相談準備から知識を選んで渡す、資料保管庫の受領IDとのひも付け（`source_receipt_id`列は用意済み）。
 - 検証：このコンテナのCoreテスト 737件中724件成功（失敗13件は既知のテンプレート関連、mainと成否一致）。Monoで登録・改訂・履歴・確認・廃止・絞り込みを操作。Windows実機は未確認。
+### 2026-12-15 Claude：案件をまたいで記憶・判断を探す
+
+- 変更：Core `LocalDocumentStore.MemorySearch.cs`（新規。`SearchProjectMemory`）、App `SearchForm.cs`（結果を「見積・品番」「案件の記憶・判断」の2タブに分けた）。テスト `MemorySearchTests`。
+- 注意：検索は記憶の最新の版だけを見る。撤回・失効・期限切れは既定で除き、含めるときは状態欄に文字で示す。他の案件の記憶を相談準備へ渡す機能は、範囲の決定（DECISIONS 07「関連情報のみ」）を待って作っていない。
+- 本ファイル・STATUS.md・README.md は先頭の追記で、開いているPRと衝突しうる。
+
 ### 2026-12-15 Claude：自由相談を保存し、後から案件に紐付ける
 
 - 変更：Core `FreeConsultationRecord.cs`・`LocalDocumentStore.FreeConsultations.cs`（新規）、`LocalDocumentStore.ConsultationHistory.cs`（案件の相談を書く処理を `WriteProjectConsultation` に切り出し）、`LocalDocumentStore.Backup.cs`。App `ManualAiForm.cs`・`FreeConsultationLinkDialog.cs`（新規）・`MainForm.cs`（1行）。CI `AnkenDesk.CiSeed`。
