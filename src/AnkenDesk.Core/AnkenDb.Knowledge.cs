@@ -71,6 +71,33 @@ namespace AnkenDesk.Core
             }
         }
 
+        /// <summary>
+        /// 相談準備で選んだ共通知識を、選んだときの版のまま取り出す。
+        /// 選んだあとに直された・廃止された知識があれば断る（古い内容を外部へ渡さないため）。
+        /// </summary>
+        public IReadOnlyList<KnowledgeEntry> KnowledgeForConsultation(IReadOnlyDictionary<Guid, int> selected)
+        {
+            if (selected == null) throw new ArgumentNullException(nameof(selected));
+            if (selected.Count > KnowledgeEntry.ConsultationMax)
+                throw new ArgumentException("共通知識は" + KnowledgeEntry.ConsultationMax + "件以内で選んでください。");
+            var result = new List<KnowledgeEntry>();
+            foreach (var pair in selected)
+            {
+                var entry = GetKnowledge(pair.Key);
+                if (entry == null || entry.Archived || entry.Revision != pair.Value)
+                    throw new InvalidOperationException("選択した共通知識が直されたか廃止されています。読み直して選び直してください。");
+                result.Add(entry);
+            }
+            return result.OrderBy(e => KnowledgeCategoryOrder(e.Category)).ThenBy(e => e.Title, StringComparer.Ordinal).ToList();
+        }
+
+        private static int KnowledgeCategoryOrder(string category)
+        {
+            for (var i = 0; i < KnowledgeEntry.Categories.Count; i++)
+                if (KnowledgeEntry.Categories[i] == category) return i;
+            return KnowledgeEntry.Categories.Count;
+        }
+
         public KnowledgeEntry? GetKnowledge(Guid id)
         {
             using (var conn = Open()) return ReadKnowledge(conn, null, id);

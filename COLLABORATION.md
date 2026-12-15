@@ -66,6 +66,13 @@ Yasuの指示で、このセッション（12月6日から続いたもの）の�
 - App：`ProjectQuestionsForm`（案件画面の「確認事項」タブ、`IProjectScopedView`）、`OverdueQuestionsForm`（ホームの帯から開く一覧）。ホームの帯は新設せず「営業案件の期限」の帯にまとめた（`HomeBands`の表示名を変えた。キーは同じ）。
 - Windows CI：`CiSeed`に案件A・Bの確認事項（期限超過・本日・期限なし・回答済み・不要）を入れ、`ui-smoke.ps1`にホームの「確認事項を見る」を足した。案件画面のタブは固定した案件Aで全部開く。
 - 検証：このコンテナのCoreテスト 751件中738件成功（失敗13件は既知のテンプレート関連、#117と成否一致、新しい5件は成功）。Monoで追加・回答済み・確認・絞り込み・期限切れ一覧・案件画面のタブを操作。Windows実機は未確認。
+### 2026-12-15 Claude：相談準備に共通知識を渡す（DECISIONS 27の続き）
+
+- Core：`AnkenDb.KnowledgeForConsultation(IReadOnlyDictionary<Guid,int>)`（選んだ版と一致しない・廃止・6件以上は断る）。`LocalDocumentStore.BuildProjectConsultationContext`に`IReadOnlyList<KnowledgeEntry>? knowledge`を取る多重定義を追加（null＝節を出さない）。既存の多重定義はnullで転送するので、呼び出し側の変更は不要。
+- App：`ProjectConsultationForm`に4列目の`_knowledge`。読み直し時に廃止を除いた一覧を出す。
+- DB変更なし。PR #117の上に積んだ（#117を先にマージすること）。
+- 検証：このコンテナのCoreテスト 740件中727件成功（失敗13件は既知のテンプレート関連、既存の成否は一致）。廃止の判定を外すとテストが失敗することを確認。画面はWindows CIの写真で確かめる。実機は未確認。
+- 未着手：案件と知識の関連付け（多対多の表が要る＝schema変更）、資料保管庫の受領IDとのひも付け。
 
 ### 2026-12-15 Claude：共通知識ライブラリ（DECISIONS 27、schema 18）
 
@@ -75,6 +82,13 @@ Yasuの指示で、このセッション（12月6日から続いたもの）の�
 - Windows CI：`ui-smoke.ps1`の画面一覧に追加し、`CiSeed`にダミーの知識3件（期限切れ・30日以内・版2）を入れた。
 - 次の段階（未着手）：案件画面・相談準備から知識を選んで渡す、資料保管庫の受領IDとのひも付け（`source_receipt_id`列は用意済み）。
 - 検証：このコンテナのCoreテスト 737件中724件成功（失敗13件は既知のテンプレート関連、mainと成否一致）。Monoで登録・改訂・履歴・確認・廃止・絞り込みを操作。Windows実機は未確認。
+### 2026-12-15 Claude：追跡中の会話への返信（DECISIONS 08の一部）
+
+- Yasuの指示：「ひとまずclaudecodeではなくここで作業を続ける。どんどん進めて」（2026-12-15）。#86〜#115の記録を読んでから着手した。
+- やったこと：`OutlookInbox.OpenReply(MailWatch, replyAll)`（`OutlookInbox.Reply.cs`）。登録ストアの受信トレイを新しい順にたどり、会話IDが同じ最新のメールに `Reply`/`ReplyAll` して `Display` する。送らない。下書きを開いたら、自分で起動したOutlookでも閉じない（`_keepOpen`）。`MailTrackingForm` にボタン2つ、ボタン行を `AutoSize` に。
+- 変えていないもの：DB、追跡の範囲と保存、送信の仕組み（`OutlookMailGateway`）。
+- 検証：ビルドとCoreテスト（733件中720成功、失敗はテンプレート関連13件）。Outlookの動きは未確認。
+- 次の担当への注意：返信の元を探す範囲は追跡と同じ（既定の受信トレイだけ）。振り分け先のフォルダにも広げるなら、追跡の範囲と一緒に変える。
 ### 2026-12-15 Claude：案件をまたいで記憶・判断を探す
 
 - 変更：Core `LocalDocumentStore.MemorySearch.cs`（新規。`SearchProjectMemory`）、App `SearchForm.cs`（結果を「見積・品番」「案件の記憶・判断」の2タブに分けた）。テスト `MemorySearchTests`。

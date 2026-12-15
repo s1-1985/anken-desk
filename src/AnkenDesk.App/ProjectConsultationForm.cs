@@ -15,6 +15,7 @@ namespace AnkenDesk.App
         private readonly CheckedListBox _quotes = List();
         private readonly CheckedListBox _memories = List();
         private readonly CheckedListBox _documents = List();
+        private readonly CheckedListBox _knowledge = List(); // 共通知識（DECISIONS 27、KNOWLEDGE_LIBRARY.md）
         private readonly CheckBox _purpose = new CheckBox { Text = "案件の目的・メモも含める", AutoSize = true };
         private readonly CheckBox _strategy = new CheckBox { Text = "戦略・方針も含める", AutoSize = true };
         private readonly CheckBox _constraints = new CheckBox { Text = "制約・前提も含める", AutoSize = true };
@@ -32,17 +33,18 @@ namespace AnkenDesk.App
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 55));
-            root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "相談に使う範囲を自分で選ぶ。最初はすべて未選択。自動AI接続は無効。\r\n品番は全調達先の進捗、記憶は本文・根拠メモと根拠資料の情報、資料は名前・日付・ID等のみを含める。\r\n資料本文・価格・数量・メール本文は自動取得しない。次の画面で相談内容を入力し、コピー対象の全文と外部へ渡せる内容かを確認する。" }, 0, 0);
+            root.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "相談に使う範囲を自分で選ぶ。最初はすべて未選択。自動AI接続は無効。\r\n品番は全調達先の進捗、記憶は本文・根拠メモと根拠資料の情報、資料は名前・日付・ID等のみ、共通知識は選んだ版の本文を含める。\r\n資料本文・価格・数量・メール本文は自動取得しない。次の画面で相談内容を入力し、コピー対象の全文と外部へ渡せる内容かを確認する。" }, 0, 0);
             var selection = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
             selection.Controls.Add(_project); selection.Controls.Add(_purpose);
             selection.Controls.Add(_strategy); selection.Controls.Add(_constraints); selection.Controls.Add(_lessons);
             selection.Controls.Add(Button("読み直す・選択解除", Reload, 180));
             root.Controls.Add(selection, 0, 1);
-            var columns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3 };
-            for (var i = 0; i < 3; i++) columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / 3));
+            var columns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4 };
+            for (var i = 0; i < 4; i++) columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
             columns.Controls.Add(Group("品番の進捗（最大50件・全調達先を含む）", _quotes), 0, 0);
             columns.Controls.Add(Group("記憶（最大5件・本文と根拠情報）", _memories), 1, 0);
             columns.Controls.Add(Group("資料（最大20件・本文なし）", _documents), 2, 0);
+            columns.Controls.Add(Group("共通知識（最大" + KnowledgeEntry.ConsultationMax + "件・廃止を除く）", _knowledge), 3, 0);
             root.Controls.Add(columns, 0, 2);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill };
             actions.Controls.Add(Button("選択した範囲で手動相談へ", Prepare, 250));
@@ -74,7 +76,7 @@ namespace AnkenDesk.App
         }
         private void Reload()
         {
-            _loaded = null; _quotes.Items.Clear(); _memories.Items.Clear(); _documents.Items.Clear(); _purpose.Checked = false; _strategy.Checked = false; _constraints.Checked = false; _lessons.Checked = false;
+            _loaded = null; _quotes.Items.Clear(); _memories.Items.Clear(); _documents.Items.Clear(); _knowledge.Items.Clear(); _purpose.Checked = false; _strategy.Checked = false; _constraints.Checked = false; _lessons.Checked = false;
             _status.Text = "未読込。案件を選んで読み直してください。";
             var selected = _project.SelectedItem as SalesProject ?? throw new InvalidOperationException("営業案件を選んでください。");
             var workspace = _services.WorkspaceRoot;
@@ -86,6 +88,7 @@ namespace AnkenDesk.App
             var receipts = store.ListReceipts().ToDictionary(r => r.Id);
             if (assignments.Any(a => !receipts.ContainsKey(a.ReceiptId)))
                 throw new InvalidDataException("関連する資料の受領記録が見つかりません。保管庫を確認してください。");
+            var knowledge = _services.Db.ListKnowledge(null, null, false, DateTime.Today);
             // 全部読み取れた後に画面へ出す。失敗時に前案件の選択を残さない。
             foreach (var q in progress.Quotes)
                 _quotes.Items.Add(new Choice<long>(q.Anken.Id, q.Anken.ClientName + " / " + q.Anken.PartNumber + " / " + q.Total + "社 / " + q.Anken.Status));
@@ -93,6 +96,11 @@ namespace AnkenDesk.App
                 _memories.Items.Add(new Choice<ProjectMemoryEntry>(m, m.Kind + " / " + m.EffectiveState(DateTimeOffset.Now) + " / " + m.Title + " / v" + m.Revision));
             foreach (var a in assignments)
                 _documents.Items.Add(new Choice<DocumentAssignment>(a, a.Category + " / " + receipts[a.ReceiptId].OriginalName));
+            foreach (var k in knowledge)
+            {
+                var state = k.ExpiryLabel(DateTime.Today);
+                _knowledge.Items.Add(new Choice<KnowledgeEntry>(k, k.Category + " / " + k.Title + (state.Length == 0 ? "" : " / " + state) + " / v" + k.Revision));
+            }
             _loaded = progress; _workspace = workspace;
             _status.Text = progress.Project.Name + " / 読込日時: " + DateTimeOffset.Now.ToString("yyyy/MM/dd HH:mm:ss")
                 + "\r\n未選択情報は相談文に含めない。32000文字超過時は切り捨てず、選択の削減を求める。";
@@ -111,6 +119,7 @@ namespace AnkenDesk.App
             var includeStrategy = _strategy.Checked;
             var includeConstraints = _constraints.Checked;
             var includeLessons = _lessons.Checked;
+            var knowledgeVersions = _knowledge.CheckedItems.Cast<Choice<KnowledgeEntry>>().ToDictionary(c => c.Value.Id, c => c.Value.Revision);
             var workspace = _workspace;
             var context = Background.Run(this, "選択した範囲と根拠の整合性を確認しています。", () =>
             {
@@ -120,7 +129,8 @@ namespace AnkenDesk.App
                 var lessons = includeLessons
                     ? ProjectLessons.ForConsultation(latest.Project, _services.Db.ListSalesProjects(), _services.Db.ListAllProjectEvents())
                     : null;
-                return Store(workspace).BuildProjectConsultationContext(latest, quoteIds, memoryVersions, assignments, includePurpose, includeStrategy, includeConstraints, lessons, DateTimeOffset.Now);
+                var knowledge = knowledgeVersions.Count == 0 ? null : _services.Db.KnowledgeForConsultation(knowledgeVersions);
+                return Store(workspace).BuildProjectConsultationContext(latest, quoteIds, memoryVersions, assignments, includePurpose, includeStrategy, includeConstraints, lessons, knowledge, DateTimeOffset.Now);
             });
             using (var dialog = new ManualAiForm(context, (exchange, response, at) =>
             {

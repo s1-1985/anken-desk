@@ -33,17 +33,19 @@ namespace AnkenDesk.App
         {
             _services = services; UiStyle.Apply(this); Text = "営業案件のメール追跡"; ClientSize = new Size(1080, 740);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 6, ColumnCount = 1, Padding = new Padding(16) };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 80)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 130));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 80)); layout.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // ボタンの行は折り返しに合わせた高さ
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 45)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 55)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
             layout.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Outlookで選んだメールの会話を営業案件へ登録する。登録したストアの既定の受信トレイ・送信済みアイテムが対象。\r\nMSG・検索用本文・通常添付をローカルへ保存する。移動済みメール・独自フォルダは対象外。回答状態は変更しない。" }, 0, 0);
-            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true };
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
             actions.Controls.Add(_project); actions.Controls.Add(new Label { Text = "開始日", AutoSize = true }); actions.Controls.Add(_since);
             actions.Controls.Add(Button("選択メールを起点登録", Register, 230));
             actions.SetFlowBreak(actions.Controls[actions.Controls.Count - 1], true);
             actions.Controls.Add(Button("今すぐ追跡", Synchronize, 140)); actions.Controls.Add(_automatic);
             actions.Controls.Add(new Label { Text = "各フォルダの上限", AutoSize = true }); actions.Controls.Add(_limit);
             actions.Controls.Add(Button("停止 / 再開", Toggle, 130)); actions.Controls.Add(Button("開始日を変更・再取得", Reset, 220));
+            // 返信（DECISIONS 08。MAIL_REPLY.md）。下書きをOutlookで開くだけで、送らない。
+            actions.Controls.Add(Button("返信を作る", () => OpenReply(false), 140)); actions.Controls.Add(Button("全員に返信を作る", () => OpenReply(true), 190));
             layout.Controls.Add(actions, 0, 1);
             foreach (var column in new[] { new[] { "Project", "営業案件" }, new[] { "Subject", "起点メールの件名" }, new[] { "Since", "開始日時" }, new[] { "State", "状態" } })
                 _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = column[0], HeaderText = column[1], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
@@ -131,6 +133,15 @@ namespace AnkenDesk.App
             _services.Db.RestoreMailCandidate(row.Candidate.ProjectId, row.Candidate.StoreId, row.Candidate.ConversationId);
             Reload();
             _status.Text = "候補に戻した。";
+        }
+        private void OpenReply(bool replyAll)
+        {
+            var row = Selected();
+            var opened = Background.Run(this, "Outlookで返信の下書きを作っています。", () =>
+            { using (var inbox = new OutlookInbox()) return inbox.OpenReply(row.Watch, replyAll); });
+            _status.Text = opened == null
+                ? "この会話で相手から届いたメールが、受信トレイ（開始日以降、新しい順に" + OutlookInbox.ReplyScanLimit + "通まで）に見つからなかった。Outlookで直接返信してください。"
+                : "「" + opened.Subject + "」（" + opened.ReceivedAt.ToString("g") + " 受信）への" + (replyAll ? "全員への" : "") + "返信の下書きをOutlookで開いた。送信はOutlookで行う。\r\n送ったメールは送信済みアイテムに入り、次の追跡でこの会話として保存される。";
         }
         private WatchRow Selected() => _grid.CurrentRow?.DataBoundItem as WatchRow ?? throw new InvalidOperationException("追跡する会話を選んでください。");
         private void Toggle() { var row = Selected(); _services.Db.SetMailWatchEnabled(row.Watch.Id, !row.Watch.Enabled); Reload(); }
