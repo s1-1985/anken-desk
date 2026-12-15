@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -78,21 +78,21 @@ namespace AnkenDesk.App
             titleBar.Controls.AddRange(new Control[] { back, _title });
 
             // 2段目: よく使う操作は直接ボタン、あとは用途ごとのメニューにまとめる。
-            var answer = UiStyle.CreateButton("回答を入力・変更", true, 170);
+            var answer = UiStyle.CreateButton("回答を入力・変更", true, 156);
             answer.Click += (s, e) => EditAnswer();
-            var mailRequest = UiStyle.CreateButton("見積依頼メール", true, 160);
+            var mailRequest = UiStyle.CreateButton("見積依頼メール", true, 144);
             mailRequest.Click += (s, e) => OpenMail(MailKind.Request);
-            var mailReminder = UiStyle.CreateButton("催促メール", true, 130);
+            var mailReminder = UiStyle.CreateButton("催促メール", true, 112);
             mailReminder.Click += (s, e) => OpenMail(MailKind.Reminder);
 
-            var menuRequest = MenuButton("依頼", 100,
+            var menuRequest = MenuButton("依頼", 88,
                 MenuEntry("調達先を加える", AddSuppliers),
                 MenuEntry("調達先を外す", RemoveSupplier),
                 MenuEntry("外した調達先を戻す", RestoreRemovedSupplier),
                 null,
                 MenuEntry("見積依頼書（Excel）を作成", MakeRequestSheet),
                 MenuEntry("回答期限をOutlookの予定表へ", SyncCalendar));
-            var menuAnswer = MenuButton("回答", 100,
+            var menuAnswer = MenuButton("回答", 88,
                 MenuEntry("出し直しを受け取る", Requote),
                 MenuEntry("辞退・検討中を設定", SetResponse),
                 MenuEntry("履歴を見る", ShowHistory),
@@ -100,13 +100,13 @@ namespace AnkenDesk.App
                 MenuEntry("見積書を保存...", SaveQuoteFilesWithDialog),
                 MenuEntry("見積書を見る", PreviewQuotes),
                 MenuEntry("受信メールから取り込む", ImportFromMail));
-            var menuCalc = MenuButton("見積計算", 130,
+            var menuCalc = MenuButton("見積計算", 116,
                 MenuEntry("提出単価と粗利", OpenPricing),
                 MenuEntry("比較表をチェック", RunChecks),
                 null,
                 MenuEntry("比較表をExcelに出力", ExportComparison),
                 MenuEntry("客先見積書を作成", MakeClientQuote));
-            var menuAnken = MenuButton("案件", 100,
+            var menuAnken = MenuButton("案件", 88,
                 MenuEntry("案件の項目を編集", EditAnken),
                 MenuEntry("結果を入力", OpenResult),
                 MenuEntry("この案件を元に登録", CopyAsNew),
@@ -114,22 +114,26 @@ namespace AnkenDesk.App
                 MenuEntry("エクスプローラーで開く", OpenFolder),
                 MenuEntry("PDFプレビュー欄を出す／隠す", TogglePreview, out _previewItem));
 
-            var statusCaption = new Label { Text = "状態", AutoSize = false, Width = 44, Height = UiStyle.ButtonHeight, TextAlign = ContentAlignment.MiddleRight, Margin = new Padding(24, 4, 0, 4) };
+            var statusCaption = new Label { Text = "状態", AutoSize = false, Width = 44, Height = UiStyle.ButtonHeight, TextAlign = ContentAlignment.MiddleRight, Margin = new Padding(12, 4, 0, 4) };
             _statusBox.Width = 150;
             _statusBox.Margin = new Padding(0, 9, 0, 0);
             _statusBox.DropDownStyle = ComboBoxStyle.DropDownList;
             _statusBox.Items.AddRange(AnkenStatus.All);
             _statusBox.SelectedIndexChanged += (s, e) => ChangeAnkenStatus();
 
-            var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 56, Padding = new Padding(12, 4, 12, 4), WrapContents = false };
+            // 狭い画面では2行に折り返す（「状態」が右端で切れないように）
+            var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 56), Padding = new Padding(12, 4, 12, 4), WrapContents = true };
             toolbar.Controls.AddRange(new Control[] { answer, mailRequest, mailReminder, menuRequest, menuAnswer, menuCalc, menuAnken, statusCaption, _statusBox });
 
             // 案件の情報帯
             var band = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = Color.White };
-            Place(band, "得意先・種別", _client, 0, 330);
-            Place(band, "依頼日", _requestDate, 330, 180);
-            Place(band, "回答期限", _dueDate, 510, 300);
-            Place(band, "回答状況", _progress, 810, 450);
+            Place(band, "得意先・種別", _client, 0, 300);
+            Place(band, "依頼日", _requestDate, 300, 150);
+            Place(band, "回答期限", _dueDate, 450, 260);
+            Place(band, "回答状況", _progress, 710, 450);
+            // 回答状況は、帯の右端までの幅に合わせる。入りきらない分は「…」で切り、全文はマウスを当てると出る
+            _progress.AutoEllipsis = true;
+            band.Resize += (s, e) => _progress.Width = Math.Max(120, band.ClientSize.Width - _progress.Left - 8);
             band.Padding = new Padding(16, 0, 0, 0);
             var bandHost = new Panel { Dock = DockStyle.Top, Height = 84, Padding = new Padding(16, 4, 16, 4) };
             band.Dock = DockStyle.Fill;
