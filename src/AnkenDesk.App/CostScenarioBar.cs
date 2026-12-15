@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
@@ -46,15 +46,15 @@ namespace AnkenDesk.App
             Controls.Add(_state);
 
             Controls.Add(new Label { Text = "保存名", Left = 12, Top = 56, Width = 70, Height = 28 });
-            _name.SetBounds(84, 52, 300, 30);
+            _name.SetBounds(84, 52, 260, 30);
             _name.TextChanged += (s, e) => { if (!_binding) MarkDirty(); };
             Controls.Add(_name);
-            Controls.Add(new Label { Text = "営業案件", Left = 396, Top = 56, Width = 80, Height = 28 });
-            _project.SetBounds(478, 52, 330, 30);
+            Controls.Add(new Label { Text = "営業案件", Left = 356, Top = 56, Width = 80, Height = 28 });
+            _project.SetBounds(438, 52, 300, 30);
             _project.SelectedIndexChanged += (s, e) => { if (!_binding) MarkDirty(); };
             Controls.Add(_project);
-            Controls.Add(new Label { Text = "メモ", Left = 820, Top = 56, Width = 50, Height = 28 });
-            _notes.SetBounds(870, 52, 200, 30);
+            Controls.Add(new Label { Text = "メモ", Left = 752, Top = 56, Width = 50, Height = 28 });
+            _notes.SetBounds(802, 52, 200, 30); // 1366×768で左メニューを広げたときの表示幅（約1050px）に収める
             _notes.TextChanged += (s, e) => { if (!_binding) MarkDirty(); };
             Controls.Add(_notes);
             _quoteLink = new CostQuoteLink(services) { Left = 12, Top = 90 };

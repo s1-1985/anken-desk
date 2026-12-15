@@ -47,6 +47,11 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 - 変えていないもの：DB、追跡の範囲と保存、送信の仕組み（`OutlookMailGateway`）。
 - 検証：ビルドとCoreテスト（733件中720成功、失敗はテンプレート関連13件）。Outlookの動きは未確認。
 - 次の担当への注意：返信の元を探す範囲は追跡と同じ（既定の受信トレイだけ）。振り分け先のフォルダにも広げるなら、追跡の範囲と一緒に変える。
+### 2026-12-15 Claude：小さい画面で残りの画面の右端が切れないようにする
+
+- `CostBatchForm.BuildToolbar` と `WorkspaceExplorerForm` の上の列を `FlowLayoutPanel`（AutoSize・折り返し）にした。後者は TableLayoutPanel の1行目を AutoSize にした。
+- `CostScenarioBar` は保存名・営業案件・メモの座標を詰めた（右端が約1000px）。
+- `TriageForm` は説明文と件数を左右に伸縮させ、チェック3つを下付きにし、`AutoScrollMinSize` を幅900にした。説明文が1248px固定だったため、右寄せのボタンが左へ寄らなかった（`ImportMailForm` と同じ原因）。
 
 ### 2026-12-15 Claude：小さい画面で複数Lot見積とメール取込の右端が切れないようにする
 
