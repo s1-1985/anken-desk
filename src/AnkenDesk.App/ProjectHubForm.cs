@@ -19,6 +19,7 @@ namespace AnkenDesk.App
         ConsultationHistory,
         Todo,
         Cost,
+        Questions,
     }
 
     /// <summary>
@@ -37,7 +38,7 @@ namespace AnkenDesk.App
     }
 
     /// <summary>
-    /// 営業案件を1つ開き、その案件の概要・品番、進捗・催促、メール、資料、記憶・判断、相談、ToDoをタブで切り替える。
+    /// 営業案件を1つ開き、その案件の概要・品番、進捗・催促、確認事項、メール、資料、記憶・判断、相談、ToDoをタブで切り替える。
     /// 各タブの中身は既存の画面をそのまま使い、案件だけを固定する。データ・保存形式は変えない。
     /// タブの中身は、初めて開いたときに作る（すべてを一度に読み込まない）。
     /// </summary>
@@ -47,6 +48,7 @@ namespace AnkenDesk.App
         {
             (ProjectTab.Overview, "概要・品番"),
             (ProjectTab.Progress, "進捗・催促"),
+            (ProjectTab.Questions, "確認事項"),
             (ProjectTab.Mail, "メール（会話の保全）"),
             (ProjectTab.Documents, "資料"),
             (ProjectTab.Memory, "記憶・判断"),
@@ -277,6 +279,8 @@ namespace AnkenDesk.App
                     return new ProjectConsultationForm(_services, id);
                 case ProjectTab.ConsultationHistory:
                     return new ProjectConsultationHistoryForm(_services, id);
+                case ProjectTab.Questions:
+                    return new ProjectQuestionsForm(_services, id!.Value); // 新規（未保存）の案件では作らない（EnsureView）
                 case ProjectTab.Cost:
                     return new CostScenarioListForm(_services, CostOrigin.ForProject(id!.Value, _services.Db.GetSalesProject(id.Value)?.Name ?? "")); // 新規（未保存）の案件では作らない（EnsureView）
                 default:

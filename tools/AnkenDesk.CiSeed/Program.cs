@@ -61,6 +61,18 @@ namespace AnkenDesk.CiSeed
                 var knowledge = db.AddKnowledge(new KnowledgeInput { Category = "材料", Title = "ダミー材料の特性", Body = "ダミーの本文（版1）", Source = "ダミー資料" }, now);
                 db.ReviseKnowledge(knowledge.Id, 1, new KnowledgeInput { Category = "材料", Title = "ダミー材料の特性", Body = "ダミーの本文（版2）", Source = "ダミー資料", Reason = "ダミーの改訂理由" }, now);
 
+                // 確認事項（DECISIONS 12の非AI部分）：期限超過・本日・期限なしの未回答と、回答済み・不要。案件Bにも期限超過を1件
+                db.AddProjectQuestion(projectA.Id, new ProjectQuestionInput { Question = "ダミーの年間数量を確かめる", AskTo = "ダミー購買課", DueDate = today.AddDays(-2) }, now);
+                db.AddProjectQuestion(projectA.Id, new ProjectQuestionInput { Question = "ダミーの表面処理の指定", AskTo = "ダミー技術課", DueDate = today }, now);
+                db.AddProjectQuestion(projectA.Id, new ProjectQuestionInput { Question = "ダミーの梱包仕様（期限なし）" }, now);
+                var answeredQuestion = db.AddProjectQuestion(projectA.Id, new ProjectQuestionInput { Question = "ダミーの納入場所", AskTo = "ダミー購買課", DueDate = today.AddDays(-5) }, now);
+                db.UpdateProjectQuestion(answeredQuestion.Id, answeredQuestion.Revision, new ProjectQuestionInput
+                    { Question = "ダミーの納入場所", AskTo = "ダミー購買課", DueDate = today.AddDays(-5), Answer = "ダミー工場へ納入", AnsweredOn = today.AddDays(-6), State = ProjectQuestionState.Answered }, now);
+                var droppedQuestion = db.AddProjectQuestion(projectA.Id, new ProjectQuestionInput { Question = "ダミーの旧仕様の確認" }, now);
+                db.UpdateProjectQuestion(droppedQuestion.Id, droppedQuestion.Revision, new ProjectQuestionInput
+                    { Question = "ダミーの旧仕様の確認", Answer = "仕様変更で不要", State = ProjectQuestionState.Dropped }, now);
+                db.AddProjectQuestion(projectB.Id, new ProjectQuestionInput { Question = "ダミーの試作数", AskTo = "ダミー開発課", DueDate = today.AddDays(-1) }, now);
+
                 // 自由相談（DECISIONS 22）：1件は案件Aに紐付け、1件は未紐付けのまま
                 var store = new LocalDocumentStore(Path.Combine(workspace, "_案件デスク資料"));
                 var linked = new ManualAiExchange("ダミーの自由相談（案件に紐付け済み）", "ダミーの参考情報", now.AddMinutes(-30));

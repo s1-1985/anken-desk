@@ -18,7 +18,7 @@ namespace AnkenDesk.Core
         /// <summary>設定画面に並べる順（キー、表示名）。</summary>
         public static readonly IReadOnlyList<KeyValuePair<string, string>> All = new[]
         {
-            new KeyValuePair<string, string>(ProjectDue, "営業案件の期限（期限切れ・7日以内）"),
+            new KeyValuePair<string, string>(ProjectDue, "営業案件の期限（期限切れ・3日以内）と、期限切れの確認事項"),
             new KeyValuePair<string, string>(Pinned, "固定した案件"),
             new KeyValuePair<string, string>(NewMail, "新着のメール"),
             new KeyValuePair<string, string>(Backup, "データ一式の控えの催促（自動の控えの失敗も含む）"),
