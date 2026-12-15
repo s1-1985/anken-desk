@@ -40,6 +40,11 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-15 Claude：案件画面とタブを小さい画面でも確かめる
+
+- 変更：`ui-smoke.ps1`（小さい画面でタブも写す）、`AnkenDetailForm.cs`（上段の折り返し、回答状況の幅）、`FileGalleryForm.cs`（ボタンの位置と幅）。
+- 別セッションのPR #116〜#119（メール返信・知識・フォルダ点検）とは機能が重ならない。`ui-smoke.ps1` と本ファイル・STATUS.md は衝突しうる。
+
 ### 2026-12-15 Claude：小さい画面で残りの画面の右端が切れないようにする
 
 - `CostBatchForm.BuildToolbar` と `WorkspaceExplorerForm` の上の列を `FlowLayoutPanel`（AutoSize・折り返し）にした。後者は TableLayoutPanel の1行目を AutoSize にした。
