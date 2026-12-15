@@ -1,6 +1,7 @@
 # anken-desk
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
+**最新:** メール追跡の画面から、追跡中の会話への返信・全員に返信の下書きをOutlookで開けるようにした（送信はOutlookで本人がする）。[MAIL_REPLY.md](MAIL_REPLY.md)
 **最新:** 資料の保管庫で、コピーの途中で止まった取り込みを次回やり直せるようにし、ほかの処理が使用中なら最大15秒待つようにした（PR #82のレビュー指摘）。
 **最新:** メール追跡に「起動時の追補」を追加（設定でON、初期OFF。起動中のOutlookだけ使う）。[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)
 
