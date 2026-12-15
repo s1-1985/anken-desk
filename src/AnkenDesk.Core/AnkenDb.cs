@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 17;
+        private const int SchemaVersion = 18;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -652,6 +652,16 @@ namespace AnkenDesk.Core
                         + "state TEXT NOT NULL CHECK(state IN ('pending','accepted','rejected')), first_seen_utc TEXT NOT NULL, decided_utc TEXT NOT NULL DEFAULT '', "
                         + "PRIMARY KEY(project_id,store_id,conversation_id))");
                     Exec(conn, tx, "PRAGMA user_version = 17");
+                }
+
+                if (version < 18)
+                {
+                    // 共通知識ライブラリ（DECISIONS.md 27、KNOWLEDGE_LIBRARY.md）。直すと版を足し、前の版は消さない。
+                    Exec(conn, tx, "CREATE TABLE IF NOT EXISTS knowledge_entry (id TEXT PRIMARY KEY, created_utc TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0)");
+                    Exec(conn, tx, "CREATE TABLE IF NOT EXISTS knowledge_revision (entry_id TEXT NOT NULL REFERENCES knowledge_entry(id), revision INTEGER NOT NULL, "
+                        + "category TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, source TEXT NOT NULL, source_receipt_id TEXT NOT NULL DEFAULT '', "
+                        + "valid_until TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', recorded_utc TEXT NOT NULL, PRIMARY KEY(entry_id,revision))");
+                    Exec(conn, tx, "PRAGMA user_version = 18");
                 }
                 tx.Commit();
             }

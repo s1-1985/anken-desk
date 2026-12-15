@@ -46,6 +46,22 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 - App：`FolderAuditForm`（左メニュー「登録・管理」）。`ui-smoke.ps1`の画面一覧にも追加。
 - DB変更なし。Yasuの回答：対象は「置き場所の誤り」「前回からの増減」、点検はボタンを押したときだけ。改名候補と営業案件フォルダは対象外。
 - 検証：このコンテナのCoreテスト 738件中725件成功（失敗13件は既知のテンプレート関連、mainと成否一致。新規5件）。上書きしない・点検後の変更を断る処理を外すとテストが失敗することを確認。Monoで点検・差分表示・行き先の選択・確認後の移動・基準の更新を操作。実機は未確認。
+### 2026-12-15 Claude：相談準備に共通知識を渡す（DECISIONS 27の続き）
+
+- Core：`AnkenDb.KnowledgeForConsultation(IReadOnlyDictionary<Guid,int>)`（選んだ版と一致しない・廃止・6件以上は断る）。`LocalDocumentStore.BuildProjectConsultationContext`に`IReadOnlyList<KnowledgeEntry>? knowledge`を取る多重定義を追加（null＝節を出さない）。既存の多重定義はnullで転送するので、呼び出し側の変更は不要。
+- App：`ProjectConsultationForm`に4列目の`_knowledge`。読み直し時に廃止を除いた一覧を出す。
+- DB変更なし。PR #117の上に積んだ（#117を先にマージすること）。
+- 検証：このコンテナのCoreテスト 740件中727件成功（失敗13件は既知のテンプレート関連、既存の成否は一致）。廃止の判定を外すとテストが失敗することを確認。画面はWindows CIの写真で確かめる。実機は未確認。
+- 未着手：案件と知識の関連付け（多対多の表が要る＝schema変更）、資料保管庫の受領IDとのひも付け。
+
+### 2026-12-15 Claude：共通知識ライブラリ（DECISIONS 27、schema 18）
+
+- Core：`Knowledge.cs`（`KnowledgeEntry`・`KnowledgeInput`）、`AnkenDb.Knowledge.cs`（追加・改訂・廃止・一覧・版の履歴）。改訂は`expectedRevision`で古い版からの上書きを拒否し、理由を必須にした。
+- DB：schema 17→18。`knowledge_entry`と`knowledge_revision`を追加するだけ。**次にschemaを上げる人は**、テストの`user_version`の期待値（CostScenario・MailThreadCandidate・ProjectClosure・ProjectFolder・ProjectHierarchy・ProjectPolicy・WorkspaceBackupの各テスト）と`WorkspaceBackup.CheckSchema`の範囲を一緒に直すこと。
+- App：`KnowledgeForm`（`ILeaveConfirm`対応）。一覧の選択を変えるときの確認は、選択変更の最中に行を選び直すと例外になるため`BeginInvoke`で後から戻し、確認が二重に出ないよう`_reselecting`で抑えている。
+- Windows CI：`ui-smoke.ps1`の画面一覧に追加し、`CiSeed`にダミーの知識3件（期限切れ・30日以内・版2）を入れた。
+- 次の段階（未着手）：案件画面・相談準備から知識を選んで渡す、資料保管庫の受領IDとのひも付け（`source_receipt_id`列は用意済み）。
+- 検証：このコンテナのCoreテスト 737件中724件成功（失敗13件は既知のテンプレート関連、mainと成否一致）。Monoで登録・改訂・履歴・確認・廃止・絞り込みを操作。Windows実機は未確認。
 ### 2026-12-15 Claude：追跡中の会話への返信（DECISIONS 08の一部）
 
 - Yasuの指示：「ひとまずclaudecodeではなくここで作業を続ける。どんどん進めて」（2026-12-15）。#86〜#115の記録を読んでから着手した。
