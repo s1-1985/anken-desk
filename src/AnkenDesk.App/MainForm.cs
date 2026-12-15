@@ -29,6 +29,9 @@ namespace AnkenDesk.App
         private readonly Label _projectDueText = new Label();
         private RowStyle? _projectDueRow;
         private IReadOnlyList<ProjectDeadline> _deadlines = new List<ProjectDeadline>();
+        private IReadOnlyList<ProjectQuestion> _overdueQuestions = new List<ProjectQuestion>();
+        private Button? _deadlinesButton;
+        private Button? _questionsButton;
         // ホームに固定した営業案件（固定が無いときは隠す）と、未分類の資料の件数（DECISIONS.md 28）
         private readonly Panel _pinned = new Panel();
         private readonly FlowLayoutPanel _pinnedButtons = new FlowLayoutPanel();
@@ -907,7 +910,8 @@ namespace AnkenDesk.App
 
         private const int ProjectDueHeight = 56;
 
-        // 期限が過ぎた・近い営業案件の知らせ。品番の回答期限（タイル）とは別に、案件の期限を示す。
+        // 期限が過ぎた・近い営業案件と、回答期限を過ぎた確認事項の知らせ。品番の回答期限（タイル）とは別に、案件の期限を示す。
+        // 確認事項はこの帯にまとめる（帯を増やすと、狭い画面で一覧がさらに狭くなるため。PROJECT_QUESTIONS.md）。
         private Control BuildProjectDue()
         {
             _projectDue.Dock = DockStyle.Fill;
@@ -923,7 +927,13 @@ namespace AnkenDesk.App
             var open = UiStyle.CreateButton("期限の近い案件を見る", false, 240);
             open.Dock = DockStyle.Right;
             open.Click += (s, e) => ShowProjectDeadlines();
+            _deadlinesButton = open;
+            var questions = UiStyle.CreateButton("確認事項を見る", false, 190);
+            questions.Dock = DockStyle.Right;
+            questions.Click += (s, e) => ShowOverdueQuestions();
+            _questionsButton = questions;
             _projectDue.Controls.Add(_projectDueText);
+            _projectDue.Controls.Add(questions);
             _projectDue.Controls.Add(open);
             return _projectDue;
         }
@@ -940,6 +950,18 @@ namespace AnkenDesk.App
             }
         }
 
+        private void ShowOverdueQuestions()
+        {
+            _overdueQuestions = _services.Db.ListOverdueProjectQuestions(DateTime.Today);
+            using (var form = new OverdueQuestionsForm(_overdueQuestions, DateTime.Today))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK && form.SelectedProjectId.HasValue)
+                {
+                    OpenProjectHub(form.SelectedProjectId.Value, ProjectTab.Questions);
+                }
+            }
+        }
+
         // ホームの帯を出すか（設定画面の「ホームの表示…」。HOME_BANDS.md）。読めなければ従来どおり出す。
         private bool BandShown(string key)
         {
@@ -950,9 +972,14 @@ namespace AnkenDesk.App
         private void ReloadProjectDue(DateTime today)
         {
             _deadlines = ProjectDeadlines.List(_services.Db.ListSalesProjects(), today);
+            try { _overdueQuestions = _services.Db.ListOverdueProjectQuestions(today); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { _overdueQuestions = new List<ProjectQuestion>(); } // 読めなくてもホームは出す
             var overdue = _deadlines.Count(d => d.IsOverdue);
             var soon = _deadlines.Count - overdue;
-            var visible = _deadlines.Count > 0 && BandShown(HomeBands.ProjectDue);
+            var questions = _overdueQuestions.Count;
+            var visible = (_deadlines.Count > 0 || questions > 0) && BandShown(HomeBands.ProjectDue);
+            if (_deadlinesButton != null) _deadlinesButton.Visible = _deadlines.Count > 0;
+            if (_questionsButton != null) _questionsButton.Visible = questions > 0;
             _projectDue.Visible = visible;
             if (_projectDueRow != null)
             {
@@ -962,8 +989,9 @@ namespace AnkenDesk.App
             var parts = new List<string>();
             if (overdue > 0) parts.Add("▲ 期限を過ぎた営業案件 " + overdue + "件");
             if (soon > 0) parts.Add("○ " + ProjectDeadlines.SoonDays + "日以内に期限の営業案件 " + soon + "件");
+            if (questions > 0) parts.Add("▲ 回答期限を過ぎた確認事項 " + questions + "件");
             _projectDueText.Text = string.Join("　／　", parts);
-            _projectDueText.ForeColor = overdue > 0 ? UiStyle.Danger : UiStyle.Text;
+            _projectDueText.ForeColor = overdue > 0 || questions > 0 ? UiStyle.Danger : UiStyle.Text;
         }
 
         // 固定した案件の帯。ボタンの高さは44px。横に並べ、はみ出す分は横スクロールで見せる（最大8件）。

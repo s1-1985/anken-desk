@@ -9,7 +9,7 @@ namespace AnkenDesk.Core
     /// <summary>SQLiteの業務データ。接続は操作ごとに開閉する（接続プールは破棄時に空にする）。</summary>
     public sealed partial class AnkenDb : IDisposable
     {
-        private const int SchemaVersion = 18;
+        private const int SchemaVersion = 19;
         private const string DateFormat = "yyyy-MM-dd";
 
         private readonly string _connectionString;
@@ -662,6 +662,19 @@ namespace AnkenDesk.Core
                         + "category TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, source TEXT NOT NULL, source_receipt_id TEXT NOT NULL DEFAULT '', "
                         + "valid_until TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', recorded_utc TEXT NOT NULL, PRIMARY KEY(entry_id,revision))");
                     Exec(conn, tx, "PRAGMA user_version = 18");
+                }
+
+                if (version < 19)
+                {
+                    // 営業案件の確認事項（DECISIONS.md 12の非AI部分、PROJECT_QUESTIONS.md）。相手に確かめることと、その回答。
+                    Exec(conn, tx, "CREATE TABLE IF NOT EXISTS sales_project_question (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "project_id TEXT NOT NULL REFERENCES sales_project(id), question TEXT NOT NULL, ask_to TEXT NOT NULL DEFAULT '', "
+                        + "due_date TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '', answered_on TEXT NOT NULL DEFAULT '', "
+                        + "state TEXT NOT NULL CHECK(state IN ('open','answered','dropped')), revision INTEGER NOT NULL DEFAULT 1, "
+                        + "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)");
+                    Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_sales_project_question_project ON sales_project_question(project_id)");
+                    Exec(conn, tx, "CREATE INDEX IF NOT EXISTS idx_sales_project_question_open ON sales_project_question(state, due_date)");
+                    Exec(conn, tx, "PRAGMA user_version = 19");
                 }
                 tx.Commit();
             }

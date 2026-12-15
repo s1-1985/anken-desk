@@ -2,6 +2,7 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 **最新:** フォルダの点検（Explorerで動かした・足したファイルを前回と比べて出し、直下のファイルは確認のうえ移す）。[FOLDER_AUDIT.md](FOLDER_AUDIT.md)
+**最新:** 案件画面に「確認事項」タブ（相手に確かめること・回答・状態）を追加し、期限を過ぎた未回答をホームに出すようにした（DB schema 19）。[PROJECT_QUESTIONS.md](PROJECT_QUESTIONS.md)
 **最新:** 相談準備で共通知識を選んで相談文に入れられるようにした（最大5件、選んだときだけ）。[KNOWLEDGE_LIBRARY.md](KNOWLEDGE_LIBRARY.md)
 **最新:** 共通知識ライブラリ（登録・版・有効期限・検索。DB schema 18）。[KNOWLEDGE_LIBRARY.md](KNOWLEDGE_LIBRARY.md)
 **最新:** メール追跡の画面から、追跡中の会話への返信・全員に返信の下書きをOutlookで開けるようにした（送信はOutlookで本人がする）。[MAIL_REPLY.md](MAIL_REPLY.md)
