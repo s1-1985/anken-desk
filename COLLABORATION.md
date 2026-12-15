@@ -46,6 +46,12 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 - App：`FolderAuditForm`（左メニュー「登録・管理」）。`ui-smoke.ps1`の画面一覧にも追加。
 - DB変更なし。Yasuの回答：対象は「置き場所の誤り」「前回からの増減」、点検はボタンを押したときだけ。改名候補と営業案件フォルダは対象外。
 - 検証：このコンテナのCoreテスト 738件中725件成功（失敗13件は既知のテンプレート関連、mainと成否一致。新規5件）。上書きしない・点検後の変更を断る処理を外すとテストが失敗することを確認。Monoで点検・差分表示・行き先の選択・確認後の移動・基準の更新を操作。実機は未確認。
+### 2026-12-15 Claude：案件をまたいで記憶・判断を探す
+
+- 変更：Core `LocalDocumentStore.MemorySearch.cs`（新規。`SearchProjectMemory`）、App `SearchForm.cs`（結果を「見積・品番」「案件の記憶・判断」の2タブに分けた）。テスト `MemorySearchTests`。
+- 注意：検索は記憶の最新の版だけを見る。撤回・失効・期限切れは既定で除き、含めるときは状態欄に文字で示す。他の案件の記憶を相談準備へ渡す機能は、範囲の決定（DECISIONS 07「関連情報のみ」）を待って作っていない。
+- 本ファイル・STATUS.md・README.md は先頭の追記で、開いているPRと衝突しうる。
+
 ### 2026-12-15 Claude：自由相談を保存し、後から案件に紐付ける
 
 - 変更：Core `FreeConsultationRecord.cs`・`LocalDocumentStore.FreeConsultations.cs`（新規）、`LocalDocumentStore.ConsultationHistory.cs`（案件の相談を書く処理を `WriteProjectConsultation` に切り出し）、`LocalDocumentStore.Backup.cs`。App `ManualAiForm.cs`・`FreeConsultationLinkDialog.cs`（新規）・`MainForm.cs`（1行）。CI `AnkenDesk.CiSeed`。
