@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -138,16 +138,23 @@ namespace AnkenDesk.App
         // ─── 組み立て ───────────────────────────────────────────────────────
         private Control BuildToolbar()
         {
-            var p = new Panel { Dock = DockStyle.Top, Height = UiStyle.ButtonHeight + 12 };
-            var x = 12;
+            // 7つ並べると1440px幅でも右端の「選んだ工程を全品番から削除…」が切れるので、入りきらない分は次の行へ折り返す
+            var p = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = true,
+                Padding = new Padding(12, 6, 12, 0),
+            };
             void Add(string text, int width, Action action, string tip, bool primary = false)
             {
                 var b = UiStyle.CreateButton(text, primary, width);
-                b.SetBounds(x, 6, width, UiStyle.ButtonHeight);
+                b.Size = new Size(width, UiStyle.ButtonHeight);
+                b.Margin = new Padding(0, 0, 6, 6);
                 b.Click += (s, e) => action();
                 new ToolTip().SetToolTip(b, tip);
                 p.Controls.Add(b);
-                x += width + 6;
             }
 
             Add("品番を追加", 110, AddBlankPart, "空の品番を1件足します（最大" + CostBatch.MaxParts + "件）。");
