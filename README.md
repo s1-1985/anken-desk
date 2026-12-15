@@ -1,6 +1,7 @@
 # anken-desk
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
+**最新:** 相談準備で共通知識を選んで相談文に入れられるようにした（最大5件、選んだときだけ）。[KNOWLEDGE_LIBRARY.md](KNOWLEDGE_LIBRARY.md)
 **最新:** 共通知識ライブラリ（登録・版・有効期限・検索。DB schema 18）。[KNOWLEDGE_LIBRARY.md](KNOWLEDGE_LIBRARY.md)
 **最新:** 横断検索で、全案件の記憶・判断も探せるようにした（DECISIONS 07の最初の段階）。[MEMORY_SEARCH.md](MEMORY_SEARCH.md)
 **最新:** AI相談（手動連携）で、案件を決めずに相談を保存し、後から案件に紐付けられるようにした（DECISIONS 22の一部）。[FREE_CONSULTATION.md](FREE_CONSULTATION.md)

@@ -13,6 +13,8 @@ namespace AnkenDesk.Core
 
         /// <summary>有効期限が近いとみなす日数。</summary>
         public const int ExpiringDays = 30;
+        /// <summary>相談準備で一度に選べる共通知識の件数。</summary>
+        public const int ConsultationMax = 5;
 
         public const int MaxTitle = 200;
         public const int MaxBody = 20000;
