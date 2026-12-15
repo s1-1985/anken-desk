@@ -40,6 +40,14 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-15 Claude：相談準備に共通知識を渡す（DECISIONS 27の続き）
+
+- Core：`AnkenDb.KnowledgeForConsultation(IReadOnlyDictionary<Guid,int>)`（選んだ版と一致しない・廃止・6件以上は断る）。`LocalDocumentStore.BuildProjectConsultationContext`に`IReadOnlyList<KnowledgeEntry>? knowledge`を取る多重定義を追加（null＝節を出さない）。既存の多重定義はnullで転送するので、呼び出し側の変更は不要。
+- App：`ProjectConsultationForm`に4列目の`_knowledge`。読み直し時に廃止を除いた一覧を出す。
+- DB変更なし。PR #117の上に積んだ（#117を先にマージすること）。
+- 検証：このコンテナのCoreテスト 740件中727件成功（失敗13件は既知のテンプレート関連、既存の成否は一致）。廃止の判定を外すとテストが失敗することを確認。画面はWindows CIの写真で確かめる。実機は未確認。
+- 未着手：案件と知識の関連付け（多対多の表が要る＝schema変更）、資料保管庫の受領IDとのひも付け。
+
 ### 2026-12-15 Claude：共通知識ライブラリ（DECISIONS 27、schema 18）
 
 - Core：`Knowledge.cs`（`KnowledgeEntry`・`KnowledgeInput`）、`AnkenDb.Knowledge.cs`（追加・改訂・廃止・一覧・版の履歴）。改訂は`expectedRevision`で古い版からの上書きを拒否し、理由を必須にした。

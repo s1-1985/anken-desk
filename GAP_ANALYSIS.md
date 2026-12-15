@@ -90,7 +90,7 @@ IDはDECISIONS.mdの32項目。実装欄はコードを確認できた範囲で�
 | 24 | 手動起動、COM処理はSTA。起動時の追補（設定でON、起動中のOutlookだけ使う。[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)）、アプリを開いている間の定期的な追跡（設定でON、15/30/60分。[MAIL_PERIODIC_TRACKING.md](MAIL_PERIODIC_TRACKING.md)）、閉じるボタンでタスクトレイにしまう設定と二重起動の防止（[TRAY_RESIDENT.md](TRAY_RESIDENT.md)）、Windowsにサインインしたときの自動起動（設定でON。[AUTO_START.md](AUTO_START.md)） | アプリを閉じている間の収集 |
 | 25 | ファイルコピー | 音声/録音/文字起こしの取り込みと議事録化。公式プラン経路の非対応機能に注意 |
 | 26 | Margin、Pricing、比較表、提出単価、結果集計 | 型費・試作費・設備償却等のシナリオ試算 |
-| 27 | 調達先マスター・得意分野。共通知識ライブラリ（登録・版・有効期限・検索・廃止。[KNOWLEDGE_LIBRARY.md](KNOWLEDGE_LIBRARY.md)、2026-12-15） | 案件画面・相談準備への受け渡し、資料保管庫とのひも付け |
+| 27 | 調達先マスター・得意分野。共通知識ライブラリ（登録・版・有効期限・検索・廃止。[KNOWLEDGE_LIBRARY.md](KNOWLEDGE_LIBRARY.md)、2026-12-15） | 相談準備への受け渡しは2026-12-15に追加（選んだときだけ）。残り：案件との関連付け、資料保管庫とのひも付け |
 | 28 | 回答待ち・期限・見積期限・案件一覧、営業案件の期限の帯、固定した案件の帯、未分類の資料の件数（[HOME_DASHBOARD.md](HOME_DASHBOARD.md)）、追跡で保存した新着のメール（[HOME_NEW_MAIL.md](HOME_NEW_MAIL.md)）、帯ごとの表示ON/OFF（[HOME_BANDS.md](HOME_BANDS.md)） | メール以外の新着・ToDo・並びとタイル・タブのカスタマイズ |
 | 29 | 日次DBコピー14世代・復元予約 | DB+原本+MD+設定+テンプレートの完全バックアップ。移行直前の必須バックアップも未整備 |
 | 30 | 固定の依頼/催促文面 | 自由相談・定型AI操作・独自プロンプト再利用。今回の手動入口では自由入力のみ |

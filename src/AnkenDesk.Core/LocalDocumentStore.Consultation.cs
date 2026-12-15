@@ -30,7 +30,17 @@ namespace AnkenDesk.Core
         /// </summary>
         public string BuildProjectConsultationContext(ProjectProgress progress, IEnumerable<long> quoteIds,
             IReadOnlyDictionary<string, long> memoryRevisions, IReadOnlyDictionary<string, string> documentAssignments,
-            bool includePurpose, bool includeStrategy, bool includeConstraints, IReadOnlyList<ProjectLesson>? lessons, DateTimeOffset at)
+            bool includePurpose, bool includeStrategy, bool includeConstraints, IReadOnlyList<ProjectLesson>? lessons, DateTimeOffset at) =>
+            BuildProjectConsultationContext(progress, quoteIds, memoryRevisions, documentAssignments, includePurpose, includeStrategy, includeConstraints, lessons, null, at);
+
+        /// <summary>
+        /// 上と同じ。加えて、本人が選んだときだけ共通知識（<see cref="AnkenDb.KnowledgeForConsultation"/>で取り出したもの、最大5件）を含める（null は含めない）。
+        /// 期限切れの知識は、期限切れと明記して渡す（現在有効と読み替えさせない）。
+        /// </summary>
+        public string BuildProjectConsultationContext(ProjectProgress progress, IEnumerable<long> quoteIds,
+            IReadOnlyDictionary<string, long> memoryRevisions, IReadOnlyDictionary<string, string> documentAssignments,
+            bool includePurpose, bool includeStrategy, bool includeConstraints, IReadOnlyList<ProjectLesson>? lessons,
+            IReadOnlyList<KnowledgeEntry>? knowledge, DateTimeOffset at)
         {
             if (progress == null) throw new ArgumentNullException(nameof(progress));
             if (quoteIds == null || memoryRevisions == null || documentAssignments == null) throw new ArgumentNullException("選択情報");
@@ -56,6 +66,7 @@ namespace AnkenDesk.Core
                 text.Append("\n本人が選択した案件の制約・前提（本人が記入した前提。最新でない場合がある）:\n")
                     .Append(Written(progress.Project.Constraints)).Append('\n');
             if (lessons != null) AppendLessons(text, progress.Project, lessons);
+            if (knowledge != null) AppendKnowledge(text, knowledge, at);
             CheckContextLength(text);
             text.Append("\n選択した品番の進捗（全調達先。価格・数量・結果メモ・ファイルパスは含めない）:\n");
             foreach (var id in ids)
@@ -125,6 +136,28 @@ namespace AnkenDesk.Core
                 .Append(" / SHA-256: ").Append(receipt.Hash).Append(" / 資料日: ").Append(receipt.DocumentDate)
                 .Append("（").Append(receipt.DateBasis).Append("） / 受領日時: ").Append(receipt.ReceivedAt).Append('\n');
         }
+        private static void AppendKnowledge(StringBuilder text, IReadOnlyList<KnowledgeEntry> knowledge, DateTimeOffset at)
+        {
+            if (knowledge.Count > KnowledgeEntry.ConsultationMax)
+                throw new ArgumentException("共通知識は" + KnowledgeEntry.ConsultationMax + "件以内で選んでください。");
+            if (knowledge.Select(k => k.Id).Distinct().Count() != knowledge.Count || knowledge.Any(k => k.Archived))
+                throw new InvalidOperationException("共通知識の選択が正しくありません。読み直して選び直してください。");
+            text.Append("\n本人が選択した共通知識（案件をまたぐ本人の記録。出典の確認は本人が行う。期限切れのものを現在有効とみなさない）:\n");
+            if (knowledge.Count == 0) { text.Append("未選択。\n"); return; }
+            var today = at.Date;
+            foreach (var k in knowledge)
+            {
+                text.Append("知識ID: ").Append(k.Id.ToString("N")).Append(" / 版: ").Append(k.Revision)
+                    .Append(" / 分類: ").Append(k.Category)
+                    .Append(" / 有効期限: ").Append(k.ValidUntil.HasValue ? k.ValidUntil.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "無期限")
+                    .Append(" / 状態: ").Append(k.IsExpired(today) ? "期限切れ" : "有効")
+                    .Append(" / 直した日: ").Append(k.UpdatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                    .Append("\n題名: ").Append(k.Title)
+                    .Append("\n出典: ").Append(k.Source.Length == 0 ? "未記入" : k.Source)
+                    .Append("\n本文:\n").Append(k.Body).Append('\n');
+            }
+        }
+
         private static void AppendLessons(StringBuilder text, SalesProject project, IReadOnlyList<ProjectLesson> lessons)
         {
             if (lessons.Count > ProjectLessons.ConsultationMax)
