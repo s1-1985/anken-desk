@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -40,6 +40,7 @@ namespace AnkenDesk.App
             {
                 Text = "受信箱の最近のメールを、案件・調達先に振り分けます。「会話」（こちらから送った依頼・催促メールへの返信とその後のやり取り。件名に品番がなくても、添付がなくても出ます）と、「確実」（品番が件名にあり、差出人がその案件の調達先）は最初からチェック済み。「要確認」（品番だけ合う）は人が確かめてからチェックします。\r\n取り込み済みのメールは出ません。受信箱は読むだけで、メールは動かしません。見積書の添付がない返信は、回答受領日を入れず、メールの記録（.msgとメモ）だけにします。",
                 Left = 16, Top = 52, Width = 1248, Height = 54, ForeColor = Color.FromArgb(90, 96, 100),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             });
 
             Controls.Add(new Label { Text = "期間", Left = 16, Top = 118, Width = 50, Height = 28 });
@@ -54,6 +55,7 @@ namespace AnkenDesk.App
             Controls.Add(scan);
 
             _summary.SetBounds(430, 118, 830, 28);
+            _summary.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             Controls.Add(_summary);
 
             _list.SetBounds(16, 158, 1248, 440);
@@ -98,7 +100,16 @@ namespace AnkenDesk.App
             _recordNote.SetBounds(16, 672, 500, 28);
             _recordNote.Text = "メールの内容を、メモに残す";
             _recordNote.Checked = true;
+            foreach (var c in new Control[] { _saveMsg, _markReceived, _recordNote })
+            {
+                c.Anchor = AnchorStyles.Left | AnchorStyles.Bottom; // 一覧と一緒に下へ付いていく
+            }
+
             Controls.AddRange(new Control[] { _saveMsg, _markReceived, _recordNote });
+
+            // 本体の中で狭く表示されたとき（1366×768で左メニューを広げたままなど）も、説明文と
+            // 「チェックしたメールを取り込む」が右端で切れないよう、この幅までは詰めて並べる
+            AutoScrollMinSize = new Size(900, 0);
 
             _import = UiStyle.CreateButton("チェックしたメールを取り込む", true, 320);
             _import.Left = 780; _import.Top = 720;

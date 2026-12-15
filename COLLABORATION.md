@@ -48,6 +48,11 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 - Windows CI：`ui-smoke.ps1`の画面一覧に追加し、`CiSeed`にダミーの知識3件（期限切れ・30日以内・版2）を入れた。
 - 次の段階（未着手）：案件画面・相談準備から知識を選んで渡す、資料保管庫の受領IDとのひも付け（`source_receipt_id`列は用意済み）。
 - 検証：このコンテナのCoreテスト 737件中724件成功（失敗13件は既知のテンプレート関連、mainと成否一致）。Monoで登録・改訂・履歴・確認・廃止・絞り込みを操作。Windows実機は未確認。
+### 2026-12-15 Claude：小さい画面で残りの画面の右端が切れないようにする
+
+- `CostBatchForm.BuildToolbar` と `WorkspaceExplorerForm` の上の列を `FlowLayoutPanel`（AutoSize・折り返し）にした。後者は TableLayoutPanel の1行目を AutoSize にした。
+- `CostScenarioBar` は保存名・営業案件・メモの座標を詰めた（右端が約1000px）。
+- `TriageForm` は説明文と件数を左右に伸縮させ、チェック3つを下付きにし、`AutoScrollMinSize` を幅900にした。説明文が1248px固定だったため、右寄せのボタンが左へ寄らなかった（`ImportMailForm` と同じ原因）。
 
 ### 2026-12-15 Claude：小さい画面で複数Lot見積とメール取込の右端が切れないようにする
 
