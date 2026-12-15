@@ -40,6 +40,12 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-15 Claude：自由相談を保存し、後から案件に紐付ける
+
+- 変更：Core `FreeConsultationRecord.cs`・`LocalDocumentStore.FreeConsultations.cs`（新規）、`LocalDocumentStore.ConsultationHistory.cs`（案件の相談を書く処理を `WriteProjectConsultation` に切り出し）、`LocalDocumentStore.Backup.cs`。App `ManualAiForm.cs`・`FreeConsultationLinkDialog.cs`（新規）・`MainForm.cs`（1行）。CI `AnkenDesk.CiSeed`。
+- 注意：自由相談は保管庫の `自由相談記録/` に置く。`相談記録/` は案件の相談専用で、全件が案件の索引を持つ前提の検査がある。自由相談をそこへ置かないこと。紐付けは「同じ相談IDの案件の相談記録を作る」形で、自由相談の記録は消さない。
+- 別セッションの小さい画面の調整とは、`ManualAiForm` の4番目のタブ以外は重ならない。本ファイル・STATUS.md・README.md は先頭の追記で衝突しうる。
+
 ### 2026-12-15 Claude：勝敗・粗利の集計「理由・教訓」の説明を折り返す
 
 - 変更：`ResultStatsForm.cs`（理由・教訓タブの説明欄の高さ）。

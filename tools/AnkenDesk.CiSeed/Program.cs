@@ -54,6 +54,13 @@ namespace AnkenDesk.CiSeed
                     db.AddSupplierToAnken(anken.Id, supplier1.Id);
                     if (i % 2 == 0) db.AddSupplierToAnken(anken.Id, supplier2.Id);
                 }
+
+                // 自由相談（DECISIONS 22）：1件は案件Aに紐付け、1件は未紐付けのまま
+                var store = new LocalDocumentStore(Path.Combine(workspace, "_案件デスク資料"));
+                var linked = new ManualAiExchange("ダミーの自由相談（案件に紐付け済み）", "ダミーの参考情報", now.AddMinutes(-30));
+                store.SaveFreeConsultation(linked, "ダミーの回答", true, now.AddMinutes(-20));
+                store.LinkFreeConsultation(linked.RequestId.ToString("N"), projectA, true);
+                store.SaveFreeConsultation(new ManualAiExchange("ダミーの自由相談（未紐付け）", "", now.AddMinutes(-10)), "ダミーの回答", true, now.AddMinutes(-5));
             }
             Console.WriteLine("ダミーデータを作った: " + data);
             return 0;
