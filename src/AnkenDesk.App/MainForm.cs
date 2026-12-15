@@ -596,7 +596,7 @@ namespace AnkenDesk.App
                 ViewNavForm("受信メールを品番へ仕分け", () => new TriageForm(_services)),
                 Section("ToDo・AI"),
                 (_navTodo = ViewNavForm("既存ToDoとの連携", () => new ExistingTodoForm(_services))),
-                ViewNavForm("AI相談（手動連携）", () => new ManualAiForm()),
+                ViewNavForm("AI相談（手動連携）", () => new ManualAiForm(_services)),
                 Section("集計・出力"),
                 ViewNavForm("勝敗・粗利の集計", () => new ResultStatsForm(_services)),
                 NavButton("一覧をExcelに書き出す", false, () => ExportList()),

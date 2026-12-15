@@ -253,6 +253,30 @@ if ($main -ne [IntPtr]::Zero) {
                 Shot $main $name
             }
             Note "小さい画面（1366×768）: $n 画面を写した"
+            # 小さい画面でも、案件画面とタブのある画面は、タブをすべて写す
+            $smallTabs = @(
+                @('案件一覧', '案件を開く', 'small-42-案件を開く'),
+                @('見積の新旧比較（原価内訳）', $null, 'small-45-見積の新旧比較'),
+                @('AI相談（手動連携）', $null, 'small-46-AI相談'),
+                @('勝敗・粗利の集計', $null, 'small-47-勝敗粗利の集計'),
+                @('得意先・種別', $null, 'small-48-得意先種別')
+            )
+            foreach ($t in $smallTabs) {
+                if ($p.HasExited) { $problems.Add("小さい画面の $($t[2]) の前にアプリが終了した（終了コード $($p.ExitCode)）"); break }
+                $nav = [W]::FindButton($main, $t[0])
+                if ($nav -eq [IntPtr]::Zero) { Note "小さい画面 $($t[0]) : ボタンが見つからない"; continue }
+                [W]::Click($nav); Start-Sleep -Seconds 2
+                Dialogs $p.Id $main ($t[2] + '-nav') | Out-Null
+                if ($t[1]) {
+                    $b = [W]::FindButton($main, $t[1])
+                    if ($b -eq [IntPtr]::Zero) { Note "小さい画面 $($t[2]) : 「$($t[1])」が見つからない"; continue }
+                    [W]::Click($b); Start-Sleep -Seconds 3
+                    if ($p.HasExited) { $problems.Add("小さい画面で「$($t[1])」を押したらアプリが終了した（終了コード $($p.ExitCode)）"); break }
+                    Dialogs $p.Id $main $t[2] | Out-Null
+                }
+                Shot $main $t[2]
+                WalkTabs $main $t[2]
+            }
             # 左メニューを畳むと、表に幅が回ることを写す。畳んだまま見積の新旧比較を開き、最後に広げ直す
             if (-not $p.HasExited) {
                 $b = [W]::FindButton($main, '見積の新旧比較（原価内訳）')
