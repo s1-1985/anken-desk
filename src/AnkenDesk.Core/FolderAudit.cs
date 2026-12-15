@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -129,7 +129,9 @@ namespace AnkenDesk.Core
                 if (!IsUnder(root, full)) continue; // Work spaceの外を指す記録は見ない
                 if (!seenFolders.Add(full)) continue; // 同じフォルダを指す案件は最初の1件で数える
                 if (!Directory.Exists(full)) { result.MissingFolderAnkenIds.Add(anken.Id); continue; }
-                if (IsLink(full)) { result.SkippedLinks.Add(Relative(root, full)); continue; }
+                // 品番フォルダ自身だけでなく、Work spaceとの間（得意先・種別のフォルダなど）のリンクも見る。リンク先はWork spaceの外かもしれない
+                var link = LinkBetween(root, full);
+                if (link != null) { result.SkippedLinks.Add(Relative(root, link)); continue; }
                 foreach (var file in Walk(full, result.SkippedLinks, root))
                 {
                     if (current.Files.Count >= MaxFiles)
@@ -172,7 +174,10 @@ namespace AnkenDesk.Core
             foreach (var a in after.Values.Where(f => before.ContainsKey(f.Path)))
             {
                 var b = before[a.Path];
-                if (a.Size != b.Size || a.WriteTicks != b.WriteTicks)
+                // Windowsでは大文字・小文字だけ違う名前は同じファイル。Explorerで大文字・小文字だけ変えた名前の変更は、綴りの違いで見分ける
+                if (!string.Equals(a.Path, b.Path, StringComparison.Ordinal))
+                    changes.Add(Change(FolderChangeKind.Moved, a.AnkenId, b.Path, a.Path, a));
+                else if (a.Size != b.Size || a.WriteTicks != b.WriteTicks)
                     changes.Add(Change(FolderChangeKind.Modified, a.AnkenId, a.Path, a.Path, a));
             }
             var addedBySignature = added.GroupBy(Signature).ToDictionary(g => g.Key, g => g.ToList());
@@ -321,13 +326,36 @@ namespace AnkenDesk.Core
             catch (IOException) { return false; }
         }
 
-        private static string Normalize(string path) =>
-            Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        // 末尾の区切りを外す。ただしドライブ直下（D:\）は「D:」にすると相対パス扱いになるので、区切りを残す
+        private static string Normalize(string path)
+        {
+            var full = Path.GetFullPath(path);
+            var trimmed = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var top = Path.GetPathRoot(full) ?? "";
+            if (top.Length > 0 && string.Equals(trimmed, top.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                return top.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ? top : top + Path.DirectorySeparatorChar;
+            return trimmed;
+        }
+
+        private static string Prefix(string root) =>
+            root.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ? root : root + Path.DirectorySeparatorChar;
 
         private static bool IsUnder(string root, string full) =>
-            full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            full.StartsWith(Prefix(root), StringComparison.OrdinalIgnoreCase) && full.Length > Prefix(root).Length;
 
         private static string Relative(string root, string full) =>
-            full.Length > root.Length && IsUnder(root, full) ? full.Substring(root.Length + 1) : full;
+            IsUnder(root, full) ? full.Substring(Prefix(root).Length) : full;
+
+        /// <summary>fullからWork spaceの手前までをさかのぼり、最初に見つかったリンク（ジャンクションなど）を返す。無ければnull。</summary>
+        private static string? LinkBetween(string root, string full)
+        {
+            var current = full;
+            while (IsUnder(root, current))
+            {
+                if (IsLink(current)) return current;
+                current = Path.GetDirectoryName(current) ?? "";
+            }
+            return null;
+        }
     }
 }

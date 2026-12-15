@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using Xunit;
@@ -150,6 +150,55 @@ namespace AnkenDesk.Core.Tests
                 Assert.Equal(FolderNames.Subfolders[10], FolderAudit.Suggest("社内手配書.pdf").Folder);
                 Assert.Equal(FolderNames.Subfolders[9], FolderAudit.Suggest("手配書.pdf").Folder);
                 Assert.Equal("", FolderAudit.Suggest("写真.jpg").Folder);
+            }
+        }
+
+        [Fact]
+        public void Case_only_renames_are_reported_as_moves()
+        {
+            var before = new FolderAuditSnapshot { WorkspaceRoot = "w" };
+            before.Files.Add(new FolderAuditFile { Path = Path.Combine("a", "drawing.pdf"), Size = 10, WriteTicks = 5, AnkenId = 1 });
+            var after = new FolderAuditSnapshot { WorkspaceRoot = "w" };
+            after.Files.Add(new FolderAuditFile { Path = Path.Combine("a", "Drawing.pdf"), Size = 10, WriteTicks = 5, AnkenId = 1 });
+            var change = Assert.Single(FolderAudit.Diff(before, after));
+            Assert.Equal(FolderChangeKind.Moved, change.Kind);
+            Assert.Equal(Path.Combine("a", "drawing.pdf"), change.OldPath);
+            Assert.Equal(Path.Combine("a", "Drawing.pdf"), change.NewPath);
+        }
+
+        [Fact]
+        public void A_link_above_the_quote_folder_is_skipped_and_not_scanned()
+        {
+            using (var f = new Fixture())
+            using (var outside = new TempDir())
+            {
+                // Work space直下の得意先フォルダがリンクで、その先の普通のフォルダが登録されている
+                var target = Path.Combine(outside.Path, "20261209　DUMMY-009");
+                Directory.CreateDirectory(target);
+                File.WriteAllText(Path.Combine(target, "外のファイル.pdf"), "ダミー");
+                var link = Path.Combine(f.Root, "ダミー客先　リンク");
+                try { Directory.CreateSymbolicLink(link, outside.Path); }
+                catch (Exception e) when (e is UnauthorizedAccessException || e is IOException) { return; } // リンクを作れない環境では確かめない
+                var linked = new AnkenRecord { Id = 9, FolderPath = Path.Combine("ダミー客先　リンク", "20261209　DUMMY-009") };
+                var result = FolderAudit.Scan(f.Root, new[] { f.A, linked }, null, Now);
+                Assert.DoesNotContain(result.Current.Files, x => x.AnkenId == 9);
+                Assert.Contains("ダミー客先　リンク", result.SkippedLinks);
+            }
+        }
+
+        [Fact]
+        public void A_workspace_at_the_top_of_a_drive_still_finds_registered_folders()
+        {
+            using (var f = new Fixture())
+            {
+                f.Write(f.A, "直下のファイル.pdf");
+                var top = Path.GetPathRoot(f.Root)!;
+                var relative = Path.Combine(f.Root.Substring(top.Length), f.A.FolderPath);
+                var anken = new AnkenRecord { Id = 1, FolderPath = relative };
+                var result = FolderAudit.Scan(top, new[] { anken }, null, Now);
+                Assert.Empty(result.MissingFolderAnkenIds);
+                Assert.Contains(result.Current.Files, x => x.Path.EndsWith("直下のファイル.pdf", StringComparison.Ordinal) && !Path.IsPathRooted(x.Path));
+                Assert.Single(result.Misplaced);
             }
         }
     }

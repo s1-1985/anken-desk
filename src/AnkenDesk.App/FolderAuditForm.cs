@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -20,6 +20,8 @@ namespace AnkenDesk.App
         private readonly Label _summary = new Label { Dock = DockStyle.Fill, AutoEllipsis = true };
         private readonly DataGridView _changes = Grid();
         private readonly DataGridView _misplaced = Grid();
+        // 最後に選んだ一覧。ボタンを押すとフォーカスがボタンへ移るため、フォーカスでは判定できない
+        private DataGridView? _lastGrid;
         private readonly Button _accept;
         private FolderAuditResult? _result;
         private string _workspace = "";
@@ -83,6 +85,8 @@ namespace AnkenDesk.App
             AddColumn(_misplaced, "Reason", "候補の理由", 190, true);
             _misplaced.CurrentCellDirtyStateChanged += (s, e) => { if (_misplaced.IsCurrentCellDirty) _misplaced.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             _misplaced.DataError += (s, e) => e.ThrowException = false;
+            _changes.Enter += (s, e) => _lastGrid = _changes;
+            _misplaced.Enter += (s, e) => _lastGrid = _misplaced;
             lower.Controls.Add(_misplaced, 0, 0);
             var side = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
             side.Controls.Add(Button("行き先を選んだファイルを移す…", MoveSelected, 266, true));
@@ -193,9 +197,9 @@ namespace AnkenDesk.App
         private void OpenLocation()
         {
             string? path = null;
-            if (_misplaced.ContainsFocus && _misplaced.CurrentRow?.DataBoundItem is MisplacedRow m) path = m.File.FullPath;
-            else if (_changes.CurrentRow?.DataBoundItem is ChangeRow c && c.Change.NewPath.Length > 0) path = Path.Combine(_workspace, c.Change.NewPath);
-            else if (_misplaced.CurrentRow?.DataBoundItem is MisplacedRow m2) path = m2.File.FullPath;
+            if (_lastGrid == _misplaced && _misplaced.CurrentRow?.DataBoundItem is MisplacedRow m) path = m.File.FullPath;
+            else if (_lastGrid != _misplaced && _changes.CurrentRow?.DataBoundItem is ChangeRow c && c.Change.NewPath.Length > 0) path = Path.Combine(_workspace, c.Change.NewPath);
+            else if (_lastGrid != _changes && _misplaced.CurrentRow?.DataBoundItem is MisplacedRow m2) path = m2.File.FullPath;
             if (path == null) throw new InvalidOperationException("今あるファイルの行を選んでください。");
             if (!File.Exists(path)) throw new InvalidOperationException("ファイルが見つかりません。点検し直してください。");
             Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true });
