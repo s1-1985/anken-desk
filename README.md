@@ -1,6 +1,7 @@
 # anken-desk
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
+**最新:** 共通知識ライブラリ（登録・版・有効期限・検索。DB schema 18）。[KNOWLEDGE_LIBRARY.md](KNOWLEDGE_LIBRARY.md)
 **最新:** 資料の保管庫で、コピーの途中で止まった取り込みを次回やり直せるようにし、ほかの処理が使用中なら最大15秒待つようにした（PR #82のレビュー指摘）。
 **最新:** メール追跡に「起動時の追補」を追加（設定でON、初期OFF。起動中のOutlookだけ使う）。[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)
 

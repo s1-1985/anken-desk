@@ -54,6 +54,12 @@ namespace AnkenDesk.CiSeed
                     db.AddSupplierToAnken(anken.Id, supplier1.Id);
                     if (i % 2 == 0) db.AddSupplierToAnken(anken.Id, supplier2.Id);
                 }
+
+                // 共通知識ライブラリ：期限切れ・30日以内・無期限の3件と、2つ目の版
+                db.AddKnowledge(new KnowledgeInput { Category = "規格", Title = "ダミー規格の旧版", Body = "ダミーの本文", Source = "ダミー資料", ValidUntil = today.AddDays(-3) }, now);
+                db.AddKnowledge(new KnowledgeInput { Category = "社内規定", Title = "ダミー規定の改訂予定", Body = "ダミーの本文", Source = "ダミー資料", ValidUntil = today.AddDays(10) }, now);
+                var knowledge = db.AddKnowledge(new KnowledgeInput { Category = "材料", Title = "ダミー材料の特性", Body = "ダミーの本文（版1）", Source = "ダミー資料" }, now);
+                db.ReviseKnowledge(knowledge.Id, 1, new KnowledgeInput { Category = "材料", Title = "ダミー材料の特性", Body = "ダミーの本文（版2）", Source = "ダミー資料", Reason = "ダミーの改訂理由" }, now);
             }
             Console.WriteLine("ダミーデータを作った: " + data);
             return 0;

@@ -591,6 +591,7 @@ namespace AnkenDesk.App
                 Section("資料"),
                 (_navDocuments = ViewNavForm("資料・未分類", () => new LocalDocumentsForm(_services))),
                 ViewNavForm("ファイル管理（二重Explorer）", () => new WorkspaceExplorerForm(_services)),
+                ViewNavForm("共通知識ライブラリ", () => new KnowledgeForm(_services)), // DECISIONS 27、KNOWLEDGE_LIBRARY.md
                 Section("メール"),
                 (_navMailImport = ViewNavForm("見積書メールを品番へ取り込む", () => new ImportMailForm(_services, null))),
                 ViewNavForm("受信メールを品番へ仕分け", () => new TriageForm(_services)),

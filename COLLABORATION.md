@@ -40,6 +40,15 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-15 Claude：共通知識ライブラリ（DECISIONS 27、schema 18）
+
+- Core：`Knowledge.cs`（`KnowledgeEntry`・`KnowledgeInput`）、`AnkenDb.Knowledge.cs`（追加・改訂・廃止・一覧・版の履歴）。改訂は`expectedRevision`で古い版からの上書きを拒否し、理由を必須にした。
+- DB：schema 17→18。`knowledge_entry`と`knowledge_revision`を追加するだけ。**次にschemaを上げる人は**、テストの`user_version`の期待値（CostScenario・MailThreadCandidate・ProjectClosure・ProjectFolder・ProjectHierarchy・ProjectPolicy・WorkspaceBackupの各テスト）と`WorkspaceBackup.CheckSchema`の範囲を一緒に直すこと。
+- App：`KnowledgeForm`（`ILeaveConfirm`対応）。一覧の選択を変えるときの確認は、選択変更の最中に行を選び直すと例外になるため`BeginInvoke`で後から戻し、確認が二重に出ないよう`_reselecting`で抑えている。
+- Windows CI：`ui-smoke.ps1`の画面一覧に追加し、`CiSeed`にダミーの知識3件（期限切れ・30日以内・版2）を入れた。
+- 次の段階（未着手）：案件画面・相談準備から知識を選んで渡す、資料保管庫の受領IDとのひも付け（`source_receipt_id`列は用意済み）。
+- 検証：このコンテナのCoreテスト 737件中724件成功（失敗13件は既知のテンプレート関連、mainと成否一致）。Monoで登録・改訂・履歴・確認・廃止・絞り込みを操作。Windows実機は未確認。
+
 ### 2026-12-15 Claude：小さい画面で複数Lot見積とメール取込の右端が切れないようにする
 
 - `CostMultiLotForm` の `BuildBaseStrip` と `BuildToolbar` を、`FlowLayoutPanel`（AutoSize・折り返し）にした。諸元は1項目ずつ小さなパネルに入れ、完成重量の後で改行する。見出しのラベルは、狭い画面で1行余計に取るので外した。
