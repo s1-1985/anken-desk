@@ -20,28 +20,32 @@ namespace AnkenDesk.Core
                 RecordedAt = now.ToString("O", CultureInfo.InvariantCulture), Question = exchange.Question, Context = exchange.Context,
                 CopyPreview = exchange.Preview, Response = response };
             ValidateConsultation(input);
-            using (_files.Lock())
+            using (_files.Lock()) return WriteProjectConsultation(project, input);
+        }
+
+        /// <summary>鍵を持った状態で呼ぶ。案件の相談記録を1件書く（同じ内容の再保存は何もしない）。</summary>
+        private ConsultationWriteResult WriteProjectConsultation(SalesProject project, ProjectConsultationRecord input)
+        {
+            ValidateConsultation(input);
+            var records = ReadConsultationRecords();
+            var record = records.SingleOrDefault(r => r.RequestId == input.RequestId);
+            if (record != null && (record.ProjectId != input.ProjectId || record.Question != input.Question || record.Context != input.Context
+                || record.Response != input.Response || record.CreatedAt != input.CreatedAt))
+                throw new InvalidOperationException("同じ相談IDは保存済みです。別の案件や変更した回答で上書きできません。新しい相談として作成してください。");
+            if (record == null && (records.Count >= 2000 || records.Count(r => r.ProjectId == input.ProjectId) >= 500))
+                throw new InvalidDataException("相談の保存上限です（全体2000件・案件500件）。");
+            var manifest = EnsureProject(project);
+            if (record == null)
             {
-                var records = ReadConsultationRecords();
-                var record = records.SingleOrDefault(r => r.RequestId == input.RequestId);
-                if (record != null && (record.ProjectId != input.ProjectId || record.Question != input.Question || record.Context != input.Context
-                    || record.Response != input.Response || record.CreatedAt != input.CreatedAt))
-                    throw new InvalidOperationException("同じ相談IDは保存済みです。別の案件や変更した回答で上書きできません。新しい相談として作成してください。");
-                if (record == null && (records.Count >= 2000 || records.Count(r => r.ProjectId == input.ProjectId) >= 500))
-                    throw new InvalidDataException("相談の保存上限です（全体2000件・案件500件）。");
-                var manifest = EnsureProject(project);
-                if (record == null)
-                {
-                    _files.MakeDirectory("相談記録");
-                    _files.WriteNew("相談記録/" + input.RequestId + ".json", input);
-                    record = input; records.Add(record);
-                }
-                var result = new ConsultationWriteResult { Record = record };
-                try { RebuildConsultationViews(manifest, records); }
-                catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
-                { result.ViewError = "相談の正本JSONは保存済み。MDの更新を保留しました。" + ex.Message; }
-                return result;
+                _files.MakeDirectory("相談記録");
+                _files.WriteNew("相談記録/" + input.RequestId + ".json", input);
+                record = input; records.Add(record);
             }
+            var result = new ConsultationWriteResult { Record = record };
+            try { RebuildConsultationViews(manifest, records); }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+            { result.ViewError = "相談の正本JSONは保存済み。MDの更新を保留しました。" + ex.Message; }
+            return result;
         }
 
         public IReadOnlyList<ProjectConsultationRecord> ListProjectConsultations(Guid projectId)
