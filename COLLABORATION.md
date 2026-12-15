@@ -44,12 +44,11 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 Yasuの指示で、このセッション（12月6日から続いたもの）の作業をここで止める。次のセッションは、まず本節と開いているPRを確認する。
 
-- **開いているPR（すべてClaude、ドラフト）**：
-  - #116 メールの返信の下書き（base: main）。Windows CIは成功。
-  - #117 共通知識ライブラリ（base: main、schema 18）。Windows CIは成功。**#118・#125より先にマージする。**
-  - #118 相談準備に共通知識を渡す（base: #117のブランチ）。CIは成功。#117のマージ後、baseをmainに付け替える。
-  - #119 Explorerでの変更の点検（base: main）。CIは成功。
-  - #125 案件の確認事項（base: #117のブランチ、schema 19）。**Windows CIは実行中のまま止めた。**次のセッションで結果と画面写真を確かめる：案件画面の「確認事項」タブ、`41b-期限切れの確認事項`、1366×768、「ホームの表示」の帯の名前が切れないか、太字の状態欄が描かれているか（Monoでは描かれなかった）。#117のマージ後、baseをmainに付け替える。
+- **PRの状態（2026-12-15 10:50ごろ）**：#116（返信の下書き）と#118（相談準備に共通知識、#117のブランチへ）はマージ済み。開いているのは次の3本。
+  - #117 共通知識ライブラリ（base: main、schema 18。#118を含む）。**#125より先にマージする。**
+  - #119 Explorerでの変更の点検（base: main）。
+  - #125 案件の確認事項（base: #117のブランチ、schema 19）。**Windows CIの結果を未確認。**次のセッションで結果と画面写真を確かめる：案件画面の「確認事項」タブ、`41b-期限切れの確認事項`、1366×768、「ホームの表示」の帯の名前が切れないか、太字の状態欄が描かれているか（Monoでは描かれなかった）。#117のマージ後、baseをmainに付け替える。
+  - 3本とも、#116のマージで起きた文書の衝突を、mainと#117のブランチを取り込んで解いた。
 - **マージのたびに**：残りのPRは文書（STATUS・README・COLLABORATION・GAP_ANALYSIS）の先頭への追記で衝突する。mainを取り込み、GAP_ANALYSISの表の行が重複していないか確かめてからプッシュする（過去に07・08が重複した）。
 - **schema**：main 17 → #117 で 18 → #125 で 19。次にschemaを上げる人は20にし、テストの`user_version`の期待値（CostScenario・Knowledge・MailThreadCandidate・ProjectClosure・ProjectFolder・ProjectHierarchy・ProjectPolicy・ProjectQuestion・WorkspaceBackup）と`WorkspaceBackup.CheckSchema`も直す。
 - **Yasuの返事待ち**：
