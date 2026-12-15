@@ -32,6 +32,7 @@ namespace AnkenDesk.OutlookAccess
         private dynamic? _app;
         private dynamic? _ns;
         private bool _startedByUs;
+        private bool _keepOpen; // 返信の下書きを開いたときは、自分で起動したOutlookでも閉じない
 
         public OutlookInbox() : this(false)
         {
@@ -282,7 +283,7 @@ namespace AnkenDesk.OutlookAccess
             _app = null;
             _ns = null;
 
-            if (app != null && _startedByUs)
+            if (app != null && _startedByUs && !_keepOpen)
             {
                 try
                 {
