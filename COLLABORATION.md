@@ -40,6 +40,12 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-15 Claude：小さい画面で残りの画面の右端が切れないようにする
+
+- `CostBatchForm.BuildToolbar` と `WorkspaceExplorerForm` の上の列を `FlowLayoutPanel`（AutoSize・折り返し）にした。後者は TableLayoutPanel の1行目を AutoSize にした。
+- `CostScenarioBar` は保存名・営業案件・メモの座標を詰めた（右端が約1000px）。
+- `TriageForm` は説明文と件数を左右に伸縮させ、チェック3つを下付きにし、`AutoScrollMinSize` を幅900にした。説明文が1248px固定だったため、右寄せのボタンが左へ寄らなかった（`ImportMailForm` と同じ原因）。
+
 ### 2026-12-15 Claude：小さい画面で複数Lot見積とメール取込の右端が切れないようにする
 
 - `CostMultiLotForm` の `BuildBaseStrip` と `BuildToolbar` を、`FlowLayoutPanel`（AutoSize・折り返し）にした。諸元は1項目ずつ小さなパネルに入れ、完成重量の後で改行する。見出しのラベルは、狭い画面で1行余計に取るので外した。

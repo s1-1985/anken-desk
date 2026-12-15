@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -58,12 +58,20 @@ namespace AnkenDesk.App
                 ColumnCount = 1,
                 RowCount = 4,
             };
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 狭い画面ではボタンが2行になる
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
 
-            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = false };
+            // 狭い画面では、入りきらないボタンを次の行へ折り返す（右端の「選択ファイルを開く」が切れないように）
+            var actions = new FlowLayoutPanel
+            {
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = true,
+                Margin = new Padding(0, 0, 0, 6),
+            };
             actions.Controls.Add(new Label { Text = "案件検索", AutoSize = true, Margin = new Padding(4, 12, 4, 0) });
             actions.Controls.Add(_search);
             actions.Controls.Add(Button("読み直す", ReloadAll, 110));
