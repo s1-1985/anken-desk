@@ -31,7 +31,7 @@ namespace AnkenDesk.App
         {
             _services = services;
             UiStyle.Apply(this);
-            Text = "フォルダの点検（Explorerでの変更）";
+            Text = "Explorerでの変更の点検";
             ClientSize = new Size(1180, 760);
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(12) };
