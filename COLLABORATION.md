@@ -47,6 +47,12 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 - 変えていないもの：DB、追跡の範囲と保存、送信の仕組み（`OutlookMailGateway`）。
 - 検証：ビルドとCoreテスト（733件中720成功、失敗はテンプレート関連13件）。Outlookの動きは未確認。
 - 次の担当への注意：返信の元を探す範囲は追跡と同じ（既定の受信トレイだけ）。振り分け先のフォルダにも広げるなら、追跡の範囲と一緒に変える。
+### 2026-12-15 Claude：案件をまたいで記憶・判断を探す
+
+- 変更：Core `LocalDocumentStore.MemorySearch.cs`（新規。`SearchProjectMemory`）、App `SearchForm.cs`（結果を「見積・品番」「案件の記憶・判断」の2タブに分けた）。テスト `MemorySearchTests`。
+- 注意：検索は記憶の最新の版だけを見る。撤回・失効・期限切れは既定で除き、含めるときは状態欄に文字で示す。他の案件の記憶を相談準備へ渡す機能は、範囲の決定（DECISIONS 07「関連情報のみ」）を待って作っていない。
+- 本ファイル・STATUS.md・README.md は先頭の追記で、開いているPRと衝突しうる。
+
 ### 2026-12-15 Claude：自由相談を保存し、後から案件に紐付ける
 
 - 変更：Core `FreeConsultationRecord.cs`・`LocalDocumentStore.FreeConsultations.cs`（新規）、`LocalDocumentStore.ConsultationHistory.cs`（案件の相談を書く処理を `WriteProjectConsultation` に切り出し）、`LocalDocumentStore.Backup.cs`。App `ManualAiForm.cs`・`FreeConsultationLinkDialog.cs`（新規）・`MainForm.cs`（1行）。CI `AnkenDesk.CiSeed`。

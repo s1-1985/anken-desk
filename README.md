@@ -2,6 +2,7 @@
 
 **共同開発:** ClaudeとChatGPTが並行して開発している。手順と引き継ぎは[COLLABORATION.md](COLLABORATION.md)。
 **最新:** メール追跡の画面から、追跡中の会話への返信・全員に返信の下書きをOutlookで開けるようにした（送信はOutlookで本人がする）。[MAIL_REPLY.md](MAIL_REPLY.md)
+**最新:** 横断検索で、全案件の記憶・判断も探せるようにした（DECISIONS 07の最初の段階）。[MEMORY_SEARCH.md](MEMORY_SEARCH.md)
 **最新:** AI相談（手動連携）で、案件を決めずに相談を保存し、後から案件に紐付けられるようにした（DECISIONS 22の一部）。[FREE_CONSULTATION.md](FREE_CONSULTATION.md)
 **最新:** 資料の保管庫で、コピーの途中で止まった取り込みを次回やり直せるようにし、ほかの処理が使用中なら最大15秒待つようにした（PR #82のレビュー指摘）。
 **最新:** メール追跡に「起動時の追補」を追加（設定でON、初期OFF。起動中のOutlookだけ使う）。[MAIL_STARTUP_CATCHUP.md](MAIL_STARTUP_CATCHUP.md)
