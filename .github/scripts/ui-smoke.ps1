@@ -105,7 +105,7 @@ function WalkTabs([IntPtr]$main, [string]$step) {
     $dialogsToCheck = if ($step -eq '40-固定した案件を開く') {
         @(
             @{ Button = '別案件の記憶…（0件）'; Title = '相談に添える別案件の記憶'; Shot = '40b-別案件の記憶'; Opened = $false }
-            @{ Button = '調達先別にまとめる…'; Title = '調達先別の見積催促'; Shot = '40c-調達先別の見積催促'; Expected = 'DUMMY-001'; Opened = $false }
+            @{ Button = '調達先別にまとめる…'; Title = '調達先別の見積催促'; Shot = '40c-調達先別の見積催促'; DraftButton = 'Outlookで下書きを開く'; Opened = $false }
         )
     } else { @() }
     foreach ($t in [W]::VisibleTabs($main)) {
@@ -132,8 +132,8 @@ function WalkTabs([IntPtr]$main, [string]$step) {
                     if ($dialog) {
                         $check.Opened = $true
                         Note "固定した案件 : 「$($check.Title)」を開いた"
-                        if ($check.Expected -and [W]::AllText($dialog) -notlike "*$($check.Expected)*") {
-                            $problems.Add("「$($check.Title)」にダミーの対象品番が表示されなかった")
+                        if ($check.DraftButton -and [W]::FindButton($dialog, $check.DraftButton) -eq [IntPtr]::Zero) {
+                            $problems.Add("「$($check.Title)」の下書きボタンが表示されなかった")
                         }
                     }
                     Dialogs $p.Id $main $check.Shot | Out-Null
