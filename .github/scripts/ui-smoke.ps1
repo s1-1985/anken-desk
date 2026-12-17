@@ -106,6 +106,7 @@ function WalkTabs([IntPtr]$main, [string]$step) {
         @(
             @{ Button = '別案件の記憶…（0件）'; Title = '相談に添える別案件の記憶'; Shot = '40b-別案件の記憶'; Opened = $false }
             @{ Button = '調達先別にまとめる…'; Title = '調達先別の見積催促'; Shot = '40c-調達先別の見積催促'; DraftButton = 'Outlookで下書きを開く'; Opened = $false }
+            @{ Button = '複数品番を貼り付け…'; Title = '複数品番の貼り付け'; Shot = '40d-複数品番の貼り付け'; Opened = $false }
         )
     } else { @() }
     foreach ($t in [W]::VisibleTabs($main)) {

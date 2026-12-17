@@ -48,6 +48,7 @@ namespace AnkenDesk.App
             AutoGenerateColumns = false, RowHeadersVisible = false };
         private readonly TextBox _partNumber = new TextBox { Dock = DockStyle.Fill, MaxLength = 100 };
         private readonly TextBox _partName = new TextBox { Dock = DockStyle.Fill, MaxLength = 200 };
+        private readonly Button _importParts = UiStyle.CreateButton("複数品番を貼り付け…", false, 186);
         private readonly ListBox _children = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, FormattingEnabled = true };
         // 過去の理由・教訓（同じ得意先・種類、DECISIONS.md 14 の再利用）
         private readonly DataGridView _lessons = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
@@ -448,6 +449,8 @@ namespace AnkenDesk.App
             page.Controls.Add(help);
             var actions = Actions();
             actions.Height = 56;
+            _importParts.Click += (s, e) => Run(ImportParts);
+            actions.Controls.Add(_importParts);
             actions.Controls.Add(Button("選んだ品番を外す", RemovePart, 180));
             page.Controls.Add(actions);
             return page;
@@ -457,6 +460,18 @@ namespace AnkenDesk.App
         {
             _parts.DataSource = _active == null ? new List<ProjectPart>() : new List<ProjectPart>(_services.Db.ListProjectParts(_active.Id));
             _partNumber.Enabled = _partName.Enabled = _active != null;
+            _importParts.Enabled = _active != null;
+        }
+
+        private void ImportParts()
+        {
+            if (_active == null) return;
+            using (var dialog = new ProjectPartImportForm(_services.Db, _active))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                RefreshParts();
+                MessageBox.Show(this, dialog.AddedCount + "件の品番を登録しました。", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
         }
 
         private void AddPart()
