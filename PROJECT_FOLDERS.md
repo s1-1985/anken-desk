@@ -1,6 +1,6 @@
 # 営業案件のフォルダと、種類ごとの雛形（DECISIONS.md 05）
 
-最終更新: 2026-12-14（Claude）。Windows実機は未確認。
+最終更新 2026-12-17。Windows実機は未確認。
 
 ## Yasuの決定（2026-12-14）
 
@@ -17,6 +17,7 @@
   - 同じ場所を別の案件が使っていれば作らない（同じ会社・同じ登録日・同じ案件名のとき）。
 - **フォルダを開く**：Explorerで開く。
 - **フォルダを足す…**：案件のフォルダの中に、雛形に無いフォルダを1つ作る（自由追加）。
+- Work space をドライブ直下（例 `D:\`）に設定した場合も、そのルートを基準に案件のフォルダの絶対パスを求める。
 
 ## 決めたこと（Claudeの判断。変えるならYasuが指示する）
 
@@ -45,6 +46,7 @@
 ## Core
 
 - `ProjectFolders`（場所の決め方、雛形の読み取り、Work spaceの外を拒否する `FullPath`）。
+- `FullPath` と `CheckNoLinks` は、末尾に区切りのある同じ Work space のパスで配下を判定する。Work space 自体を案件フォルダの指定先にすることは拒否する。
 - `AnkenDb.GetProjectKindFolderTemplate` / `SetProjectKindFolderTemplate` / `PlanProjectFolder` / `CreateProjectFolder` / `AddProjectSubfolder`。
 - `CreateProjectFolder` は確認のときの場所と今の場所を比べ、違えば何も作らない（確認のあとで案件名・得意先が変わった場合）。
 
@@ -58,3 +60,4 @@
 6. 得意先が未設定の案件では、得意先の設定を求める案内が出る。
 7. 「種類の登録…」で雛形を書き換え、保存せずに「下へ」→ 書きかけが残る。別の種類を選ぶ → 保存するか聞かれる（「キャンセル」で元の種類に戻る）。
 8. Work spaceがOneDriveの中にある場合も、フォルダを作れる（OneDriveのフォルダはWindows上でリンクと同じ印を持つことがあり、リンクとして拒否される恐れがある。推論。拒否されたら知らせてほしい）。
+9. ドライブ直下を Work space にした検証用環境で、ダミー案件のフォルダの作成・追加・Explorer表示がすべて同じドライブの `_営業案件` 配下を使うことを確認する。
