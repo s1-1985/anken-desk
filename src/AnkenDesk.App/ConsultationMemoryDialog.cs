@@ -9,7 +9,7 @@ namespace AnkenDesk.App
 {
     internal sealed class ConsultationMemoryDialog : Form
     {
-        private readonly TextBox _query = new TextBox { Width = 400 };
+        private readonly TextBox _query = new TextBox { Width = 350 };
         private readonly CheckedListBox _results = new CheckedListBox
         {
             Dock = DockStyle.Fill, CheckOnClick = true, HorizontalScrollbar = true
@@ -36,16 +36,16 @@ namespace AnkenDesk.App
             ShowInTaskbar = false;
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(14), ColumnCount = 1, RowCount = 5 };
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
             var searchBar = new FlowLayoutPanel { Dock = DockStyle.Fill };
             searchBar.Controls.Add(new Label
             {
                 AutoSize = true,
-                Text = "同じ得意先の別案件を検索。検索するたびに、この画面のチェックを解除する。"
+                Text = "同じ得意先の別案件を検索。検索し直すとチェックを解除する。"
             });
             searchBar.SetFlowBreak(searchBar.Controls[0], true);
             _query.AccessibleName = "記憶を検索する語";
@@ -99,9 +99,10 @@ namespace AnkenDesk.App
         {
             if (!(_results.SelectedItem is Row row)) { _preview.Clear(); return; }
             var entry = row.Hit.Entry;
-            _preview.Text = row + "\r\n発生日 " + entry.OccurredOn + " / 有効期限 "
+            var preview = row + "\n発生日 " + entry.OccurredOn + " / 有効期限 "
                 + (entry.ValidUntil.Length == 0 ? "未指定" : entry.ValidUntil)
-                + "\r\n\r\n" + entry.Content + "\r\n\r\n根拠メモ\r\n" + entry.EvidenceNote;
+                + "\n\n" + entry.Content + "\n\n根拠メモ\n" + entry.EvidenceNote;
+            _preview.Text = preview.Replace("\r\n", "\n").Replace("\n", "\r\n");
         }
 
         private void UseSelection()
