@@ -76,10 +76,9 @@ namespace AnkenDesk.Core
         {
             if (string.IsNullOrWhiteSpace(workspaceRoot)) throw new InvalidOperationException("Work spaceの場所が設定されていません。");
             if (Path.IsPathRooted(relativePath)) throw new InvalidOperationException("フォルダの場所が正しくありません。");
-            var root = Path.GetFullPath(workspaceRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var full = Path.GetFullPath(Path.Combine(root, relativePath));
-            if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Work spaceの外にはフォルダを作れません。");
+            var prefix = WorkspacePrefix(workspaceRoot);
+            var full = Path.GetFullPath(Path.Combine(prefix, relativePath));
+            RequireWorkspaceDescendant(prefix, full);
             return full;
         }
 
@@ -90,11 +89,10 @@ namespace AnkenDesk.Core
         /// </summary>
         public static void CheckNoLinks(string workspaceRoot, string fullPath)
         {
-            var root = Path.GetFullPath(workspaceRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var prefix = WorkspacePrefix(workspaceRoot);
             var current = Path.GetFullPath(fullPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            if (!current.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Work spaceの外にはフォルダを作れません。");
-            while (current.Length > root.Length)
+            RequireWorkspaceDescendant(prefix, current);
+            while (current.Length > prefix.Length)
             {
                 FileAttributes attributes;
                 try { attributes = File.GetAttributes(current); }
@@ -104,6 +102,17 @@ namespace AnkenDesk.Core
                     throw new InvalidOperationException("途中にリンク（ジャンクションなど）があるため、フォルダを作れません。\r\n" + current);
                 current = Path.GetDirectoryName(current) ?? "";
             }
+        }
+
+        // ドライブ直下でも区切りを付けておく。D: はドライブのカレントディレクトリを指す。
+        private static string WorkspacePrefix(string workspaceRoot)
+            => Path.GetFullPath(workspaceRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
+        private static void RequireWorkspaceDescendant(string prefix, string fullPath)
+        {
+            if (fullPath.Length <= prefix.Length || !fullPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Work spaceの外にはフォルダを作れません。");
         }
     }
 

@@ -166,9 +166,30 @@ namespace AnkenDesk.Core.Tests
             {
                 var root = Directory.CreateDirectory(Path.Combine(t.Path, "work")).FullName;
                 Assert.Throws<InvalidOperationException>(() => ProjectFolders.FullPath(root, Path.Combine("..", "外")));
+                Assert.Throws<InvalidOperationException>(() => ProjectFolders.FullPath(root, "."));
                 Assert.Throws<InvalidOperationException>(() => ProjectFolders.FullPath(root, root));
                 Assert.Throws<InvalidOperationException>(() => ProjectFolders.FullPath("", "a"));
                 Assert.Equal(Path.Combine(root, "a", "b"), ProjectFolders.FullPath(root, Path.Combine("a", "b")));
+                Assert.Throws<InvalidOperationException>(() => ProjectFolders.CheckNoLinks(root, root));
+                Assert.Throws<InvalidOperationException>(() => ProjectFolders.CheckNoLinks(root, root + "-別"));
+            }
+        }
+
+        [Fact]
+        public void A_workspace_at_the_top_of_a_drive_resolves_folders_from_the_absolute_root()
+        {
+            using (var t = new TempDir())
+            {
+                var root = Path.GetPathRoot(t.Path)!;
+                var relative = Path.Combine(t.Path.Substring(root.Length), "案件フォルダ");
+                var expected = Path.Combine(t.Path, "案件フォルダ");
+
+                var full = ProjectFolders.FullPath(root, relative);
+                Assert.Equal(expected, full);
+                ProjectFolders.CheckNoLinks(root, full + Path.DirectorySeparatorChar);
+                Assert.False(Directory.Exists(full));
+                Assert.Throws<InvalidOperationException>(() => ProjectFolders.FullPath(root, "."));
+                Assert.Throws<InvalidOperationException>(() => ProjectFolders.CheckNoLinks(root, root));
             }
         }
 
