@@ -108,6 +108,7 @@ function WalkTabs([IntPtr]$main, [string]$step) {
             @{ Button = '調達先別にまとめる…'; Title = '調達先別の見積催促'; Shot = '40c-調達先別の見積催促'; DraftButton = 'Outlookで下書きを開く'; Opened = $false }
             @{ Button = '複数品番を貼り付け…'; Title = '複数品番の貼り付け'; Shot = '40d-複数品番の貼り付け'; Opened = $false }
             @{ Button = '選んだ品番で見積を作る…'; Title = '登録済みの品番で見積を作る　｜　ダミー案件A 筐体の見直し'; Shot = '40e-品番から見積を作る'; Opened = $false }
+            @{ Button = '調達先をまとめて追加…'; Title = '調達先の一括登録'; Shot = '40f-調達先の一括登録'; Opened = $false }
         )
     } else { @() }
     foreach ($t in [W]::VisibleTabs($main)) {

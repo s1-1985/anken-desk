@@ -63,6 +63,7 @@ namespace AnkenDesk.App
             actions.Controls.Add(Button("読み直す", () => Reload(Current?.Project.Id), 110));
             actions.Controls.Add(Button("見積を開く", () => _services.NavigateToAnken?.Invoke(Selected().Quote.Id), 130));
             actions.Controls.Add(Button("催促メールを確認", OpenReminders, 165));
+            actions.Controls.Add(Button("調達先をまとめて追加…", OpenSupplierAssignment, 205));
             actions.Controls.Add(Button("調達先別にまとめる…", OpenSupplierReminders, 184));
             actions.Controls.Add(Button("案件のToDo", () => _services.NavigateToTodo?.Invoke(RequireCurrent().Project.Id), 125));
             actions.Controls.Add(Button("案件の相談準備", () => _services.NavigateToConsultation?.Invoke(RequireCurrent().Project.Id), 150));
@@ -196,6 +197,28 @@ namespace AnkenDesk.App
             var id = RequireCurrent().Project.Id;
             Reload(id);
             using (var form = new SupplierReminderForm(_services, RequireCurrent())) form.ShowDialog(this);
+        }
+
+        private void OpenSupplierAssignment()
+        {
+            var id = RequireCurrent().Project.Id;
+            Reload(id);
+            var project = RequireCurrent();
+            if (project.Project.Id != id || project.Project.IsClosed)
+                throw new InvalidOperationException("進行中の営業案件を選んでください。");
+            if (project.QuoteCount == 0)
+                throw new InvalidOperationException("先にこの営業案件に見積を登録してください。");
+            var suppliers = _services.Db.ListSuppliers();
+            if (suppliers.Count == 0)
+                throw new InvalidOperationException("先に調達先マスターに調達先を登録してください。");
+
+            using (var form = new ProjectSupplierAssignmentForm(_services.Db, project, suppliers))
+            {
+                if (form.ShowDialog(this) != DialogResult.OK) return;
+                Reload(id);
+                MessageBox.Show(this, "新規登録 " + form.AddedCount + "件、登録済み "
+                    + (form.SelectedCount - form.AddedCount) + "件。", form.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
         }
 
         private void OpenReminders()

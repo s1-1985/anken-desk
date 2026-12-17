@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 
 namespace AnkenDesk.Core
@@ -216,13 +217,63 @@ namespace AnkenDesk.Core
         public void AddSupplierToAnken(long ankenId, long supplierId)
         {
             using (var conn = Open())
-            using (var cmd = conn.CreateCommand())
+            using (var cmd = CreateSupplierAssignmentCommand(conn, null, supplierId))
             {
-                cmd.CommandText = "INSERT OR IGNORE INTO anken_supplier (anken_id, supplier_id) VALUES ($a, $s)";
-                cmd.Parameters.AddWithValue("$a", ankenId);
-                cmd.Parameters.AddWithValue("$s", supplierId);
+                cmd.Parameters["$a"].Value = ankenId;
                 cmd.ExecuteNonQuery();
             }
+        }
+
+        /// <summary>営業案件に直接関連する見積に同じ調達先を登録し、新規登録数を返す。</summary>
+        public int AddSupplierToProjectQuotes(Guid projectId, long supplierId, IReadOnlyCollection<long> quoteIds)
+        {
+            var selected = quoteIds.Distinct().ToArray();
+            if (selected.Length == 0) throw new ArgumentException("見積を1件以上選んでください。", nameof(quoteIds));
+
+            using (var conn = Open())
+            using (var tx = conn.BeginTransaction())
+            using (var check = conn.CreateCommand())
+            using (var insert = CreateSupplierAssignmentCommand(conn, tx, supplierId))
+            {
+                check.Transaction = tx;
+                check.CommandText = "SELECT is_closed FROM sales_project WHERE id = $p";
+                check.Parameters.AddWithValue("$p", projectId.ToString("N"));
+                if (!Equals(check.ExecuteScalar(), 0L))
+                    throw new InvalidOperationException("進行中の営業案件を選んでください。");
+
+                check.Parameters.Clear();
+                check.CommandText = "SELECT 1 FROM supplier WHERE id = $s";
+                check.Parameters.AddWithValue("$s", supplierId);
+                if (check.ExecuteScalar() == null)
+                    throw new InvalidOperationException("選択した調達先が見つからない。調達先マスターを確認してください。");
+
+                check.Parameters.Clear();
+                check.CommandText = "SELECT 1 FROM sales_project_anken WHERE project_id = $p AND anken_id = $a";
+                check.Parameters.AddWithValue("$p", projectId.ToString("N"));
+                var quote = check.Parameters.Add("$a", SqliteType.Integer);
+                var target = insert.Parameters["$a"];
+                var added = 0;
+                foreach (var quoteId in selected)
+                {
+                    quote.Value = quoteId;
+                    if (check.ExecuteScalar() == null)
+                        throw new InvalidOperationException("この営業案件に関連しない見積が含まれている。画面を読み直してください。");
+                    target.Value = quoteId;
+                    added += insert.ExecuteNonQuery();
+                }
+                tx.Commit();
+                return added;
+            }
+        }
+
+        private static SqliteCommand CreateSupplierAssignmentCommand(SqliteConnection conn, SqliteTransaction? tx, long supplierId)
+        {
+            var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "INSERT OR IGNORE INTO anken_supplier (anken_id, supplier_id) VALUES ($a, $s)";
+            cmd.Parameters.Add("$a", SqliteType.Integer);
+            cmd.Parameters.AddWithValue("$s", supplierId);
+            return cmd;
         }
 
         /// <summary>
