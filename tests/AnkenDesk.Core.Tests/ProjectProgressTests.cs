@@ -66,6 +66,73 @@ namespace AnkenDesk.Core.Tests
         }
 
         [Fact]
+        public void Batch_supplier_assignment_keeps_existing_answers_and_updates_only_selected_quotes()
+        {
+            using (var f = new Fixture())
+            {
+                var existing = f.Quote("DUMMY-001");
+                var fresh = f.Quote("DUMMY-002");
+                var unselected = f.Quote("DUMMY-003");
+                var answer = f.Supplier(existing, "ダミーA");
+                var otherSupplier = f.Supplier(fresh, "ダミーB");
+                answer.ReceivedAt = Today;
+                var patternId = f.Db.ListQuantities(existing.Id).Single().Id;
+                f.Db.SaveSupplierAnswer(answer, new[] { new Quote { SupplierId = answer.SupplierId, PatternId = patternId, UnitPrice = 120m } });
+
+                var selected = new[] { existing.Id, fresh.Id, fresh.Id };
+                Assert.Equal(1, f.Db.AddSupplierToProjectQuotes(f.Project.Id, answer.SupplierId, selected));
+                Assert.Equal(0, f.Db.AddSupplierToProjectQuotes(f.Project.Id, answer.SupplierId, selected));
+
+                var original = Assert.Single(f.Db.ListAnkenSuppliers(existing.Id));
+                Assert.Equal(answer.SentAt, original.SentAt);
+                Assert.Equal(Today, original.ReceivedAt);
+                Assert.Equal(120m, Assert.Single(f.Db.ListQuotes(existing.Id)).UnitPrice);
+                var freshSuppliers = f.Db.ListAnkenSuppliers(fresh.Id);
+                var added = Assert.Single(freshSuppliers, s => s.SupplierId == answer.SupplierId);
+                Assert.Null(added.SentAt);
+                Assert.Null(added.ReceivedAt);
+                Assert.Contains(freshSuppliers, s => s.SupplierId == otherSupplier.SupplierId);
+                Assert.Empty(f.Db.ListAnkenSuppliers(unselected.Id));
+                Assert.Equal(1, f.Read().Unsent);
+                Assert.DoesNotContain(f.Read().Details, row => row.Quote.Id == fresh.Id && row.Supplier?.SupplierId == answer.SupplierId && row.CanRemind);
+            }
+        }
+
+        [Fact]
+        public void Batch_supplier_assignment_rolls_back_if_a_selected_quote_belongs_to_a_child()
+        {
+            using (var f = new Fixture())
+            {
+                var parentQuote = f.Quote("DUMMY-PARENT");
+                var childQuote = f.Quote("DUMMY-CHILD", link: false);
+                var child = f.Db.AddSalesProject("ダミーの子案件", "見積", "", null, f.Project.Id, null, Now);
+                f.Db.LinkQuoteToProject(child.Id, childQuote.Id, Now);
+                var supplier = f.Db.AddSupplier("ダミーA", "", "", "");
+                Assert.Throws<InvalidOperationException>(() => f.Db.AddSupplierToProjectQuotes(
+                    f.Project.Id, supplier.Id, new[] { parentQuote.Id, childQuote.Id }));
+                Assert.Empty(f.Db.ListAnkenSuppliers(parentQuote.Id));
+                Assert.Empty(f.Db.ListAnkenSuppliers(childQuote.Id));
+            }
+        }
+
+        [Fact]
+        public void Batch_supplier_assignment_requires_selection_live_supplier_and_open_project()
+        {
+            using (var f = new Fixture())
+            {
+                var quote = f.Quote("DUMMY-001");
+                var ids = new[] { quote.Id };
+                var supplier = f.Db.AddSupplier("ダミーA", "", "", "");
+                Assert.Throws<ArgumentException>(() => f.Db.AddSupplierToProjectQuotes(f.Project.Id, supplier.Id, Array.Empty<long>()));
+                Assert.Throws<InvalidOperationException>(() => f.Db.AddSupplierToProjectQuotes(f.Project.Id, supplier.Id + 1, ids));
+                var project = f.Db.GetSalesProject(f.Project.Id)!;
+                f.Db.CloseSalesProject(project.Id, project.Revision, ProjectOutcomes.Other, "", "", Now);
+                Assert.Throws<InvalidOperationException>(() => f.Db.AddSupplierToProjectQuotes(project.Id, supplier.Id, ids));
+                Assert.Empty(f.Db.ListAnkenSuppliers(quote.Id));
+            }
+        }
+
+        [Fact]
         public void Supplier_drafts_include_only_that_suppliers_pending_parts_in_the_selected_project()
         {
             using (var f = new Fixture())
