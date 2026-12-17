@@ -122,10 +122,24 @@ namespace AnkenDesk.Core
             }
         }
 
-        public static string HashFile(string path)
+        public static string HashFile(string path, System.Threading.CancellationToken cancellation = default)
         {
+            cancellation.ThrowIfCancellationRequested();
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var sha = SHA256.Create()) return Hex(sha.ComputeHash(stream));
+            using (var sha = SHA256.Create())
+            {
+                if (!cancellation.CanBeCanceled) return Hex(sha.ComputeHash(stream));
+                var buffer = new byte[81920];
+                int read;
+                while ((read = stream.Read(buffer, 0, buffer.Length)) != 0)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    sha.TransformBlock(buffer, 0, read, null, 0);
+                }
+                cancellation.ThrowIfCancellationRequested();
+                sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+                return Hex(sha.Hash!);
+            }
         }
         private static string Hash(byte[] bytes)
         { using (var sha = SHA256.Create()) return Hex(sha.ComputeHash(bytes)); }

@@ -262,10 +262,11 @@ namespace AnkenDesk.Core
         }
         private DocumentReceipt ReadDocument(string relative)
         { var receipt = _files.Read<DocumentReceipt>(relative); Validate(receipt); return receipt; }
-        private void VerifyObject(DocumentReceipt receipt) => VerifyFile(_files.PathOf(ObjectPath(receipt)), receipt);
-        private static void VerifyFile(string path, DocumentReceipt receipt)
+        private void VerifyObject(DocumentReceipt receipt, System.Threading.CancellationToken cancellation = default)
+            => VerifyFile(_files.PathOf(ObjectPath(receipt)), receipt, cancellation);
+        private static void VerifyFile(string path, DocumentReceipt receipt, System.Threading.CancellationToken cancellation = default)
         {
-            if (!File.Exists(path) || new FileInfo(path).Length != receipt.Size || DocumentStoreFiles.HashFile(path) != receipt.Hash)
+            if (!File.Exists(path) || new FileInfo(path).Length != receipt.Size || DocumentStoreFiles.HashFile(path, cancellation) != receipt.Hash)
                 throw new InvalidDataException("原本が見つからないか、内容が変更されています: " + receipt.Id);
         }
         private static void Validate(DocumentReceipt receipt)
