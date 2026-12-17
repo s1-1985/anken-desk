@@ -26,6 +26,7 @@ namespace AnkenDesk.App
         };
         private readonly TabControl _tabs = new TabControl { Dock = DockStyle.Fill };
         private readonly Button _prepare = UiStyle.CreateButton("確認用の相談文を作る", true, 210);
+        private readonly Button _presets = UiStyle.CreateButton("定型文…", false, 115);
         private readonly Button _copy = UiStyle.CreateButton("相談文をコピー", true, 170);
         private readonly Button _save = UiStyle.CreateButton("相談全文をMDに保存", true, 210);
         private readonly Button _archiveSave = UiStyle.CreateButton("この案件に相談を保存", true, 210);
@@ -33,6 +34,7 @@ namespace AnkenDesk.App
         private readonly Func<ManualAiExchange, string, DateTimeOffset, ConsultationWriteResult>? _archive;
         private readonly string _archiveDestination;
         private readonly AppServices? _services;
+        private readonly AnkenDb _db;
         private readonly DataGridView _freeGrid = new DataGridView
         {
             Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
@@ -45,21 +47,21 @@ namespace AnkenDesk.App
         private bool _freeSaved;
         private ManualAiExchange? _exchange;
 
-        public ManualAiForm(string initialContext = "",
+        public ManualAiForm(AnkenDb db, string initialContext = "",
             Func<ManualAiExchange, string, DateTimeOffset, ConsultationWriteResult>? archive = null, string archiveDestination = "")
-            : this(initialContext, archive, archiveDestination, null)
+            : this(db, initialContext, archive, archiveDestination, null)
         {
         }
 
         /// <summary>左メニューの「AI相談（手動連携）」。自由相談の保存・一覧・案件への紐付けが使える。</summary>
-        public ManualAiForm(AppServices services) : this("", null, "", services ?? throw new ArgumentNullException(nameof(services)))
+        public ManualAiForm(AppServices services) : this(services.Db, "", null, "", services)
         {
         }
 
-        private ManualAiForm(string initialContext,
+        private ManualAiForm(AnkenDb db, string initialContext,
             Func<ManualAiExchange, string, DateTimeOffset, ConsultationWriteResult>? archive, string archiveDestination, AppServices? services)
         {
-            _archive = archive; _archiveDestination = archiveDestination; _services = services;
+            _archive = archive; _archiveDestination = archiveDestination; _services = services; _db = db;
             if (initialContext == null || initialContext.Length > ManualAiExchange.MaxTextLength) throw new ArgumentException("参考情報は32000文字以内にしてください。");
             _context.Text = initialContext;
             UiStyle.Apply(this);
@@ -90,7 +92,10 @@ namespace AnkenDesk.App
             input.Controls.Add(_question, 0, 1);
             input.Controls.Add(Caption("参考情報（任意。必要な範囲だけを貼り付け、資料ID・日時・出所も記入）"), 0, 2);
             input.Controls.Add(_context, 0, 3);
-            input.Controls.Add(_prepare, 0, 4);
+            var inputActions = new FlowLayoutPanel { Dock = DockStyle.Fill };
+            _presets.Click += (s, e) => ChoosePromptPreset();
+            inputActions.Controls.AddRange(new Control[] { _presets, _prepare });
+            input.Controls.Add(inputActions, 0, 4);
             AddTab("1 相談内容", input);
 
             _preview.ReadOnly = true;
@@ -130,6 +135,25 @@ namespace AnkenDesk.App
             if (services != null) AddFreeTab();
         }
 
+        private void ChoosePromptPreset()
+        {
+            if (_question.ReadOnly) return;
+            try
+            {
+                using (var dialog = new PromptPresetsForm(_db, _question.Text))
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    var separator = _question.TextLength == 0 ? "" : "\r\n\r\n";
+                    if (_question.TextLength + separator.Length + dialog.SelectedText.Length > ManualAiExchange.MaxTextLength)
+                        throw new ArgumentException("定型文を追加すると相談内容が32000文字を超えます。入力を短くしてから追加してください。");
+                    _question.AppendText(separator + dialog.SelectedText);
+                    _question.Focus();
+                }
+            }
+            catch (Exception ex) when (IsStoreError(ex))
+            { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
         private void Prepare()
         {
             try
@@ -138,7 +162,7 @@ namespace AnkenDesk.App
                 _preview.Text = _exchange.Preview;
                 _approved.Checked = false;
                 _question.ReadOnly = _context.ReadOnly = true;
-                _prepare.Enabled = false;
+                _prepare.Enabled = _presets.Enabled = false;
                 _tabs.SelectedIndex = 1;
             }
             catch (ArgumentException ex)
@@ -181,7 +205,7 @@ namespace AnkenDesk.App
             _response.Clear();
             _response.ReadOnly = true;
             _question.ReadOnly = _context.ReadOnly = false;
-            _prepare.Enabled = true;
+            _prepare.Enabled = _presets.Enabled = true;
             _tabs.SelectedIndex = 0;
         }
 
