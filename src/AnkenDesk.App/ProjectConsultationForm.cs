@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -21,6 +22,8 @@ namespace AnkenDesk.App
         private readonly CheckBox _constraints = new CheckBox { Text = "制約・前提も含める", AutoSize = true };
         private readonly CheckBox _lessons = new CheckBox { Text = "同じ得意先の過去の教訓も含める（新しい" + ProjectLessons.ConsultationMax + "件まで）", AutoSize = true };
         private readonly Label _status = new Label { Dock = DockStyle.Fill };
+        private readonly Button _relatedMemory;
+        private IReadOnlyList<MemorySearchHit> _relatedMemories = Array.Empty<MemorySearchHit>();
         private ProjectProgress? _loaded;
         private string _workspace = "";
 
@@ -48,6 +51,9 @@ namespace AnkenDesk.App
             root.Controls.Add(columns, 0, 2);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill };
             actions.Controls.Add(Button("選択した範囲で手動相談へ", Prepare, 250));
+            _relatedMemory = Button("", PickRelatedMemory, 220);
+            UpdateRelatedMemoryButton();
+            actions.Controls.Add(_relatedMemory);
             actions.Controls.Add(Button("案件の相談履歴", () =>
             {
                 var id = _loaded?.Project.Id ?? throw new InvalidOperationException("先に案件を読み込んでください。");
@@ -76,6 +82,8 @@ namespace AnkenDesk.App
         }
         private void Reload()
         {
+            _relatedMemories = Array.Empty<MemorySearchHit>();
+            UpdateRelatedMemoryButton();
             _loaded = null; _quotes.Items.Clear(); _memories.Items.Clear(); _documents.Items.Clear(); _knowledge.Items.Clear(); _purpose.Checked = false; _strategy.Checked = false; _constraints.Checked = false; _lessons.Checked = false;
             _status.Text = "未読込。案件を選んで読み直してください。";
             var selected = _project.SelectedItem as SalesProject ?? throw new InvalidOperationException("営業案件を選んでください。");
@@ -106,12 +114,40 @@ namespace AnkenDesk.App
                 + "\r\n未選択情報は相談文に含めない。32000文字超過時は切り捨てず、選択の削減を求める。";
         }
 
-        private void Prepare()
+        private ProjectProgress RequireLoadedProject()
         {
             var loaded = _loaded ?? throw new InvalidOperationException("先に案件を読み込んでください。");
             if ((_project.SelectedItem as SalesProject)?.Id != loaded.Project.Id
                 || !string.Equals(_workspace, _services.WorkspaceRoot, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("案件または保存先が変更されています。読み直してください。");
+            return loaded;
+        }
+
+        private void UpdateRelatedMemoryButton()
+            => _relatedMemory.Text = "別案件の記憶…（" + _relatedMemories.Count + "件）";
+
+        private void PickRelatedMemory()
+        {
+            var loaded = RequireLoadedProject();
+            var projects = _services.Db.ListSalesProjects();
+            var target = projects.SingleOrDefault(p => p.Id == loaded.Project.Id);
+            if (target == null || target.Revision != loaded.Project.Revision)
+                throw new InvalidOperationException("案件情報が変更されています。読み直して選び直してください。");
+            if (!target.CustomerId.HasValue)
+                throw new InvalidOperationException("別案件の記憶を探すには、この案件の得意先を設定してください。");
+            var workspace = _workspace;
+            using (var dialog = new ConsultationMemoryDialog(projects.ToDictionary(p => p.Id, p => p.Name),
+                query => Store(workspace).SearchConsultationMemory(target, projects, query, DateTime.Today), _relatedMemories))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                _relatedMemories = dialog.SelectedMemories;
+                UpdateRelatedMemoryButton();
+            }
+        }
+
+        private void Prepare()
+        {
+            var loaded = RequireLoadedProject();
             var quoteIds = _quotes.CheckedItems.Cast<Choice<long>>().Select(c => c.Value).ToArray();
             var memoryVersions = _memories.CheckedItems.Cast<Choice<ProjectMemoryEntry>>().ToDictionary(c => c.Value.Id, c => c.Value.Revision);
             var assignments = _documents.CheckedItems.Cast<Choice<DocumentAssignment>>().ToDictionary(c => c.Value.ReceiptId, c => c.Value.Id);
@@ -120,17 +156,20 @@ namespace AnkenDesk.App
             var includeConstraints = _constraints.Checked;
             var includeLessons = _lessons.Checked;
             var knowledgeVersions = _knowledge.CheckedItems.Cast<Choice<KnowledgeEntry>>().ToDictionary(c => c.Value.Id, c => c.Value.Revision);
+            var relatedMemories = _relatedMemories;
             var workspace = _workspace;
             var context = Background.Run(this, "選択した範囲と根拠の整合性を確認しています。", () =>
             {
                 var latest = _services.Db.ListProjectProgress(DateTime.Today).SingleOrDefault(p => p.Project.Id == loaded.Project.Id);
                 if (latest == null || latest.Project.Revision != loaded.Project.Revision)
                     throw new InvalidOperationException("案件情報が変更されています。読み直して選び直してください。");
+                var projects = includeLessons || relatedMemories.Count > 0 ? _services.Db.ListSalesProjects() : Array.Empty<SalesProject>();
                 var lessons = includeLessons
-                    ? ProjectLessons.ForConsultation(latest.Project, _services.Db.ListSalesProjects(), _services.Db.ListAllProjectEvents())
+                    ? ProjectLessons.ForConsultation(latest.Project, projects, _services.Db.ListAllProjectEvents())
                     : null;
                 var knowledge = knowledgeVersions.Count == 0 ? null : _services.Db.KnowledgeForConsultation(knowledgeVersions);
-                return Store(workspace).BuildProjectConsultationContext(latest, quoteIds, memoryVersions, assignments, includePurpose, includeStrategy, includeConstraints, lessons, knowledge, DateTimeOffset.Now);
+                return Store(workspace).BuildProjectConsultationContext(latest, quoteIds, memoryVersions, assignments,
+                    includePurpose, includeStrategy, includeConstraints, lessons, knowledge, DateTimeOffset.Now, relatedMemories, projects);
             });
             using (var dialog = new ManualAiForm(context, (exchange, response, at) =>
             {

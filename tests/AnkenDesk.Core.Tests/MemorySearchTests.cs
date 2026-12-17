@@ -19,14 +19,21 @@ namespace AnkenDesk.Core.Tests
             public LocalDocumentStore Store { get; }
             public SalesProject A { get; }
             public SalesProject B { get; }
+            public SalesProject OtherCustomer { get; }
+            public SalesProject Unassigned { get; }
             private readonly Dictionary<Guid, string> _receipts = new Dictionary<Guid, string>();
             public Fixture()
             {
                 var workspace = Directory.CreateDirectory(Path.Combine(Temp.Path, "work")).FullName;
                 Db = new AnkenDb(Path.Combine(Temp.Path, "app", "anken.db")); Db.SetSetting("workspace_root", workspace);
                 Store = new LocalDocumentStore(Path.Combine(workspace, "_案件デスク資料"));
-                A = Db.AddSalesProject("ダミー案件A", "技術", "", Now); B = Db.AddSalesProject("ダミー案件B", "価格", "", Now);
-                foreach (var p in new[] { A, B })
+                var sameCustomer = Db.AddClient("ダミー得意先1").CustomerId;
+                var otherCustomer = Db.AddClient("ダミー得意先2").CustomerId;
+                A = Db.AddSalesProject("ダミー案件A", "技術", "", sameCustomer, null, null, Now);
+                B = Db.AddSalesProject("ダミー案件B", "価格", "", sameCustomer, null, null, Now);
+                OtherCustomer = Db.AddSalesProject("ダミー別得意先", "価格", "", otherCustomer, null, null, Now);
+                Unassigned = Db.AddSalesProject("ダミー得意先未設定", "価格", "", Now);
+                foreach (var p in new[] { A, B, OtherCustomer, Unassigned })
                 {
                     var path = Path.Combine(Temp.Path, "DUMMY_根拠_" + p.Name + ".txt"); File.WriteAllText(path, "dummy source " + p.Name);
                     var receipt = Store.Receive(path, Guid.NewGuid(), Now); Store.Assign(receipt.Id, p, "技術", "ダミー根拠", Now);
@@ -40,6 +47,10 @@ namespace AnkenDesk.Core.Tests
                 return Store.SaveProjectMemory(project, input, 0, true, Now).Entry;
             }
             public void Dispose() { Db.Dispose(); Temp.Dispose(); }
+            public string Build(IReadOnlyList<MemorySearchHit> hits, DateTimeOffset at) =>
+                Store.BuildProjectConsultationContext(Db.ListProjectProgress(at.Date).Single(p => p.Project.Id == A.Id),
+                    Array.Empty<long>(), new Dictionary<string, long>(), new Dictionary<string, string>(), false,
+                    false, false, null, null, at, hits, Db.ListSalesProjects());
         }
 
         [Fact]
@@ -104,6 +115,60 @@ namespace AnkenDesk.Core.Tests
                 Assert.Equal(f.A.Id, result.Hits.Single().ProjectId);
                 Assert.Single(result.Problems);
                 Assert.StartsWith(f.B.Id.ToString("N"), result.Problems[0]);
+            }
+        }
+
+        [Fact]
+        public void Consultation_search_limits_scope_and_only_selected_memory_enters_the_context()
+        {
+            using (var f = new Fixture())
+            {
+                f.Save(f.A, "THIS-PROJECT", "探す語");
+                var selected = f.Save(f.B, "SELECTED-TITLE", "探す語 SELECTED-BODY", state: "暫定");
+                f.Save(f.B, "NOT-SELECTED", "探す語");
+                f.Save(f.B, "EXPIRED", "探す語", validUntil: "20261214");
+                f.Save(f.B, "WITHDRAWN", "探す語", state: "撤回");
+                f.Save(f.OtherCustomer, "OTHER-CUSTOMER", "探す語");
+                f.Save(f.Unassigned, "UNASSIGNED", "探す語");
+                var projects = f.Db.ListSalesProjects();
+
+                var found = f.Store.SearchConsultationMemory(f.A, projects, "探す語", Today);
+                Assert.Equal(2, found.Hits.Count);
+                Assert.All(found.Hits, hit => Assert.Equal(f.B.Id, hit.ProjectId));
+                Assert.Empty(f.Store.SearchConsultationMemory(f.Unassigned, projects, "探す語", Today).Hits);
+                Assert.Empty(f.Store.SearchConsultationMemory(f.A, projects, "", Today).Hits);
+                Assert.DoesNotContain("SELECTED-BODY", f.Build(Array.Empty<MemorySearchHit>(), Now));
+
+                var text = f.Build(new[] { found.Hits.Single(hit => hit.Entry.Id == selected.Id) }, Now);
+                foreach (var expected in new[] { f.B.Name, f.B.Id.ToString("N"), selected.Id, "版: 1", "状態: 暫定", "SELECTED-BODY" })
+                    Assert.Contains(expected, text);
+                foreach (var excluded in new[] { "THIS-PROJECT", "NOT-SELECTED", "EXPIRED", "WITHDRAWN", "OTHER-CUSTOMER", "UNASSIGNED", "DUMMY_根拠" })
+                    Assert.DoesNotContain(excluded, text);
+            }
+        }
+
+        [Fact]
+        public void Preparing_context_rejects_changed_expired_or_out_of_scope_selections()
+        {
+            using (var f = new Fixture())
+            {
+                var first = f.Save(f.B, "題名", "CURRENT", validUntil: "20261215");
+                f.Save(f.OtherCustomer, "別得意先", "CURRENT");
+                var hit = f.Store.SearchConsultationMemory(f.A, f.Db.ListSalesProjects(), "CURRENT", Today).Hits.Single();
+                var outside = f.Store.SearchProjectMemory("CURRENT", false, Today).Hits.Single(h => h.ProjectId == f.OtherCustomer.Id);
+                Assert.Throws<ArgumentException>(() => f.Build(new[] { hit, hit }, Now));
+                Assert.Throws<InvalidOperationException>(() => f.Build(new[] { outside }, Now));
+                Assert.Throws<InvalidOperationException>(() => f.Build(new[] { hit }, Now.AddDays(1)));
+
+                first.Content = "改訂済み";
+                first.Reason = "訂正";
+                f.Store.SaveProjectMemory(f.B, first, 1, true, Now);
+                Assert.Throws<InvalidOperationException>(() => f.Build(new[] { hit }, Now));
+                var revised = f.Store.SearchConsultationMemory(f.A, f.Db.ListSalesProjects(), "改訂済み", Today).Hits.Single();
+                Assert.Contains("版: 2", f.Build(new[] { revised }, Now));
+
+                f.Db.UpdateSalesProject(f.B.Id, f.B.Revision, f.B.Name, f.B.Kind, f.B.Purpose, false, f.OtherCustomer.CustomerId, null, Now);
+                Assert.Throws<InvalidOperationException>(() => f.Build(new[] { revised }, Now));
             }
         }
     }
