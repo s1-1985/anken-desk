@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Runtime.Serialization.Json;
+using System.Threading;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -54,6 +55,78 @@ namespace AnkenDesk.Core.Tests
             using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
             { connection.Open(); using (var cmd = connection.CreateCommand()) { cmd.CommandText = sql; return cmd.ExecuteScalar(); } }
         }
+
+        private sealed class Checkpoint : IProgress<string>
+        {
+            private readonly Action<string> _report;
+            public Checkpoint(Action<string> report) => _report = report;
+            public void Report(string value) => _report(value);
+        }
+
+        [Fact]
+        public void Cancelling_a_backup_after_copy_keeps_the_original_and_previous_backup()
+        {
+            using (var f = new Fixture())
+            using (var stop = new CancellationTokenSource())
+            {
+                var previous = f.Create();
+                var checkpoint = new Checkpoint(phase =>
+                {
+                    if (!phase.StartsWith("コピーの間に", StringComparison.Ordinal)) return;
+                    var temporary = Assert.Single(Directory.GetDirectories(f.Backups, ".partial-*"));
+                    Assert.True(File.Exists(Path.Combine(temporary, "workspace", "旧分類", "dummy.pdf")));
+                    stop.Cancel();
+                });
+                Assert.Throws<OperationCanceledException>(() =>
+                    WorkspaceBackup.Create(f.DbPath, f.Workspace, f.Stage, f.Backups, Now, stop.Token, checkpoint));
+                Assert.Equal(previous, Assert.Single(Directory.GetDirectories(f.Backups)));
+                Assert.Equal("ダミー原本", File.ReadAllText(f.Store.OriginalPath(f.ReceiptId)));
+                using (var retry = new CancellationTokenSource())
+                {
+                    var completed = WorkspaceBackup.Create(f.DbPath, f.Workspace, f.Stage, f.Backups, Now, retry.Token);
+                    Assert.Equal(WorkspaceBackup.Verify(previous).Files.Count, WorkspaceBackup.Verify(completed, retry.Token).Files.Count);
+                }
+            }
+        }
+
+        [Fact]
+        public void Cancelling_a_restore_before_database_setup_removes_its_incomplete_copy()
+        {
+            using (var f = new Fixture())
+            using (var stop = new CancellationTokenSource())
+            {
+                var package = f.Create();
+                var checkpoint = new Checkpoint(phase =>
+                {
+                    if (!phase.StartsWith("復元版のDB", StringComparison.Ordinal)) return;
+                    var temporary = Assert.Single(Directory.GetDirectories(f.Restores, ".restore-*"));
+                    Assert.True(File.Exists(Path.Combine(temporary, "data", "anken.db")));
+                    stop.Cancel();
+                });
+                Assert.Throws<OperationCanceledException>(() => WorkspaceBackup.Restore(package, f.Restores, "new-copy", stop.Token, checkpoint));
+                Assert.Empty(Directory.GetFileSystemEntries(f.Restores));
+                Assert.Equal(f.Workspace, f.Db.GetSetting("workspace_root"));
+                Assert.NotEmpty(WorkspaceBackup.Verify(package).Files);
+                Assert.True(Directory.Exists(WorkspaceBackup.Restore(package, f.Restores, "new-copy").Root));
+            }
+        }
+
+        [Fact]
+        public void Verification_can_stop_before_validating_the_document_store()
+        {
+            using (var f = new Fixture())
+            using (var stop = new CancellationTokenSource())
+            {
+                var package = f.Create();
+                var checkpoint = new Checkpoint(phase =>
+                {
+                    if (phase.StartsWith("資料保管庫とDB", StringComparison.Ordinal)) stop.Cancel();
+                });
+                Assert.Throws<OperationCanceledException>(() => WorkspaceBackup.Verify(package, stop.Token, checkpoint));
+                Assert.NotEmpty(WorkspaceBackup.Verify(package).Files);
+            }
+        }
+
         [Fact]
         public void Roundtrip_keeps_legacy_files_empty_directories_originals_assignments_settings_and_staging()
         {

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Threading;
 using Microsoft.Data.Sqlite;
 
 namespace AnkenDesk.Core
@@ -40,7 +41,12 @@ namespace AnkenDesk.Core
         private const int MaximumManifestBytes = 64 * 1024 * 1024;
 
         public static string Create(string dbPath, string workspace, string staging, string destinationParent, DateTimeOffset now)
+            => Create(dbPath, workspace, staging, destinationParent, now, CancellationToken.None);
+
+        public static string Create(string dbPath, string workspace, string staging, string destinationParent, DateTimeOffset now,
+            CancellationToken cancellation, IProgress<string>? progress = null)
         {
+            Report(progress, cancellation, "保存元のファイルを確認しています。");
             dbPath = ExistingFile(dbPath); workspace = ExistingDirectory(workspace);
             staging = Full(staging); var destination = ExistingDirectory(destinationParent);
             RequireSeparate(destination, workspace); RequireSeparate(destination, Path.GetDirectoryName(dbPath)!); RequireSeparate(destination, staging);
@@ -64,27 +70,35 @@ namespace AnkenDesk.Core
                     CheckSchema(manifest.Schema);
                     var roots = new List<(string Source, string Prefix)> { (workspace, "workspace") };
                     if (Directory.Exists(staging)) { DocumentStoreFiles.CheckAncestors(staging); roots.Add((staging, "data/mail-staging")); }
-                    var before = Inventory(roots);
+                    var before = Inventory(roots, cancellation);
+                    Report(progress, cancellation, "DBのスナップショットを作成しています。");
                     Directory.CreateDirectory(SafePath(temporary, "data"));
                     var databaseCopy = SafePath(temporary, "data/anken.db");
                     using (var source = Connect(dbPath, SqliteOpenMode.ReadOnly))
                     using (var copy = Connect(databaseCopy, SqliteOpenMode.ReadWriteCreate)) { source.BackupDatabase(copy); CheckDatabase(copy, manifest.Schema); }
                     using (var flush = new FileStream(databaseCopy, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) flush.Flush(true);
-                    manifest.Files.Add(Entry(temporary, "data/anken.db"));
-                    foreach (var directory in before.Directories) Directory.CreateDirectory(SafePath(temporary, directory));
+                    manifest.Files.Add(Entry(temporary, "data/anken.db", cancellation));
+                    Report(progress, cancellation, "資料とメールの途中データをコピーしています。");
+                    foreach (var directory in before.Directories)
+                    {
+                        cancellation.ThrowIfCancellationRequested();
+                        Directory.CreateDirectory(SafePath(temporary, directory));
+                    }
                     manifest.Directories.Add("data"); manifest.Directories.AddRange(before.Directories);
                     foreach (var file in before.Files)
                     {
                         var output = SafePath(temporary, file.Relative);
-                        CopyDurable(file.Source, output); var entry = Entry(temporary, file.Relative);
+                        CopyDurable(file.Source, output, cancellation); var entry = Entry(temporary, file.Relative, cancellation);
                         if (entry.Size != file.Size || entry.Hash != file.Hash || entry.LastWriteUtcTicks != file.ModifiedTicks) throw new IOException("コピー中にファイルが変更されました: " + file.Relative);
                         manifest.Files.Add(entry);
                     }
                     if (!roots.Any(r => r.Prefix == "data/mail-staging") && Directory.Exists(staging)) throw new IOException("保存中にメールの一時保全領域が作られました。再実行してください。");
-                    var after = Inventory(roots);
+                    Report(progress, cancellation, "コピーの間に保存元が変わっていないか確認しています。");
+                    var after = Inventory(roots, cancellation);
                     if (!before.Equivalent(after)) throw new IOException("保存中にフォルダの内容が変更されました。他の操作を止めて再実行してください。");
                     WriteManifest(temporary, manifest);
-                    Verify(temporary);
+                    Verify(temporary, cancellation, progress);
+                    cancellation.ThrowIfCancellationRequested();
                     Directory.Move(temporary, target);
                 }
                 return target;
@@ -98,7 +112,11 @@ namespace AnkenDesk.Core
         }
 
         public static WorkspaceBackupManifest Verify(string package)
+            => Verify(package, CancellationToken.None);
+
+        public static WorkspaceBackupManifest Verify(string package, CancellationToken cancellation, IProgress<string>? progress = null)
         {
+            Report(progress, cancellation, "控えの目録とファイルを照合しています。");
             package = ExistingDirectory(package);
             var path = SafePath(package, ManifestName);
             if (!File.Exists(path) || new FileInfo(path).Length > MaximumManifestBytes) throw new InvalidDataException("バックアップの目録がないか、大きすぎます。");
@@ -114,18 +132,22 @@ namespace AnkenDesk.Core
             {
                 if (file == null || !Allowed(file.Path) || !names.Add(file.Path) || file.Size < 0 || file.LastWriteUtcTicks < DateTime.MinValue.Ticks || file.LastWriteUtcTicks > DateTime.MaxValue.Ticks || file.Hash == null || file.Hash.Length != 64
                     || file.Hash.Any(c => !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))) throw new InvalidDataException("ファイル目録が不正です。");
-                var actual = Entry(package, file.Path);
+                var actual = Entry(package, file.Path, cancellation);
                 if (actual.Size != file.Size || actual.Hash != file.Hash) throw new InvalidDataException("ファイルの欠落/改変を検出しました: " + file.Path);
             }
             if (!manifest.Files.Any(f => f.Path == "data/anken.db")) throw new InvalidDataException("DBが目録にありません。");
             foreach (var directory in manifest.Directories)
+            {
+                cancellation.ThrowIfCancellationRequested();
                 if (!Allowed(directory) || !names.Add(directory) || !Directory.Exists(SafePath(package, directory))) throw new InvalidDataException("フォルダ目録が不正です。");
+            }
             if (!manifest.Directories.Contains("workspace") || !manifest.Directories.Contains("data")) throw new InvalidDataException("復元ルートが不足しています。");
             // 余分なファイル・リンクも拒否。目録にないファイルを復元へ紛れ込ませない。
-            var inventory = Inventory(new List<(string, string)> { (package, "") }, false);
+            var inventory = Inventory(new List<(string, string)> { (package, "") }, cancellation, false);
             var actualNames = new HashSet<string>(inventory.Files.Select(f => f.Relative).Concat(inventory.Directories), StringComparer.OrdinalIgnoreCase);
             if (!names.SetEquals(actualNames)) throw new InvalidDataException("目録にないファイル/フォルダ、または欠落があります。");
-            var receipts = LocalDocumentStore.ValidateBackupSnapshot(Path.Combine(package, "workspace", "_案件デスク資料"));
+            Report(progress, cancellation, "資料保管庫とDBの整合性を確認しています。");
+            var receipts = LocalDocumentStore.ValidateBackupSnapshot(Path.Combine(package, "workspace", "_案件デスク資料"), cancellation);
             using (var db = Connect(SafePath(package, "data/anken.db"), SqliteOpenMode.ReadOnly))
             {
                 CheckDatabase(db, manifest.Schema);
@@ -133,15 +155,24 @@ namespace AnkenDesk.Core
                 {
                     cmd.CommandText = "SELECT receipt_id FROM tracked_mail_part";
                     using (var reader = cmd.ExecuteReader()) while (reader.Read())
+                    {
+                        cancellation.ThrowIfCancellationRequested();
                         if (!receipts.Contains(reader.GetString(0))) throw new InvalidDataException("メール索引が参照する受領記録がありません。");
+                    }
                 }
             }
+            cancellation.ThrowIfCancellationRequested();
             return manifest;
         }
 
         /// <summary>未使用の新規フォルダに復元し、そのコピーだけ保存ルートを書き換える。既存データは触らない。</summary>
         public static WorkspaceRestoreResult Restore(string package, string destinationParent, string newFolderName)
+            => Restore(package, destinationParent, newFolderName, CancellationToken.None);
+
+        public static WorkspaceRestoreResult Restore(string package, string destinationParent, string newFolderName,
+            CancellationToken cancellation, IProgress<string>? progress = null)
         {
+            cancellation.ThrowIfCancellationRequested();
             package = ExistingDirectory(package); var parent = ExistingDirectory(destinationParent);
 
             if (newFolderName != Sanitizer.FileName(newFolderName) || !Sanitizer.IsValidName(newFolderName) || newFolderName == "." || newFolderName == "..") throw new ArgumentException("新しい復元フォルダ名を指定してください。");
@@ -150,20 +181,29 @@ namespace AnkenDesk.Core
             if (WorkspacePathLimit.Check(Path.Combine(target, "workspace")) != null)
                 throw new ArgumentException("復元先の場所が深すぎます。復元したデータで案件フォルダを作れなくなるため、もっと浅い場所を選んでください。\r\n" + Path.Combine(target, "workspace")
                     + "\r\n（" + WorkspacePathLimit.Measure(Path.Combine(target, "workspace")) + "字。上限は" + WorkspacePathLimit.MaxWorkspaceRootLength + "字）");
-            var manifest = Verify(package);
-            foreach (var file in manifest.Files) SafePath(target, file.Path);
-            foreach (var directory in manifest.Directories) SafePath(target, directory);
+            var manifest = Verify(package, cancellation, progress);
+            foreach (var relative in manifest.Files.Select(f => f.Path).Concat(manifest.Directories))
+            {
+                cancellation.ThrowIfCancellationRequested();
+                SafePath(target, relative);
+            }
             var temporary = SafePath(parent, ".restore-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(temporary);
             try
             {
-                foreach (var directory in manifest.Directories) Directory.CreateDirectory(SafePath(temporary, directory));
+                Report(progress, cancellation, "新しいフォルダへファイルを復元しています。");
+                foreach (var directory in manifest.Directories)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    Directory.CreateDirectory(SafePath(temporary, directory));
+                }
                 foreach (var file in manifest.Files)
                 {
-                    CopyDurable(SafePath(package, file.Path), SafePath(temporary, file.Path));
-                    var actual = Entry(temporary, file.Path);
+                    CopyDurable(SafePath(package, file.Path), SafePath(temporary, file.Path), cancellation);
+                    var actual = Entry(temporary, file.Path, cancellation);
                     if (actual.Size != file.Size || actual.Hash != file.Hash) throw new InvalidDataException("復元中に控えが変更されました: " + file.Path);
                     File.SetLastWriteTimeUtc(SafePath(temporary, file.Path), new DateTime(file.LastWriteUtcTicks, DateTimeKind.Utc));
                 }
+                Report(progress, cancellation, "復元版のDBを確認しています。");
                 using (var db = Connect(SafePath(temporary, "data/anken.db"), SqliteOpenMode.ReadWrite))
                 using (var tx = db.BeginTransaction())
                 using (var cmd = db.CreateCommand())
@@ -173,6 +213,7 @@ namespace AnkenDesk.Core
                     if (cmd.ExecuteNonQuery() != 1) throw new InvalidDataException("復元DBの保存ルート設定がありません。");
                     tx.Commit(); CheckDatabase(db, manifest.Schema);
                 }
+                cancellation.ThrowIfCancellationRequested();
                 Directory.Move(temporary, target); return new WorkspaceRestoreResult { Root = target };
             }
             catch
@@ -226,14 +267,40 @@ namespace AnkenDesk.Core
                 cmd.CommandText = "PRAGMA user_version"; if (Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) != schema) throw new InvalidDataException("DBの版が目録と一致しません。");
             }
         }
-        private static WorkspaceBackupEntry Entry(string root, string relative)
-        { var path = SafePath(root, relative); return new WorkspaceBackupEntry { Path = relative, Size = new FileInfo(path).Length, Hash = DocumentStoreFiles.HashFile(path), LastWriteUtcTicks = File.GetLastWriteTimeUtc(path).Ticks }; }
-        private static void CopyDurable(string source, string destination)
+        private static void Report(IProgress<string>? progress, CancellationToken cancellation, string message)
         {
+            progress?.Report(message);
+            cancellation.ThrowIfCancellationRequested();
+        }
+        private static WorkspaceBackupEntry Entry(string root, string relative, CancellationToken cancellation)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var path = SafePath(root, relative);
+            return new WorkspaceBackupEntry { Path = relative, Size = new FileInfo(path).Length,
+                Hash = DocumentStoreFiles.HashFile(path, cancellation), LastWriteUtcTicks = File.GetLastWriteTimeUtc(path).Ticks };
+        }
+        private static void CopyDurable(string source, string destination, CancellationToken cancellation)
+        {
+            cancellation.ThrowIfCancellationRequested();
             DocumentStoreFiles.CheckAncestors(source); DocumentStoreFiles.CheckAncestors(destination);
             var writtenAt = File.GetLastWriteTimeUtc(source);
             using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { input.CopyTo(output); output.Flush(true); }
+            using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                if (cancellation.CanBeCanceled)
+                {
+                    var buffer = new byte[81920];
+                    int read;
+                    while ((read = input.Read(buffer, 0, buffer.Length)) != 0)
+                    {
+                        cancellation.ThrowIfCancellationRequested();
+                        output.Write(buffer, 0, read);
+                    }
+                    cancellation.ThrowIfCancellationRequested();
+                }
+                else input.CopyTo(output);
+                output.Flush(true);
+            }
             File.SetLastWriteTimeUtc(destination, writtenAt);
         }
         private static DataContractJsonSerializer Serializer() => new DataContractJsonSerializer(typeof(WorkspaceBackupManifest), new DataContractJsonSerializerSettings { MaxItemsInObjectGraph = 2000000 });
@@ -252,23 +319,25 @@ namespace AnkenDesk.Core
             public bool Equivalent(SourceInventory other) => Directories.SequenceEqual(other.Directories, StringComparer.Ordinal)
                 && Files.Select(f => f.Relative + ":" + f.Size.ToString(CultureInfo.InvariantCulture) + ":" + f.ModifiedTicks.ToString(CultureInfo.InvariantCulture) + ":" + f.Hash).SequenceEqual(other.Files.Select(f => f.Relative + ":" + f.Size.ToString(CultureInfo.InvariantCulture) + ":" + f.ModifiedTicks.ToString(CultureInfo.InvariantCulture) + ":" + f.Hash), StringComparer.Ordinal);
         }
-        private static SourceInventory Inventory(List<(string Source, string Prefix)> roots, bool skipDocumentLock = true)
+        private static SourceInventory Inventory(List<(string Source, string Prefix)> roots, CancellationToken cancellation, bool skipDocumentLock = true)
         {
             var result = new SourceInventory(); var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var root in roots) Walk(root.Source, root.Prefix);
             result.Files = result.Files.OrderBy(f => f.Relative, StringComparer.Ordinal).ToList(); result.Directories.Sort(StringComparer.Ordinal); return result;
             void Walk(string directory, string relative)
             {
+                cancellation.ThrowIfCancellationRequested();
                 DocumentStoreFiles.CheckAncestors(directory);
                 if (relative.Length > 0) { Add(relative); result.Directories.Add(relative); }
                 foreach (var child in Directory.GetFileSystemEntries(directory).OrderBy(p => p, StringComparer.Ordinal))
                 {
+                    cancellation.ThrowIfCancellationRequested();
                     var path = relative.Length == 0 ? Path.GetFileName(child) : relative + "/" + Path.GetFileName(child);
                     if (skipDocumentLock && path == "workspace/_案件デスク資料/保管.lock") continue;
                     SafePath(directory, Path.GetFileName(child));
                     DocumentStoreFiles.CheckAncestors(child);
                     if (Directory.Exists(child)) Walk(child, path);
-                    else { Add(path); result.Files.Add(new SourceFile { Source = child, Relative = path, Size = new FileInfo(child).Length, ModifiedTicks = File.GetLastWriteTimeUtc(child).Ticks, Hash = DocumentStoreFiles.HashFile(child) }); }
+                    else { Add(path); result.Files.Add(new SourceFile { Source = child, Relative = path, Size = new FileInfo(child).Length, ModifiedTicks = File.GetLastWriteTimeUtc(child).Ticks, Hash = DocumentStoreFiles.HashFile(child, cancellation) }); }
                 }
             }
             void Add(string path) { if (!names.Add(path) || names.Count > MaximumFiles) throw new InvalidDataException("名前の大文字小文字が衝突、または件数上限を超えています。"); }

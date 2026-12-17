@@ -95,8 +95,9 @@ namespace AnkenDesk.App
             string path;
             try
             {
-                path = Background.Run(this, "データ一式をコピー・検証しています。完了までファイルを編集しないでください。", () =>
-                    WorkspaceBackup.Create(_services.Db.Path, workspace, Path.Combine(AppServices.DataDir(), "mail-staging"), destination, DateTimeOffset.Now));
+                path = Background.RunCancelable(this, "控えの作成を準備しています。", (cancellation, progress) =>
+                    WorkspaceBackup.Create(_services.Db.Path, workspace, Path.Combine(AppServices.DataDir(), "mail-staging"),
+                        destination, DateTimeOffset.Now, cancellation, progress));
             }
             finally { MailSyncGate.Exit(); }
             BackupReminder.RecordSuccess(_services.Db, DateTimeOffset.Now);
@@ -106,7 +107,8 @@ namespace AnkenDesk.App
         private void Verify()
         {
             var package = Pick("backup.jsonが入っている控えフォルダを選んでください"); if (package == null) return;
-            var manifest = Background.Run(this, "全ファイルのハッシュとDBを検査しています。", () => WorkspaceBackup.Verify(package));
+            var manifest = Background.RunCancelable(this, "整合性検査を準備しています。", (cancellation, progress) =>
+                WorkspaceBackup.Verify(package, cancellation, progress));
             _status.Text = "整合性検査に成功した。\r\n" + package + "\r\n作成日時: " + manifest.CreatedAt + "\r\nファイル数: " + manifest.Files.Count
                 + "\r\nこれは内容の正しさや作成者を保証する検査ではない。";
         }
@@ -124,7 +126,8 @@ namespace AnkenDesk.App
             }
             if (MessageBox.Show(this, "現在のデータを残し、次の新しいフォルダへ復元します。\r\n" + Path.Combine(parent, name), Text,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            var result = Background.Run(this, "控えを検証し、新しいフォルダへ復元しています。", () => WorkspaceBackup.Restore(package, parent, name));
+            var result = Background.RunCancelable(this, "復元を準備しています。", (cancellation, progress) =>
+                WorkspaceBackup.Restore(package, parent, name, cancellation, progress));
             _restoredDataDirectory = result.DataDirectory;
             _status.Text = "別フォルダへの復元が完了した。現在のデータは使用を継続している。\r\n" + result.Root
                 + "\r\n「復元版を別起動して確認」で、復元したコピーを使用できる。次回以降も同じ起動引数を使う。\r\n"
@@ -144,6 +147,7 @@ namespace AnkenDesk.App
             button.Click += (s, e) =>
             {
                 try { action(); }
+                catch (OperationCanceledException) { _status.Text = "処理を中止した。"; }
                 catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is FormatException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException
                     || ex is SerializationException || ex is Microsoft.Data.Sqlite.SqliteException || ex is System.ComponentModel.Win32Exception)
                 { _status.Text = "処理を完了できなかった。\r\n" + ex.Message; }
