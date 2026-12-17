@@ -40,6 +40,14 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 
 ## 5. 引き継ぎ記録（新しいものを上）
 
+### 2026-12-17 ChatGPT：控え・検査・復元を途中で中止（PR #132）
+
+- 「データ一式の控え・復元」で、手動の控え作成・整合性検査・別フォルダ復元の処理段階を表示し、中止を受け付ける。中止後も稼働元のデータと完成済みの控えが使える。
+- 変更は `WorkspaceBackup.cs`、`DocumentStoreFiles.cs`、`LocalDocumentStore.Backup.cs`、`LocalDocumentStore.cs`、`Background.cs`、`WorkspaceBackupForm.cs`、`WorkspaceBackupTests.cs`、`WORKSPACE_BACKUP.md`、`STATUS.md`、`GAP_ANALYSIS.md`、`COLLABORATION.md`。
+- Linux、.NET SDK 8.0.428、社内テンプレートなし。変更前767件中754成功・13失敗・0スキップ。変更後770件中757成功・13失敗・0スキップ。既存の成否は全件一致。失敗13件は社内テンプレート関連。バックアップ関連28件は全成功。Releaseビルド成功、既存警告5件。
+- 中止は協調式。ファイルのコピー・ハッシュ計算中と検証の区切りで止め、確定のフォルダ名変更が済んだ場合は成功として扱う。SQLiteの処理やOSの同期書き込みを待つ場合がある。目録の形式1とDBのschema 19は維持する。
+- Windows実機とUSB・ネットワーク上の大きなデータを使った中止操作は未確認。通常のWindows CIは画面の起動とCoreテストを確認する。
+
 ### 2026-12-17 ChatGPT：調達先別の見積催促（PR #131）
 
 - 「進捗・催促」→「調達先別にまとめる…」で調達先を選び、既存の催促候補を品番・品名・依頼日・回答期限つきで1通にまとめる。確認した宛先と文面が今の記録に一致するときだけ、Outlookの下書きを開く。
