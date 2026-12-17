@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using AnkenDesk.Core;
 using Xunit;
 
@@ -169,6 +170,81 @@ namespace AnkenDesk.Core.Tests
 
                 Assert.Throws<ArgumentException>(() => reg.Register(Input(client.Id, " ")));
                 Assert.Empty(Directory.GetDirectories(root));
+            }
+        }
+
+        [Fact]
+        public void A_registered_part_becomes_a_quote_in_the_same_project_only_after_success()
+        {
+            using (var dir = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(dir.Path, "a.db")))
+            {
+                var client = db.AddClient("ダミー得意先");
+                var now = DateTimeOffset.Now;
+                var project = db.AddSalesProject("ダミー案件", "見積", "", client.CustomerId, null, null, now);
+                var source = db.AddProjectPart(project.Id, "0012", "ダミー品名", now);
+                var next = db.AddProjectPart(project.Id, "0013", "次の品番", now);
+                var reg = new AnkenRegistrar(db, dir.Path);
+                var input = Input(client.Id, source.PartNumber);
+                input.PartName = source.PartName;
+                var quote = reg.RegisterProjectPart(input, source);
+
+                Assert.Equal(quote.Id, Assert.Single(db.ListProjectQuotes(project.Id)).Id);
+                Assert.Equal("0012", quote.PartNumber);
+                Assert.Equal(source.PartName, quote.PartName);
+                Assert.Equal(next.Id, Assert.Single(db.ListProjectParts(project.Id)).Id);
+                Assert.Equal(15, Directory.GetDirectories(reg.FullPath(quote.FolderPath)).Length);
+                var retry = Input(client.Id, source.PartNumber, "再試行");
+                Assert.Throws<InvalidOperationException>(() => reg.RegisterProjectPart(retry, source));
+                Assert.False(reg.FolderExists(AnkenRegistrar.RelativePath(client, retry.RequestDate, retry.PartNumber, retry.Note)));
+            }
+        }
+
+        [Theory]
+        [InlineData("別得意先")]
+        [InlineData("完了済み")]
+        [InlineData("品番不一致")]
+        public void Invalid_conversion_keeps_the_part_and_removes_the_new_folder(string failure)
+        {
+            using (var dir = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(dir.Path, "a.db")))
+            {
+                var mainClient = db.AddClient("ダミー得意先A");
+                var client = failure == "別得意先" ? db.AddClient("ダミー得意先B") : mainClient;
+                var now = DateTimeOffset.Now;
+                var project = db.AddSalesProject("ダミー案件", "見積", "", mainClient.CustomerId, null, null, now);
+                var source = db.AddProjectPart(project.Id, "DUMMY-A", "", now);
+                if (failure == "完了済み")
+                    db.UpdateSalesProject(project.Id, project.Revision, project.Name, project.Kind, project.Purpose, true, now);
+                var input = Input(client.Id, failure == "品番不一致" ? "DUMMY-B" : source.PartNumber);
+                var reg = new AnkenRegistrar(db, dir.Path);
+
+                if (failure == "品番不一致") Assert.Throws<ArgumentException>(() => reg.RegisterProjectPart(input, source));
+                else Assert.Throws<InvalidOperationException>(() => reg.RegisterProjectPart(input, source));
+                Assert.Empty(db.ListAnkens());
+                Assert.Equal(source.Id, Assert.Single(db.ListProjectParts(project.Id)).Id);
+                Assert.Empty(Directory.GetDirectories(Path.Combine(dir.Path, client.Name)));
+            }
+        }
+
+        [Fact]
+        public async Task Concurrent_registration_cannot_remove_the_successfully_created_folder()
+        {
+            using (var dir = new TempDir())
+            using (var db = new AnkenDb(Path.Combine(dir.Path, "a.db")))
+            {
+                var client = db.AddClient("ダミー得意先");
+                var reg = new AnkenRegistrar(db, dir.Path);
+                bool Register()
+                {
+                    try { reg.Register(Input(client.Id)); return true; }
+                    catch (DuplicateFolderException) { return false; }
+                }
+                var results = await Task.WhenAll(Task.Run(Register), Task.Run(Register));
+                Assert.Single(results.Where(result => result));
+                var quote = Assert.Single(db.ListAnkens());
+                Assert.Equal(15, Directory.GetDirectories(reg.FullPath(quote.FolderPath)).Length);
+                Assert.Single(Directory.GetDirectories(Path.Combine(dir.Path, client.Name)));
             }
         }
     }

@@ -65,7 +65,7 @@ IDはDECISIONS.mdの32項目。実装欄はコードを確認できた範囲で�
 | ID | 既存の足場 | 新仕様との差分・必要な開発 |
 |---|---|---|
 | 01 | 通常の見積処理はAI不要 | 指示待ちAI Gateway、枠超過時停止。今回の手動方式は独立した暫定入口 |
-| 02 | RegisterForm、PartNumberGuess、ClientMailImporter。営業案件へExcelから品番と品名を確認して一括登録できる（[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)） | AI候補の承認と登録、複数品番の見積をまとめて作成 |
+| 02 | RegisterForm、PartNumberGuess、ClientMailImporter。Excelから品番・品名を確認して一括登録でき、選んだ品番を同じ案件の見積登録へ引き継げる（[PROJECT_HIERARCHY.md](PROJECT_HIERARCHY.md)） | AI候補の承認と登録、複数品番の見積をまとめて作成 |
 | 03 | AnkenRecordは1依頼・1品番 | 親子案件、共有原本と案件の多対多リンク |
 | 04 | ConversationID照合・送信記録の補完、会話の登録と追跡、件名・品番による別会話の候補と承認（[MAIL_THREAD_CANDIDATES.md](MAIL_THREAD_CANDIDATES.md)） | 起動時の追補・常駐追跡、独自フォルダ |
 | 05 | FolderNamesの固定15フォルダ（品番の見積）、営業案件の種類別の雛形・必要時作成・自由追加（[PROJECT_FOLDERS.md](PROJECT_FOLDERS.md)） | 案件のフォルダから保管庫への取り込みは2026-12-14に追加（[PROJECT_FOLDER_INTAKE.md](PROJECT_FOLDER_INTAKE.md)）。保管庫→フォルダへのコピーは作らない（Yasuの選択） |

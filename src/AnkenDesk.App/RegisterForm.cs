@@ -48,6 +48,7 @@ namespace AnkenDesk.App
         private readonly long? _templateAnkenId;
         private readonly StagedClientMail? _staged;
         private readonly SalesProject? _parentProject;
+        private readonly ProjectPart? _sourcePart;
         private readonly Label _autoNote = new Label();
         private bool _itemsTouched;
         private bool _autoFill;
@@ -55,15 +56,18 @@ namespace AnkenDesk.App
         /// <param name="templateAnkenId">元にする案件（数量・項目・調達先を引き継ぐ。品番と備考は空にする）。</param>
         /// <param name="staged">客先の依頼メール（取り出し済み）から登録する。依頼日・品番の候補・添付が入った状態で開く。</param>
         /// <param name="parentProject">新しい品番別見積を登録時に関連付ける営業案件。</param>
-        public RegisterForm(AppServices services, long? templateAnkenId = null, StagedClientMail? staged = null, SalesProject? parentProject = null)
+        /// <param name="sourcePart">見積の登録完了時に置き換える、同じ営業案件の登録済み品番。</param>
+        public RegisterForm(AppServices services, long? templateAnkenId = null, StagedClientMail? staged = null,
+            SalesProject? parentProject = null, ProjectPart? sourcePart = null)
         {
             _services = services;
             _templateAnkenId = templateAnkenId;
             _staged = staged;
             _parentProject = parentProject;
+            _sourcePart = sourcePart;
             _registrar = services.CreateRegistrar();
             UiStyle.Apply(this);
-            Text = parentProject == null ? "案件を登録" : "品番を登録　｜　" + parentProject.Name;
+            Text = parentProject == null ? "案件を登録" : (sourcePart == null ? "品番を登録　｜　" : "登録済みの品番で見積を作る　｜　") + parentProject.Name;
             ClientSize = new Size(1180, 780);
 
             var title = new Label
@@ -74,7 +78,7 @@ namespace AnkenDesk.App
             };
             if (parentProject != null)
             {
-                title.Text = "親案件に品番を登録　｜　" + parentProject.Name;
+                title.Text = sourcePart == null ? "親案件に品番を登録　｜　" + parentProject.Name : Text;
                 title.Width = 1120;
                 title.AutoEllipsis = true;
             }
@@ -138,6 +142,14 @@ namespace AnkenDesk.App
             {
                 ApplyStagedMail(_staged);
                 FormClosed += (s, e) => _staged.Dispose();
+            }
+
+            if (_sourcePart != null)
+            {
+                _part.Text = _sourcePart.PartNumber;
+                _partName.Text = _sourcePart.PartName;
+                _part.ReadOnly = true;
+                _register.Text = "この品番で見積を登録";
             }
 
             _client.SelectedIndexChanged += (s, e) =>
@@ -403,7 +415,9 @@ namespace AnkenDesk.App
         {
             var selected = _client.SelectedItem as Client;
             _client.DisplayMember = "Name";
-            _client.DataSource = new List<Client>(_services.Db.ListClients());
+            var clients = _services.Db.ListClients();
+            _client.DataSource = _sourcePart != null && _parentProject?.CustomerId is long customerId
+                ? clients.Where(c => c.CustomerId == customerId).ToList() : clients.ToList();
             if (selected != null)
             {
                 foreach (Client c in _client.Items)
@@ -602,7 +616,7 @@ namespace AnkenDesk.App
 
             try
             {
-                var rec = _registrar.Register(input, _parentProject?.Id);
+                var rec = _sourcePart == null ? _registrar.Register(input, _parentProject?.Id) : _registrar.RegisterProjectPart(input, _sourcePart);
                 if (_templateAnkenId.HasValue)
                 {
                     // 元の案件の調達先を、依頼前の状態（日付・単価なし）で加える。
@@ -615,6 +629,8 @@ namespace AnkenDesk.App
                 var msg = "登録しました。\r\n\r\n" + _registrar.FullPath(rec.FolderPath);
                 if (_parentProject != null)
                     msg += "\r\n\r\n親案件「" + _parentProject.Name + "」に追加しました。";
+                if (_sourcePart != null)
+                    msg += "\r\nこの品番は「見積のある品番」に移りました。";
                 var icon = MessageBoxIcon.Information;
                 if (_dropFiles.Count > 0)
                 {

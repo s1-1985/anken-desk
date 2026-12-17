@@ -49,6 +49,7 @@ namespace AnkenDesk.App
         private readonly TextBox _partNumber = new TextBox { Dock = DockStyle.Fill, MaxLength = 100 };
         private readonly TextBox _partName = new TextBox { Dock = DockStyle.Fill, MaxLength = 200 };
         private readonly Button _importParts = UiStyle.CreateButton("複数品番を貼り付け…", false, 186);
+        private readonly Button _quoteFromPart = UiStyle.CreateButton("選んだ品番で見積を作る…", false, 218);
         private readonly ListBox _children = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, FormattingEnabled = true };
         // 過去の理由・教訓（同じ得意先・種類、DECISIONS.md 14 の再利用）
         private readonly DataGridView _lessons = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
@@ -355,7 +356,9 @@ namespace AnkenDesk.App
             RefreshQuotes(); ReloadList(_active.Id);
         }
 
-        private void RegisterQuote()
+        private void RegisterQuote() => RegisterQuote(null);
+
+        private void RegisterQuote(ProjectPart? source)
         {
             if (_active == null || _dirty)
                 throw new InvalidOperationException("先に営業案件の内容を「保存」してください。");
@@ -363,7 +366,7 @@ namespace AnkenDesk.App
             if (project == null || project.IsClosed)
                 throw new InvalidOperationException("指定の営業案件が見つからないか、完了済みです。営業案件を確認してください。");
 
-            using (var register = new RegisterForm(_services, parentProject: project))
+            using (var register = new RegisterForm(_services, parentProject: project, sourcePart: source))
             {
                 if (register.ShowDialog(this) != DialogResult.OK) return;
             }
@@ -450,7 +453,9 @@ namespace AnkenDesk.App
             var actions = Actions();
             actions.Height = 56;
             _importParts.Click += (s, e) => Run(ImportParts);
+            _quoteFromPart.Click += (s, e) => Run(QuoteFromPart);
             actions.Controls.Add(_importParts);
+            actions.Controls.Add(_quoteFromPart);
             actions.Controls.Add(Button("選んだ品番を外す", RemovePart, 180));
             page.Controls.Add(actions);
             return page;
@@ -461,6 +466,15 @@ namespace AnkenDesk.App
             _parts.DataSource = _active == null ? new List<ProjectPart>() : new List<ProjectPart>(_services.Db.ListProjectParts(_active.Id));
             _partNumber.Enabled = _partName.Enabled = _active != null;
             _importParts.Enabled = _active != null;
+            _quoteFromPart.Enabled = _active != null && !_active.IsClosed;
+        }
+
+        private void QuoteFromPart()
+        {
+            var part = _parts.CurrentRow?.DataBoundItem as ProjectPart
+                ?? throw new InvalidOperationException("見積を作る品番を一覧から選んでください。");
+            if (HasPendingInput) throw new InvalidOperationException("入力中の内容を保存するかクリアしてから、見積を作ってください。");
+            RegisterQuote(part);
         }
 
         private void ImportParts()

@@ -195,6 +195,12 @@ namespace AnkenDesk.Core
 
         /// <summary>案件を保存する（数量・依頼書の項目・親への関連も同じトランザクション）。</summary>
         public AnkenRecord InsertAnken(AnkenInput input, string folderPath, Guid? projectId = null)
+            => InsertAnken(input, folderPath, projectId, null);
+
+        internal AnkenRecord InsertAnkenForProjectPart(AnkenInput input, string folderPath, ProjectPart source)
+            => InsertAnken(input, folderPath, source.ProjectId, source);
+
+        private AnkenRecord InsertAnken(AnkenInput input, string folderPath, Guid? projectId, ProjectPart? source)
         {
             var client = GetClient(input.ClientId);
             if (client == null)
@@ -205,6 +211,7 @@ namespace AnkenDesk.Core
             using (var conn = Open())
             using (var tx = conn.BeginTransaction())
             {
+                if (source != null) ReplaceProjectPart(conn, tx, source, input);
                 long id;
                 using (var cmd = conn.CreateCommand())
                 {
