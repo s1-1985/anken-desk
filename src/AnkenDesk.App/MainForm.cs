@@ -606,6 +606,7 @@ namespace AnkenDesk.App
                 NavButton("一覧をExcelに書き出す", false, () => ExportList()),
                 Section("登録・管理"),
                 ViewNavForm("既存フォルダを取り込む", () => new ImportFolderForm(_services)),
+                ViewNavForm("Explorerでの変更の点検", () => new FolderAuditForm(_services)), // DECISIONS 18、FOLDER_AUDIT.md
                 ViewNavForm("調達先マスター", () => new SuppliersForm(_services)),
                 ViewNavForm("得意先・種別", () => new ClientsForm(_services)),
                 ViewNavForm("見積依頼書の既定値", () => new ItemDefaultsForm(_services)),
