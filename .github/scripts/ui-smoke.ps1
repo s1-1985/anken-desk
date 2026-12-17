@@ -227,7 +227,7 @@ if ($main -ne [IntPtr]::Zero) {
             @('ホーム（要対応）', '確認事項を見る', '41b-期限切れの確認事項'),
             @('案件一覧', '案件を開く', '42-案件を開く', 'tabs'),
             @('調達先マスター', '調達先の実績を見る', '43-調達先の実績'),
-            @('AI相談（手動連携）', '定型文…', '43b-相談の定型文'),
+            @('AI相談（手動連携）', '定型文…', '43b-相談の定型文', '相談の定型文'),
             @('営業案件', '読み直す', '44-営業案件を読み直す')
         )
         foreach ($a in $actions) {
@@ -241,9 +241,13 @@ if ($main -ne [IntPtr]::Zero) {
             [W]::Click($b); Start-Sleep -Seconds 3
             if ($p.HasExited) { $problems.Add("「$($a[1])」を押したらアプリが終了した（終了コード $($p.ExitCode)）"); break }
             Shot $main $a[2]
+            if ($a.Count -gt 3 -and $a[3] -ne 'tabs') {
+                $opened = [W]::TopWindows($p.Id) | Where-Object { [W]::Text($_) -eq $a[3] }
+                if (-not $opened) { $problems.Add("「$($a[3])」の窓が出なかった") }
+            }
             Dialogs $p.Id $main $a[2] | Out-Null
             Note "$($a[2]) : 押した"
-            if ($a.Count -gt 3) { WalkTabs $main $a[2] }
+            if ($a.Count -gt 3 -and $a[3] -eq 'tabs') { WalkTabs $main $a[2] }
         }
         # タブのある画面は、タブもすべて開く
         $tabScreens = @(
