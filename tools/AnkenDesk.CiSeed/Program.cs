@@ -38,6 +38,7 @@ namespace AnkenDesk.CiSeed
                 var projectB = db.AddSalesProject("ダミー案件B 期限切れの確認用", "営業", "", customerB.Id, null, today.AddDays(-1), now);
                 db.AddSalesProject("ダミー案件C 期限なし", "技術", "", customerA.Id, null, null, now);
                 db.SetProjectPinned(projectA.Id, true);
+                db.AddProjectPart(projectA.Id, "DUMMY-PART", "ダミーの見積未登録品", now);
 
                 // 回答期限が「期限超過・本日・3日以内・先」になる見積を、調達先付きで作る
                 var offsets = new[] { -2, 0, 2, 10, 20 };

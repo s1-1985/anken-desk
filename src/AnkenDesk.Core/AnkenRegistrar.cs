@@ -50,6 +50,12 @@ namespace AnkenDesk.Core
         /// DBへの保存に失敗したら、今作った案件フォルダ（中身は空）を片付ける。
         /// </summary>
         public AnkenRecord Register(AnkenInput input, Guid? projectId = null)
+            => Register(input, projectId, null);
+
+        public AnkenRecord RegisterProjectPart(AnkenInput input, ProjectPart source)
+            => Register(input, source.ProjectId, source);
+
+        private AnkenRecord Register(AnkenInput input, Guid? projectId, ProjectPart? source)
         {
             if (!Directory.Exists(_workspaceRoot))
             {
@@ -69,15 +75,25 @@ namespace AnkenDesk.Core
                 throw new DuplicateFolderException(full);
             }
 
-            Directory.CreateDirectory(full);
+            // 同時に同じ場所へ登録しても、片方だけが作成先を取得する。
+            var temporary = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(full)!, ".anken-register-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temporary);
             try
             {
                 foreach (var sub in FolderNames.Subfolders)
-                {
-                    Directory.CreateDirectory(System.IO.Path.Combine(full, sub));
-                }
+                    Directory.CreateDirectory(System.IO.Path.Combine(temporary, sub));
+                try { Directory.Move(temporary, full); }
+                catch (IOException) when (Directory.Exists(full)) { throw new DuplicateFolderException(full); }
+            }
+            catch
+            {
+                TryRemoveEmptyTree(temporary);
+                throw;
+            }
 
-                return _db.InsertAnken(input, relative, projectId);
+            try
+            {
+                return source == null ? _db.InsertAnken(input, relative, projectId) : _db.InsertAnkenForProjectPart(input, relative, source);
             }
             catch
             {
