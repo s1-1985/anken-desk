@@ -35,9 +35,21 @@ namespace AnkenDesk.Core
         /// 対象は件名・本文・理由・根拠メモ・種類・状態。撤回・失効・期限切れは includeInactive のときだけ含める。
         /// </summary>
         public MemorySearchResult SearchProjectMemory(string query, bool includeInactive, DateTime today)
+            => SearchProjectMemory(query, includeInactive, today, null);
+
+        public const int ConsultationMemoryMax = 5;
+
+        public MemorySearchResult SearchConsultationMemory(SalesProject target, IEnumerable<SalesProject> projects, string query, DateTime today)
+            => SearchProjectMemory(query, false, today, new HashSet<string>(
+                ConsultationMemoryProjects(target, projects).Select(p => p.Id.ToString("N")), StringComparer.Ordinal));
+
+        private static IEnumerable<SalesProject> ConsultationMemoryProjects(SalesProject target, IEnumerable<SalesProject> projects)
+            => projects.Where(p => target.CustomerId.HasValue && p.CustomerId == target.CustomerId && p.Id != target.Id);
+
+        private MemorySearchResult SearchProjectMemory(string query, bool includeInactive, DateTime today, HashSet<string>? projectIds)
         {
             var terms = (query ?? "").Split(new[] { ' ', '\t', '　', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            if (terms.Length == 0) return new MemorySearchResult();
+            if (terms.Length == 0 || projectIds?.Count == 0) return new MemorySearchResult();
             var hits = new List<MemorySearchHit>(); var problems = new List<string>();
             using (_files.Lock())
             {
@@ -46,6 +58,7 @@ namespace AnkenDesk.Core
                 foreach (var directory in Directory.GetDirectories(root).OrderBy(d => d, StringComparer.Ordinal))
                 {
                     var projectId = Path.GetFileName(directory);
+                    if (projectIds != null && !projectIds.Contains(projectId)) continue;
                     List<ProjectMemoryEntry> entries;
                     try { entries = ReadProjectMemory(projectId); }
                     catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException
