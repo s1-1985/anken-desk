@@ -43,7 +43,7 @@ PR本文の末尾に「引き継ぎ」節を置き、次を書く。同じ内容
 ### 2026-12-17 ChatGPT：別案件の記憶を相談準備へ（PR #130）
 
 - 案件の「相談準備」から、同じ得意先の別案件の記憶を語で検索し、本文と根拠メモを見て最大5件を選べる。手動相談文に参照元案件名・ID、記憶ID・版・状態・期限、本文・根拠メモを記載する。
-- 変更は `ConsultationMemoryDialog.cs`、`ProjectConsultationForm.cs`、`LocalDocumentStore.MemorySearch.cs`、`LocalDocumentStore.Consultation.cs`、`MemorySearchTests.cs`、`PROJECT_CONSULTATION.md`、`MEMORY_SEARCH.md`、`STATUS.md`、`GAP_ANALYSIS.md`、`COLLABORATION.md`。
+- 変更は `ConsultationMemoryDialog.cs`、`ProjectConsultationForm.cs`、`LocalDocumentStore.MemorySearch.cs`、`LocalDocumentStore.Consultation.cs`、`ui-smoke.ps1`、`MemorySearchTests.cs`、`PROJECT_CONSULTATION.md`、`MEMORY_SEARCH.md`、`STATUS.md`、`GAP_ANALYSIS.md`、`COLLABORATION.md`。
 - Linux、.NET SDK 8.0.428、社内テンプレートなし。変更前763件中750成功・13失敗・0スキップ。変更後765件中752成功・13失敗・0スキップ。既存の成否は全件一致。追加の2件は成功。失敗13件は社内テンプレート関連。Releaseのソリューションビルド成功、既存警告5件。
 - Windows実機での検索ダイアログの操作、表示、コピー対象の確認は未実施。
 - 得意先未設定・別得意先・現在案件は検索対象外。撤回・失効・期限切れを除く。相談文の作成時に得意先・最新版・有効期限を再照合する。保存済み相談の書式とDBスキーマ19はそのまま。外部への送信操作は本人が行う。
