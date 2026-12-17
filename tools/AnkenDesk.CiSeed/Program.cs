@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using AnkenDesk.Core;
 
 namespace AnkenDesk.CiSeed
@@ -53,6 +54,12 @@ namespace AnkenDesk.CiSeed
                     var anken = db.InsertAnken(input, "dummy-" + (i + 1).ToString("000"), i % 2 == 0 ? projectA.Id : projectB.Id);
                     db.AddSupplierToAnken(anken.Id, supplier1.Id);
                     if (i % 2 == 0) db.AddSupplierToAnken(anken.Id, supplier2.Id);
+                    if (i == 0)
+                    {
+                        var requested = db.ListAnkenSuppliers(anken.Id).Single(s => s.SupplierId == supplier1.Id);
+                        requested.SentAt = today.AddDays(-5);
+                        db.SaveSupplierAnswer(requested, Array.Empty<Quote>());
+                    }
                 }
 
                 // 共通知識ライブラリ：期限切れ・30日以内・無期限の3件と、2つ目の版

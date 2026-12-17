@@ -102,8 +102,12 @@ function Dialogs([int]$processId, [IntPtr]$main, [string]$step) {
 # 入れ子のタブ（タブの中のタブ）は、外側を元へ戻したあとで回る。
 function WalkTabs([IntPtr]$main, [string]$step) {
     $k = 0
-    $checkMemoryPicker = $step -eq '40-固定した案件を開く'
-    $memoryPickerOpened = $false
+    $dialogsToCheck = if ($step -eq '40-固定した案件を開く') {
+        @(
+            @{ Button = '別案件の記憶…（0件）'; Title = '相談に添える別案件の記憶'; Shot = '40b-別案件の記憶'; Opened = $false }
+            @{ Button = '調達先別にまとめる…'; Title = '調達先別の見積催促'; Shot = '40c-調達先別の見積催促'; DraftButton = 'Outlookで下書きを開く'; Opened = $false }
+        )
+    } else { @() }
     foreach ($t in [W]::VisibleTabs($main)) {
         $k++
         if ($p.HasExited) { return }
@@ -119,25 +123,28 @@ function WalkTabs([IntPtr]$main, [string]$step) {
             if ($cur -ne $i) { $problems.Add("$step のタブ$($i + 1)に切り替わらない（いまの番号 $($cur + 1)）") }
             Shot $main $name
             Dialogs $p.Id $main $name | Out-Null
-            if ($checkMemoryPicker -and -not $memoryPickerOpened) {
-                $button = [W]::FindButton($main, '別案件の記憶…（0件）')
+            foreach ($check in $dialogsToCheck | Where-Object { -not $_.Opened }) {
+                $button = [W]::FindButton($main, $check.Button)
                 if ($button -ne [IntPtr]::Zero) {
                     [W]::Click($button)
                     Start-Sleep -Seconds 2
-                    $picker = [W]::TopWindows($p.Id) | Where-Object { [W]::Text($_) -eq '相談に添える別案件の記憶' }
-                    if ($picker) {
-                        $memoryPickerOpened = $true
-                        Note '相談準備 : 別案件の記憶の検索画面を開いた'
+                    $dialog = [W]::TopWindows($p.Id) | Where-Object { [W]::Text($_) -eq $check.Title }
+                    if ($dialog) {
+                        $check.Opened = $true
+                        Note "固定した案件 : 「$($check.Title)」を開いた"
+                        if ($check.DraftButton -and [W]::FindButton($dialog, $check.DraftButton) -eq [IntPtr]::Zero) {
+                            $problems.Add("「$($check.Title)」の下書きボタンが表示されなかった")
+                        }
                     }
-                    Dialogs $p.Id $main '40b-別案件の記憶' | Out-Null
+                    Dialogs $p.Id $main $check.Shot | Out-Null
                 }
             }
         }
         [W]::SelectTab($t, $start); Start-Sleep -Seconds 1
         Note "$step : タブの組$k（$count 枚）を順に開いた"
     }
-    if ($checkMemoryPicker -and -not $memoryPickerOpened) {
-        $problems.Add('固定した案件の相談準備から「別案件の記憶」の検索画面を開けなかった')
+    foreach ($check in $dialogsToCheck | Where-Object { -not $_.Opened }) {
+        $problems.Add("固定した案件で「$($check.Title)」を開けなかった")
     }
 }
 

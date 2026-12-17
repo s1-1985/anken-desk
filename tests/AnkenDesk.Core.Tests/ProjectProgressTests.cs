@@ -65,6 +65,79 @@ namespace AnkenDesk.Core.Tests
             }
         }
 
+        [Fact]
+        public void Supplier_drafts_include_only_that_suppliers_pending_parts_in_the_selected_project()
+        {
+            using (var f = new Fixture())
+            {
+                var a = f.Db.AddSupplier("ダミーA", "共通略称", "a@example.invalid", "");
+                var b = f.Db.AddSupplier("ダミーB", "共通略称", "b@example.invalid", "");
+                var shared = f.Quote("DUMMY-SHARED");
+                f.Supplier(shared, a.Name);
+                f.Supplier(shared, b.Name);
+                f.Supplier(f.Quote("DUMMY-ONLY-A"), a.Name);
+                f.Supplier(f.Quote("DUMMY-ONLY-B"), b.Name);
+                var answered = f.Supplier(f.Quote("DUMMY-ANSWERED"), a.Name);
+                answered.ReceivedAt = Today;
+                f.Db.SaveSupplierAnswer(answered, Array.Empty<Quote>());
+                f.Supplier(f.Quote("DUMMY-UNRELATED", link: false), a.Name);
+                f.Supplier(f.Quote("DUMMY-UNSENT"), a.Name, sent: false);
+                f.Supplier(f.Quote("DUMMY-LATER", due: 4), a.Name);
+                var declined = f.Quote("DUMMY-DECLINED");
+                f.Supplier(declined, a.Name);
+                f.Db.SetSupplierResponse(declined.Id, a.Id, ResponseStatus.Declined, null, "");
+
+                var progress = f.Read();
+                var suppliers = f.Db.ListSuppliers();
+                var drafts = SupplierReminderDraft.ForProject(progress, suppliers);
+                Assert.Equal(new[] { a.Id, b.Id }, drafts.Select(draft => draft.SupplierId));
+                var message = drafts[0].Confirm(progress, suppliers);
+                Assert.Equal(2, drafts[0].Count);
+                Assert.Equal(a.Email, message.ToAddress);
+                Assert.Empty(message.CcAddress);
+                Assert.Empty(message.Attachments);
+                Assert.Contains("DUMMY-SHARED", message.Body);
+                Assert.Contains("DUMMY-ONLY-A", message.Body);
+                Assert.Contains("2026/12/01", message.Body);
+                foreach (var excluded in new[] { b.Name, b.Email, "DUMMY-ONLY-B", "DUMMY-ANSWERED", "DUMMY-UNRELATED",
+                    "DUMMY-UNSENT", "DUMMY-LATER", "DUMMY-DECLINED", "ダミー得意先", "ダミー親" })
+                    Assert.DoesNotContain(excluded, message.Body);
+                Assert.Contains("DUMMY-ONLY-B", drafts[1].Body);
+                Assert.DoesNotContain("DUMMY-ONLY-A", drafts[1].Body);
+            }
+        }
+
+        [Fact]
+        public void Supplier_drafts_require_a_fresh_preview_after_answer_address_or_scope_changes()
+        {
+            using (var f = new Fixture())
+            {
+                var master = f.Db.AddSupplier("ダミーA", "", "a@example.invalid", "");
+                var first = f.Supplier(f.Quote("DUMMY-FIRST"), master.Name);
+                var second = f.Quote("DUMMY-SECOND");
+                f.Supplier(second, master.Name);
+                var shown = SupplierReminderDraft.ForProject(f.Read(), f.Db.ListSuppliers()).Single();
+                first.ReceivedAt = Today;
+                f.Db.SaveSupplierAnswer(first, Array.Empty<Quote>());
+                Assert.Throws<InvalidOperationException>(() => shown.Confirm(f.Read(), f.Db.ListSuppliers()));
+
+                shown = SupplierReminderDraft.ForProject(f.Read(), f.Db.ListSuppliers()).Single();
+                master.Email = "updated@example.invalid";
+                f.Db.UpdateSupplier(master);
+                Assert.Throws<InvalidOperationException>(() => shown.Confirm(f.Read(), f.Db.ListSuppliers()));
+
+                var invalid = new Supplier { Id = master.Id, Name = master.Name, Email = "a@example.invalid,別の連絡先" };
+                var noAddress = SupplierReminderDraft.ForProject(f.Read(), new[] { invalid }).Single();
+                Assert.False(noAddress.HasValidAddress);
+                Assert.Throws<InvalidOperationException>(() => noAddress.Confirm(f.Read(), new[] { invalid }));
+
+                shown = SupplierReminderDraft.ForProject(f.Read(), f.Db.ListSuppliers()).Single();
+                f.Db.UnlinkQuoteFromProject(f.Project.Id, second.Id);
+                Assert.Throws<InvalidOperationException>(() => shown.Confirm(f.Read(), f.Db.ListSuppliers()));
+                Assert.Empty(SupplierReminderDraft.ForProject(f.Read(), f.Db.ListSuppliers()));
+            }
+        }
+
         [Theory]
         [InlineData(-1, -1, true)]
         [InlineData(-1, 0, false)]
