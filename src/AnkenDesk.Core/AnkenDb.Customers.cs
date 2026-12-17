@@ -262,20 +262,27 @@ namespace AnkenDesk.Core
         {
             var number = ProjectText(partNumber, 100, true, "品番");
             var name = ProjectText(partName, 200, false, "品名");
-            var id = Guid.NewGuid();
             using (var conn = Open())
             using (var cmd = conn.CreateCommand())
             {
                 cmd.Parameters.AddWithValue("$p", projectId.ToString("N"));
                 cmd.CommandText = "SELECT COUNT(*) FROM sales_project WHERE id=$p";
                 if (Count(cmd) != 1) throw new InvalidOperationException("品番を置く案件が見つかりません。");
-                cmd.CommandText = "INSERT INTO project_part (id,project_id,part_number,part_name,created_at) VALUES ($id,$p,$num,$name,$at)";
-                cmd.Parameters.AddWithValue("$id", id.ToString("N"));
-                cmd.Parameters.AddWithValue("$num", number);
-                cmd.Parameters.AddWithValue("$name", name);
-                cmd.Parameters.AddWithValue("$at", now.ToString("O", CultureInfo.InvariantCulture));
-                cmd.ExecuteNonQuery();
+                return InsertProjectPart(cmd, projectId, number, name, now);
             }
+        }
+
+        private static ProjectPart InsertProjectPart(SqliteCommand cmd, Guid projectId, string number, string name, DateTimeOffset now)
+        {
+            var id = Guid.NewGuid();
+            cmd.Parameters.Clear();
+            cmd.CommandText = "INSERT INTO project_part (id,project_id,part_number,part_name,created_at) VALUES ($id,$p,$num,$name,$at)";
+            cmd.Parameters.AddWithValue("$id", id.ToString("N"));
+            cmd.Parameters.AddWithValue("$p", projectId.ToString("N"));
+            cmd.Parameters.AddWithValue("$num", number);
+            cmd.Parameters.AddWithValue("$name", name);
+            cmd.Parameters.AddWithValue("$at", now.ToString("O", CultureInfo.InvariantCulture));
+            cmd.ExecuteNonQuery();
             return new ProjectPart { Id = id, ProjectId = projectId, PartNumber = number, PartName = name, CreatedAt = now };
         }
 
