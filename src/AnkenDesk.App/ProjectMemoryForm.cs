@@ -248,7 +248,7 @@ namespace AnkenDesk.App
             if (_dirty) _status.Text = "保存前の編集は含めず、一覧の選択記憶の保存済み最新版を参考情報にする。";
             var selected = Selected(); var project = Project(); var store = Store();
             var context = Background.Run(this, "選択した記憶の最新版を確認しています。", () => store.ProjectMemoryConsultationContext(project.Id, selected.Id, DateTimeOffset.Now));
-            using (var dialog = new ManualAiForm(context)) dialog.ShowDialog(this);
+            using (var dialog = new ManualAiForm(_services.Db, context)) dialog.ShowDialog(this);
         }
         private void RefreshViews() { var project = Project(); var store = Store(); Background.Run(this, "記憶MDを再生成しています。", () => { store.RefreshProjectMemory(project.Id, DateTimeOffset.Now); return true; }); _status.Text = "記憶MDを再生成した。本人が編集したMDは無断上書きしない。"; }
         private void OpenSource() { var receipt = (_sources.SelectedItem as SourceRow)?.Receipt ?? throw new InvalidOperationException("根拠資料を選んでください。"); var path = Store().OriginalPath(receipt.Id); Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true }); }

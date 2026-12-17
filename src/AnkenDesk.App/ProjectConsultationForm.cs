@@ -171,7 +171,7 @@ namespace AnkenDesk.App
                 return Store(workspace).BuildProjectConsultationContext(latest, quoteIds, memoryVersions, assignments,
                     includePurpose, includeStrategy, includeConstraints, lessons, knowledge, DateTimeOffset.Now, relatedMemories, projects);
             });
-            using (var dialog = new ManualAiForm(context, (exchange, response, at) =>
+            using (var dialog = new ManualAiForm(_services.Db, context, (exchange, response, at) =>
             {
                 if (!string.Equals(workspace, _services.WorkspaceRoot, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("保存ルートが変更されています。元の保存先を確認してください。");
