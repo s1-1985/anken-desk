@@ -63,6 +63,7 @@ namespace AnkenDesk.App
             actions.Controls.Add(Button("読み直す", () => Reload(Current?.Project.Id), 110));
             actions.Controls.Add(Button("見積を開く", () => _services.NavigateToAnken?.Invoke(Selected().Quote.Id), 130));
             actions.Controls.Add(Button("催促メールを確認", OpenReminders, 165));
+            actions.Controls.Add(Button("調達先別にまとめる…", OpenSupplierReminders, 184));
             actions.Controls.Add(Button("案件のToDo", () => _services.NavigateToTodo?.Invoke(RequireCurrent().Project.Id), 125));
             actions.Controls.Add(Button("案件の相談準備", () => _services.NavigateToConsultation?.Invoke(RequireCurrent().Project.Id), 150));
             root.Controls.Add(actions, 0, 4);
@@ -188,6 +189,13 @@ namespace AnkenDesk.App
             }
 
             return line;
+        }
+
+        private void OpenSupplierReminders()
+        {
+            var id = RequireCurrent().Project.Id;
+            Reload(id);
+            using (var form = new SupplierReminderForm(_services, RequireCurrent())) form.ShowDialog(this);
         }
 
         private void OpenReminders()
